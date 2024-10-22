@@ -42,7 +42,7 @@ function netstat(
  * of needing to integrate with a golang library. Plus, it starts
  * up _very_ quickly.
  */
-async function rwp(uuid: UUID, path: string) {
+async function rwp(uuid: UUID, path: string, searchParams: URLSearchParams) {
   const process = spawn("rwp", [
     "serve",
     // Use port "0" to have the OS assign a random userland
@@ -84,29 +84,30 @@ async function rwp(uuid: UUID, path: string) {
     { filename: string; path: string },
   ]
 
+  const url = new URL(`/${rwpId}/${path}`, `http://localhost:${rwpPort}`)
+  url.search = searchParams.toString()
   // Actually request the contents from rwp
-  const rwpResponse = await fetch(
-    `http://localhost:${rwpPort}/${rwpId}/${path}`,
-  )
+  const rwpResponse = await fetch(url)
   const contents = await rwpResponse.arrayBuffer()
 
   // Kill the rwp server before returning
   process.kill()
 
-  return contents
+  return { status: rwpResponse.status, contents }
 }
 
 export const GET = withHasPermission<Params>("book_read")(async (
-  _request,
+  request,
   context,
 ) => {
   const { uuid, path: pathSegments } = context.params
+  const searchParams = request.nextUrl.searchParams
   const path = pathSegments.join("/")
 
-  const contents = await rwp(uuid, path)
+  const { status, contents } = await rwp(uuid, path, searchParams)
 
   return new Response(contents, {
-    status: 200,
+    status,
     headers: { "Content-Type": lookup(path) || "text/plain" },
   })
 })
