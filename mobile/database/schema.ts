@@ -1,3 +1,4 @@
+import { type ProseMirrorJsonNode } from "@handlewithcare/prosemirror-json"
 import { type ColumnType } from "kysely"
 
 import { type HighlightTint } from "@/colors"
@@ -159,6 +160,16 @@ export interface Highlight {
   updatedAt: Generated<string>
 }
 
+interface Note {
+  uuid: UUID
+  bookUuid: UUID
+  content: ProseMirrorJsonNode
+  highlightUuid: Generated<UUID>
+  locator: Generated<ReadiumLocator>
+  createdAt: Generated<string>
+  updatedAt: Generated<string>
+}
+
 export interface Position {
   createdAt: Generated<string>
   locator: ReadiumLocator
@@ -244,6 +255,7 @@ export interface DB {
   creator: Creator
   ebook: Ebook
   highlight: Highlight
+  note: Note
   position: Position
   preferences: Preferences
   readaloud: Readaloud

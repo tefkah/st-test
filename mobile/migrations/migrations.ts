@@ -10,6 +10,10 @@ import {
 import { up as serverCascadeDeleteUp } from "./1766770316988_server_cascade_delete"
 import { up as timestampRealUp } from "./1766772044082_timestamp_real"
 import {
+  down as addNotesDown,
+  up as addNotesUp,
+} from "./1766951273462_add_notes"
+import {
   down as addCrispWhiteDown,
   up as addCrispWhiteUp,
 } from "./1767276420645_add_crisp_white_theme"
@@ -57,6 +61,7 @@ export const migrations = {
   },
   "1766770316988_server_cascade_delete": { up: serverCascadeDeleteUp },
   "1766772044082_timestamp_real": { up: timestampRealUp },
+  "1766951273462_add_notes": { up: addNotesUp, down: addNotesDown },
   "1767276420645_add_crisp_white_theme": {
     up: addCrispWhiteUp,
     down: addCrispWhiteDown,
