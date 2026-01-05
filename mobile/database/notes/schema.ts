@@ -78,7 +78,7 @@ export const schema = new Schema({
       ],
     },
     listItem: {
-      content: "paragraph+",
+      content: "paragraph+ block*",
       toDOM() {
         return ["li", 0]
       },

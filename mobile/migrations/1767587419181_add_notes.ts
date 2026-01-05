@@ -4,7 +4,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
   await db.schema
     .createTable("note")
     .addColumn("uuid", "text", (col) => col.primaryKey().notNull())
-    .addColumn("uuid", "text", (col) =>
+    .addColumn("bookUuid", "text", (col) =>
       col.notNull().references("book.uuid").onDelete("cascade"),
     )
     .addColumn("highlightUuid", "text", (col) =>
@@ -24,9 +24,9 @@ export async function up(db: Kysely<unknown>): Promise<void> {
     )
     .execute()
 
-  await sql`CREATE TRIGGER position_trigger AFTER
-UPDATE ON position FOR EACH ROW BEGIN
-UPDATE position
+  await sql`CREATE TRIGGER note_trigger AFTER
+UPDATE ON note FOR EACH ROW BEGIN
+UPDATE note
 SET
   updated_at = CURRENT_TIMESTAMP
 WHERE

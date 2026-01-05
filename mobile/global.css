@@ -103,3 +103,17 @@
     }
   }
 }
+
+@layer base {
+  ul {
+    all: revert;
+  }
+
+  ol {
+    all: revert;
+  }
+
+  li {
+    all: revert;
+  }
+}
