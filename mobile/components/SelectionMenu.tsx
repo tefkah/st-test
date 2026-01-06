@@ -1,5 +1,7 @@
 import Clipboard from "@react-native-clipboard/clipboard"
 import { skipToken } from "@reduxjs/toolkit/query"
+import { useRouter } from "expo-router"
+import { NotebookPenIcon } from "lucide-react-native"
 import {
   Pressable,
   StyleSheet,
@@ -15,8 +17,9 @@ import { TrashIcon } from "@/icons/TrashIcon"
 import { type ReadiumLocator } from "@/modules/readium/src/Readium.types"
 import {
   useCreateHighlightMutation,
+  useCreateNoteFromHighlightMutation,
+  useCreateNoteFromLocatorMutation,
   useDeleteHighlightMutation,
-  useGetBookQuery,
   useGetHighlightQuery,
   useUpdateHighlightMutation,
 } from "@/store/localApi"
@@ -25,12 +28,6 @@ import { type UUID, randomUUID } from "@/uuid"
 import { HighlightColorPicker } from "./HighlightColorPicker"
 import { Button } from "./ui/button"
 import { Icon } from "./ui/icon"
-import { ChevronDown, NotebookIcon, NotebookPenIcon } from "lucide-react-native"
-import { useContext, useState } from "react"
-import NoteEditor from "./NoteEditor"
-import { getHrefChapterTitle, positionToPageCount } from "@/links"
-import { PortalContext } from "./ui/portal-context"
-import { Portal } from "@rn-primitives/portal"
 
 type Props = {
   bookUuid: UUID
@@ -49,42 +46,18 @@ export function SelectionMenu({
   existingHighlight: highlightUuid,
   onClose,
 }: Props) {
-  const [showNoteEditor, setShowNoteEditor] = useState(false)
+  const router = useRouter()
   const dimensions = useWindowDimensions()
   const insets = useSafeAreaInsets()
-  const { dark, background } = useColorTheme()
+  const { background } = useColorTheme()
   const [createHighlight] = useCreateHighlightMutation()
   const [updateHighlight] = useUpdateHighlightMutation()
   const [deleteHighlight] = useDeleteHighlightMutation()
+  const [createNoteFromHighlight] = useCreateNoteFromHighlightMutation()
+  const [createNoteFromLocator] = useCreateNoteFromLocatorMutation()
   const { data: existingHighlight } = useGetHighlightQuery(
     highlightUuid ? { uuid: highlightUuid } : skipToken,
   )
-  const { data: book } = useGetBookQuery(
-    bookUuid ? { uuid: bookUuid } : skipToken,
-  )
-
-  const toc = book?.readaloud?.epubManifest?.toc
-  const highlightTitle =
-    toc &&
-    existingHighlight &&
-    getHrefChapterTitle(existingHighlight.locator.href, toc)
-
-  const positions = book?.readaloud?.positions
-
-  const chapterPositions = positions?.filter(
-    (position) => position.href === existingHighlight?.locator.href,
-  )
-  const highlightPosition =
-    (chapterPositions?.findIndex(
-      (position) =>
-        (position.locations?.progression ?? 0) >=
-        (existingHighlight?.locator.locations?.progression ?? 0),
-    ) ?? 0) + 1
-
-  const highlightPage = positionToPageCount(highlightPosition)
-
-  const portalHostName = useContext(PortalContext)
-
   const numIcons = existingHighlight ? 7 : 6
   const panelWidth = numIcons * (24 + 16)
   const leftOffset = Math.max(
@@ -137,33 +110,42 @@ export function SelectionMenu({
         >
           <CopyIcon />
         </Pressable>
+        <Button
+          variant="ghost"
+          size="icon"
+          onPress={() => {
+            // TODO: Retrieve existing note if one exists
+            const noteUuid = randomUUID()
+
+            ;(existingHighlight
+              ? createNoteFromHighlight({
+                  uuid: noteUuid,
+                  bookUuid,
+                  highlightUuid: existingHighlight.uuid,
+                })
+              : createNoteFromLocator({ uuid: noteUuid, bookUuid, locator })
+            ).then(() => {
+              router.push({
+                pathname: "/note/[uuid]",
+                params: { uuid: noteUuid },
+              })
+            })
+          }}
+        >
+          <Icon as={NotebookPenIcon} size={24} className="text-foreground" />
+        </Button>
         {existingHighlight && (
-          <>
-            <Button
-              variant="ghost"
-              size="icon"
-              onPress={() => {
-                setShowNoteEditor(true)
-              }}
-            >
-              <Icon
-                as={NotebookPenIcon}
-                size={24}
-                className="text-foreground"
-              />
-            </Button>
-            <Pressable
+          <Pressable
             accessibilityLabel="Delete highlight"
             accessibilityRole="button"
-              style={styles.trashButton}
-              onPress={() => {
-                deleteHighlight({ uuid: existingHighlight.uuid })
-                onClose()
-              }}
-            >
-              <TrashIcon />
-            </Pressable>
-          </>
+            style={styles.trashButton}
+            onPress={() => {
+              deleteHighlight({ uuid: existingHighlight.uuid })
+              onClose()
+            }}
+          >
+            <TrashIcon />
+          </Pressable>
         )}
       </View>
       {existingHighlight && (
@@ -173,32 +155,6 @@ export function SelectionMenu({
           style={styles.backdrop}
           onPress={onClose}
         />
-      )}
-      {existingHighlight && showNoteEditor && (
-        <Portal name="note-editor" hostName={portalHostName}>
-          <View className="border-secondary bg-background shadow-foreground top-1/12 pb-safe absolute bottom-0 left-0 right-0 z-40 rounded-t-lg border border-b-transparent px-6 pt-4 shadow-sm">
-            <View className="-ml-2 mb-2 w-full flex-row items-center pt-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                onPress={() => {
-                  setShowNoteEditor(false)
-                }}
-              >
-                <Icon as={ChevronDown} size={24} />
-              </Button>
-            </View>
-            <NoteEditor
-              onSave={() => {}}
-              highlight={existingHighlight}
-              title={highlightTitle}
-              page={highlightPage}
-              readerFontFamily="Literata"
-              isDarkMode={dark}
-              dom={{ style: { height: "100%" } }}
-            />
-          </View>
-        </Portal>
       )}
     </>
   )

@@ -98,6 +98,10 @@ export default function ModalLayout() {
         }}
       />
       <Stack.Screen
+        name="note/[uuid]"
+        options={{ presentation: modalPresentation }}
+      />
+      <Stack.Screen
         name="log"
         options={{
           presentation: modalPresentation,

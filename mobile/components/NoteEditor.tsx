@@ -20,29 +20,19 @@ import { Text } from "./ui/text"
 interface Props {
   dom?: DOMProps
   static?: boolean
-  initialDoc?: ProseMirrorJsonNode
+  initialDoc: ProseMirrorJsonNode
   onSave: (doc: ProseMirrorJsonNode) => void
-  highlight: Highlight
-  title: string
-  page?: number
-  readerFontFamily: string
-  isDarkMode: boolean
 }
 
 export default function NoteEditor({
   static: isStatic = false,
   initialDoc,
   onSave,
-  title,
-  page,
-  highlight,
-  readerFontFamily,
-  isDarkMode,
 }: Props) {
   const [editorState, setEditorState] = useState(() =>
     EditorState.create({
       schema,
-      ...(initialDoc && { doc: Node.fromJSON(schema, initialDoc) }),
+      doc: Node.fromJSON(schema, initialDoc),
       plugins,
     }),
   )
@@ -61,28 +51,6 @@ export default function NoteEditor({
       }
     `}</style>
       <div className="bg-background flex w-full flex-1 flex-col">
-        <p className="text-foreground grow-0 font-sans text-sm font-bold">
-          {title}
-        </p>
-        {page !== undefined && (
-          <p className="text-foreground my-2 grow-0 font-sans text-xs">
-            Page {page}
-          </p>
-        )}
-        <p
-          className="text-foreground grow-0 text-justify text-sm underline decoration-solid"
-          style={{
-            fontFamily: readerFontFamily,
-            backgroundColor:
-              highlightTints[isDarkMode ? "dark" : "light"][highlight.color],
-            textDecorationColor:
-              highlightUnderlines[isDarkMode ? "dark" : "light"][
-                highlight.color
-              ],
-          }}
-        >
-          {highlight.locator.text?.highlight}
-        </p>
         <div className="mt-4 grow overflow-y-auto">
           <ProseMirror
             static={isStatic}

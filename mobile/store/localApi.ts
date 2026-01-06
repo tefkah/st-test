@@ -71,6 +71,17 @@ import {
 import { type UUID } from "@/uuid"
 
 import { deleteLocalBookFiles } from "./persistence/files"
+import {
+  createDetachedNote,
+  createNoteFromHighlight,
+  createNoteFromLocator,
+  deleteNote,
+  getNote,
+  Note,
+  updateNoteContent,
+} from "@/database/notes"
+import { schema } from "@/database/notes/schema"
+import { ProseMirrorJsonNode } from "@handlewithcare/prosemirror-json"
 
 export const localApi = createApi({
   reducerPath: "localApi",
@@ -89,6 +100,7 @@ export const localApi = createApi({
     "Creators",
     "Series",
     "Tags",
+    "Notes",
   ],
   endpoints: (build) => ({
     getServerAccessToken: build.query<string | null, { serverUuid: UUID }>({
@@ -418,6 +430,94 @@ export const localApi = createApi({
       },
       invalidatesTags: ["Bookmarks"],
     }),
+    getNote: build.query<Note, { uuid: UUID }>({
+      async queryFn({ uuid }) {
+        return { data: await getNote(uuid) }
+      },
+      providesTags: (_result, _err, { uuid }) => [{ type: "Notes", id: uuid }],
+    }),
+    createNoteFromHighlight: build.mutation<
+      null,
+      { uuid: UUID; bookUuid: UUID; highlightUuid: UUID }
+    >({
+      async queryFn({ uuid, bookUuid, highlightUuid }) {
+        await createNoteFromHighlight({
+          uuid,
+          bookUuid,
+          highlightUuid,
+          content: schema.nodes.doc.create().toJSON(),
+        })
+        return { data: null }
+      },
+    }),
+    createNoteFromLocator: build.mutation<
+      null,
+      { uuid: UUID; bookUuid: UUID; locator: ReadiumLocator }
+    >({
+      async queryFn({ uuid, bookUuid, locator }) {
+        await createNoteFromLocator({
+          uuid,
+          bookUuid,
+          locator,
+          content: schema.nodes.doc.create().toJSON(),
+        })
+        return { data: null }
+      },
+    }),
+    createDetachedNote: build.mutation<null, { uuid: UUID; bookUuid: UUID }>({
+      async queryFn({ uuid, bookUuid }) {
+        await createDetachedNote({
+          uuid,
+          bookUuid,
+          content: schema.nodes.doc.create().toJSON(),
+        })
+        return { data: null }
+      },
+    }),
+    updateNoteContent: build.mutation<
+      null,
+      { uuid: UUID; content: ProseMirrorJsonNode }
+    >({
+      async queryFn({ uuid, content }) {
+        await updateNoteContent(uuid, content)
+        return { data: null }
+      },
+      async onQueryStarted({ uuid, content }, { dispatch, queryFulfilled }) {
+        const note = await getNote(uuid)
+        const getNotePatch = dispatch(
+          localApi.util.updateQueryData("getNote", { uuid }, (draft) => {
+            if (!draft) return
+
+            draft.content = content
+          }),
+        )
+
+        const getBookNotesPatch = dispatch(
+          localApi.util.updateQueryData(
+            "getBookNotes",
+            { bookUuid: note.bookUuid },
+            (draft) => {
+              const draftNote = draft.find((note) => note.uuid === uuid)
+              if (!draftNote) return
+
+              draftNote.content = content
+            },
+          ),
+        )
+
+        await queryFulfilled.catch(() => {
+          getNotePatch.undo()
+          getBookNotesPatch.undo()
+        })
+      },
+    }),
+    deleteNote: build.mutation<null, { uuid: UUID }>({
+      async queryFn({ uuid }) {
+        await deleteNote(uuid)
+        return { data: null }
+      },
+      invalidatesTags: ["Notes"],
+    }),
     listStatuses: build.query<Status[], void>({
       async queryFn() {
         return { data: await getStatuses() }
@@ -570,7 +670,10 @@ export const localApi = createApi({
 export const {
   useCancelDownloadMutation,
   useCreateBookmarkMutation,
+  useCreateDetachedNoteMutation,
   useCreateHighlightMutation,
+  useCreateNoteFromHighlightMutation,
+  useCreateNoteFromLocatorMutation,
   useCreateServerMutation,
   useDeleteBookMutation,
   useDeleteBookmarksMutation,
@@ -585,6 +688,7 @@ export const {
   useGetCollectionQuery,
   useGetCreatorQuery,
   useGetGlobalPreferencesQuery,
+  useGetNoteQuery,
   useLazyGetGlobalPreferencesQuery,
   useGetHighlightQuery,
   useGetServerAccessTokenQuery,
@@ -599,6 +703,7 @@ export const {
   useUpdateBookPreferenceMutation,
   useUpdateGlobalPreferenceMutation,
   useUpdateHighlightMutation,
+  useUpdateNoteContentMutation,
   useUpdateStatusMutation,
 } = localApi
 

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Switch } from "@/components/ui/switch"
 import { defaultPreferences } from "@/database/preferencesTypes"
+import { LiterataFontName } from "@/fonts"
 import { formatNumber } from "@/formatting"
 import { cn } from "@/lib/utils"
 import {
@@ -499,7 +500,7 @@ export function ReadingSettings({ bookUuid }: Props) {
               <SelectItem label="Literata" value="Literata">
                 <Text
                   className="text-sm select-none"
-                  style={{ fontFamily: "Literata_500Medium" }}
+                  style={{ fontFamily: LiterataFontName }}
                 >
                   Literata
                 </Text>

@@ -1,5 +1,5 @@
 import { type ProseMirrorJsonNode } from "@handlewithcare/prosemirror-json"
-import { type Insertable } from "kysely"
+import { type Insertable, type Selectable } from "kysely"
 
 import { type ReadiumLocator } from "@/modules/readium/src/Readium.types"
 import { type UUID } from "@/uuid"
@@ -8,6 +8,7 @@ import { db } from "./db"
 import { type DB } from "./schema"
 
 export type NewNote = Insertable<DB["note"]>
+export type Note = Selectable<DB["note"]>
 
 export async function getBookNotes(bookUuid: UUID): Promise<Note[]> {
   return await db
@@ -66,4 +67,8 @@ export async function createDetachedNote(
   note: Omit<NewNote, "highlightUuid" | "locator">,
 ) {
   await createNote(note)
+}
+
+export async function deleteNote(uuid: UUID) {
+  await db.deleteFrom("note").where("uuid", "=", uuid).execute()
 }

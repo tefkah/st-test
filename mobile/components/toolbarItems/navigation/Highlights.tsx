@@ -9,6 +9,7 @@ import { useReaderFormSheetScrollPaddingBottom } from "@/components/toolbarItems
 import { Stack } from "@/components/ui/Stack"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
+import { LiterataFontName } from "@/fonts"
 import { useColorTheme } from "@/hooks/useColorTheme"
 import { getHrefChapterTitle, positionToPageCount } from "@/links"
 import { bookmarkPressed } from "@/store/actions"
@@ -151,8 +152,10 @@ export function Highlights({
               <Text
                 className="text-justify text-sm underline decoration-solid"
                 style={{
-                  fontFamily: preferences?.typography?.fontFamily,
-                  textAlign: "left",
+                  fontFamily:
+                    preferences?.typography.fontFamily === "Literata"
+                      ? LiterataFontName
+                      : preferences?.typography.fontFamily ?? LiterataFontName,
                   backgroundColor:
                     highlightTints[dark ? "dark" : "light"][highlight.color],
                   textDecorationColor:
