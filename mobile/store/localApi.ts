@@ -1,3 +1,4 @@
+import { type ProseMirrorJsonNode } from "@handlewithcare/prosemirror-json"
 import { createApi } from "@reduxjs/toolkit/query/react"
 import deepmerge from "deepmerge"
 import * as SecureStore from "expo-secure-store"
@@ -43,6 +44,17 @@ import {
   getHighlight,
   updateHighlight,
 } from "@/database/highlights"
+import {
+  type Note,
+  createDetachedNote,
+  createNoteFromHighlight,
+  createNoteFromLocator,
+  deleteNote,
+  getBookNotes,
+  getNote,
+  updateNoteContent,
+} from "@/database/notes"
+import { schema } from "@/database/notes/schema"
 import { updateBookPosition } from "@/database/positions"
 import {
   getPreferences,
@@ -71,17 +83,6 @@ import {
 import { type UUID } from "@/uuid"
 
 import { deleteLocalBookFiles } from "./persistence/files"
-import {
-  createDetachedNote,
-  createNoteFromHighlight,
-  createNoteFromLocator,
-  deleteNote,
-  getNote,
-  Note,
-  updateNoteContent,
-} from "@/database/notes"
-import { schema } from "@/database/notes/schema"
-import { ProseMirrorJsonNode } from "@handlewithcare/prosemirror-json"
 
 export const localApi = createApi({
   reducerPath: "localApi",
@@ -445,7 +446,7 @@ export const localApi = createApi({
           uuid,
           bookUuid,
           highlightUuid,
-          content: schema.nodes.doc.create().toJSON(),
+          content: schema.nodes.doc.createAndFill()!.toJSON(),
         })
         return { data: null }
       },
@@ -459,7 +460,7 @@ export const localApi = createApi({
           uuid,
           bookUuid,
           locator,
-          content: schema.nodes.doc.create().toJSON(),
+          content: schema.nodes.doc.createAndFill()!.toJSON(),
         })
         return { data: null }
       },
@@ -469,7 +470,7 @@ export const localApi = createApi({
         await createDetachedNote({
           uuid,
           bookUuid,
-          content: schema.nodes.doc.create().toJSON(),
+          content: schema.nodes.doc.createAndFill()!.toJSON(),
         })
         return { data: null }
       },

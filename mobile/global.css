@@ -125,4 +125,9 @@
   h6 {
     all: revert;
   }
+
+  blockquote {
+    border-left: 2px var(--color-secondary) solid;
+    padding-left: 0.5rem;
+  }
 }

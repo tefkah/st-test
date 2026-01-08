@@ -5,7 +5,7 @@ import { View } from "react-native"
 
 import { highlightTints, highlightUnderlines } from "@/colors"
 import { LoadingView } from "@/components/LoadingView"
-import NoteEditor from "@/components/NoteEditor"
+import NoteEditor from "@/components/notes/NoteEditor"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"

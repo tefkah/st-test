@@ -8,14 +8,13 @@ import { EditorState } from "prosemirror-state"
 import "prosemirror-view/style/prosemirror.css"
 import { useState } from "react"
 
-import { highlightTints, highlightUnderlines } from "@/colors"
-import { type Highlight } from "@/database/highlights"
+import { Button } from "@/components/ui/button"
+import { Text } from "@/components/ui/text"
 import { plugins } from "@/database/notes/plugins"
 import { schema } from "@/database/notes/schema"
 import "@/global.css"
 
-import { Button } from "./ui/button"
-import { Text } from "./ui/text"
+import { NoteEditorToolbar } from "./NoteEditorToolbar"
 
 interface Props {
   dom?: DOMProps
@@ -59,9 +58,11 @@ export default function NoteEditor({
               setEditorState((prev) => prev.apply(tr))
             }}
             attributes={{
-              className: "ProseMirror text-foreground outline-none h-full",
+              className:
+                "ProseMirror text-foreground outline-none h-full mt-4 mx-4",
             }}
           >
+            <NoteEditorToolbar />
             <ProseMirrorDoc />
           </ProseMirror>
         </div>

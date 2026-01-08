@@ -44,6 +44,7 @@ const rules = [
     start: matches[1],
     type: "I",
   })),
+  wrappingInputRule(/^> $/, schema.nodes.blockquote),
   markTypeInputRule(/\*\*(?<content>.+)\*\*$/d, schema.marks.bold),
   markTypeInputRule(
     /(?<prefix>[^*])\*(?<content>[^*]+)\*$/d,
