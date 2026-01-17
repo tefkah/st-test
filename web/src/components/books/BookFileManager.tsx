@@ -231,9 +231,9 @@ function UploadModal({
   const tusEndpoint = useMemo(
     () =>
       typeof window === "undefined"
-        ? `/api/v2/books/${bookUuid}/upload`
+        ? `/api/v2/books/${bookUuid}/upload/${type}`
         : new URL(
-            `/api/v2/books/${bookUuid}/upload`,
+            `/api/v2/books/${bookUuid}/upload/${type}`,
             window.location.origin,
           ).toString(),
     [bookUuid],
@@ -537,9 +537,9 @@ function FileRow({
         title={filepath ?? undefined}
       >
         {filepath}
-        {isCheckingExists && <Loader size={12} className="ml-2 inline" />}
-        {!isCheckingExists && isMissing && " (missing)"}
       </Text>
+      {isCheckingExists && <Loader size={12} className="ml-2 inline" />}
+      {!isCheckingExists && isMissing && " (missing)"}
       <Group gap={4} wrap="nowrap" className="shrink-0">
         <Tooltip label="Download">
           <Anchor href={getDownloadUrl(bookUuid, type)}>

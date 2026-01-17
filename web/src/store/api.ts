@@ -617,7 +617,10 @@ export const api = createApi({
       }
     >({
       query: ({ uuid, type, deleteFromDisk = false }) => ({
-        url: `/books/${uuid}/upload?type=${type}&deleteFromDisk=${deleteFromDisk}`,
+        url: `/books/${uuid}/upload/${type}`,
+        params: {
+          deleteFromDisk,
+        },
         method: "DELETE",
       }),
     }),
@@ -631,7 +634,7 @@ export const api = createApi({
       }
     >({
       query: ({ uuid, type, path, deleteOldFile }) => ({
-        url: `/books/${uuid}/upload`,
+        url: `/books/${uuid}/import/${type}`,
         method: "PUT",
         body: { type, path, deleteOldFile },
       }),
