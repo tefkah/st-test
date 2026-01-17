@@ -718,6 +718,18 @@ export async function getBookByAudiobookFilepathPrefix(
     .executeTakeFirst()
 }
 
+export async function deleteEbookRecord(bookUuid: UUID) {
+  await db.deleteFrom("ebook").where("bookUuid", "=", bookUuid).execute()
+}
+
+export async function deleteAudiobookRecord(bookUuid: UUID) {
+  await db.deleteFrom("audiobook").where("bookUuid", "=", bookUuid).execute()
+}
+
+export async function deleteReadaloudRecord(bookUuid: UUID) {
+  await db.deleteFrom("readaloud").where("bookUuid", "=", bookUuid).execute()
+}
+
 export async function deleteBook(bookUuid: UUID, tr?: Transaction<DB>) {
   const callback = async (tr: Transaction<DB>) => {
     await tr

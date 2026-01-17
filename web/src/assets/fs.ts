@@ -16,7 +16,14 @@ import { AsyncMutex } from "@esfx/async-mutex"
 import { getFileChunks } from "@storyteller-platform/fs"
 
 import { isAudioFile } from "@/audio"
-import { type Book, type BookWithRelations, updateBook } from "@/database/books"
+import {
+  type Book,
+  type BookWithRelations,
+  deleteAudiobookRecord,
+  deleteEbookRecord,
+  deleteReadaloudRecord,
+  updateBook,
+} from "@/database/books"
 import { logger } from "@/logging"
 import { type UUID } from "@/uuid"
 
@@ -249,6 +256,43 @@ export async function deleteOriginals(book: BookWithRelations) {
       force: true,
     })
   }
+}
+
+export async function deleteBookEbook(
+  book: BookWithRelations,
+  { deleteFromDisk = false }: { deleteFromDisk?: boolean } = {},
+) {
+  if (!book.ebook) return
+
+  if (deleteFromDisk) {
+    await rm(book.ebook.filepath, { force: true })
+  }
+  await deleteEbookRecord(book.uuid)
+}
+
+export async function deleteBookAudiobook(
+  book: BookWithRelations,
+  { deleteFromDisk = false }: { deleteFromDisk?: boolean } = {},
+) {
+  if (!book.audiobook) return
+
+  if (deleteFromDisk) {
+    await rm(book.audiobook.filepath, { recursive: true, force: true })
+  }
+  await deleteProcessed(book)
+  await deleteAudiobookRecord(book.uuid)
+}
+
+export async function deleteBookReadaloud(
+  book: BookWithRelations,
+  { deleteFromDisk = false }: { deleteFromDisk?: boolean } = {},
+) {
+  if (!book.readaloud?.filepath) return
+
+  if (deleteFromDisk) {
+    await rm(book.readaloud.filepath, { force: true })
+  }
+  await deleteReadaloudRecord(book.uuid)
 }
 
 export async function deleteAssets(

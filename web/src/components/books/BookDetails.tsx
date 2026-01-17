@@ -2,7 +2,6 @@
 
 import {
   ActionIcon,
-  Anchor,
   Box,
   Button,
   Group,
@@ -29,7 +28,6 @@ import Link from "next/link"
 import { IconReadaloud } from "@/components/icons/IconReadaloud"
 import { usePermissions } from "@/hooks/usePermissions"
 import {
-  getDownloadUrl,
   useCancelProcessingMutation,
   useListBooksQuery,
   useListStatusesQuery,
@@ -37,6 +35,7 @@ import {
 } from "@/store/api"
 import { type UUID } from "@/uuid"
 
+import { BookFileManager } from "./BookFileManager"
 import { BookStatus } from "./BookStatus"
 import { BookThumbnailImage } from "./BookThumbnailImage"
 import { StatusInput } from "./edit/StatusInput"
@@ -251,91 +250,51 @@ export function BookDetails({ bookUuid, hideReadButton = false }: Props) {
             </>
           )}
           {!!permissions?.bookDownload && (
-            <>
-              <StatusInput
-                value={book.status?.uuid}
-                onChange={async (value) => {
-                  await updateStatus({
-                    bookUuid: book.uuid,
-                    statusUuid: value,
-                  })
-                }}
-                options={statuses}
-              />
-
-              <Stack gap={4}>
-                <Text className="self-end">Download</Text>
-                <Group className="bg-st-orange-50 dark:bg-st-orange-500 h-10 self-end rounded-sm px-4">
-                  {!!book.readaloud?.filepath && (
-                    <Anchor
-                      href={getDownloadUrl(book.uuid, "readaloud")}
-                      className="hover:text-st-orange-100 dark:text-st-orange-50 rounded-md"
-                    >
-                      <IconReadaloud />
-                    </Anchor>
-                  )}
-                  {book.ebook && (
-                    <Anchor
-                      href={getDownloadUrl(book.uuid, "ebook")}
-                      className="hover:text-st-orange-100 dark:text-st-orange-50 rounded-md"
-                    >
-                      <IconBook2 />
-                    </Anchor>
-                  )}
-                  {book.audiobook && (
-                    <Anchor
-                      href={getDownloadUrl(book.uuid, "audiobook")}
-                      className="hover:text-st-orange-100 dark:text-st-orange-50 rounded-md"
-                    >
-                      <IconHeadphonesFilled />
-                    </Anchor>
-                  )}
-                </Group>
-              </Stack>
-            </>
+            <StatusInput
+              value={book.status?.uuid}
+              onChange={async (value) => {
+                await updateStatus({
+                  bookUuid: book.uuid,
+                  statusUuid: value,
+                })
+              }}
+              options={statuses}
+            />
           )}
         </Group>
 
-        <Stack className="rounded bg-gray-100 p-4 dark:bg-neutral-700" gap={4}>
-          {book.readaloud?.filepath && (
-            <Text>
-              <span className="font-bold">Readaloud file path:</span>{" "}
-              {book.readaloud.filepath}
+        <BookFileManager book={book} canEdit={!!permissions?.bookUpdate} />
+
+        {(book.alignedAt ||
+          book.alignedWith ||
+          book.alignedByStorytellerVersion) && (
+          <Stack
+            className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:bg-neutral-700"
+            gap={4}
+          >
+            <Text fw={500} size="sm" c="dimmed">
+              Processing Information
             </Text>
-          )}
-          {book.ebook && (
-            <Text>
-              <span className="font-bold">E-book file path:</span>{" "}
-              {book.ebook.filepath}
-            </Text>
-          )}
-          {book.audiobook && (
-            <Text>
-              <span className="font-bold">Audiobook file path:</span>{" "}
-              {book.audiobook.filepath}
-            </Text>
-          )}
-          {book.alignedAt && (
-            <Text>
-              <span className="font-bold">Last aligned:</span>{" "}
-              {new Date(book.alignedAt).toLocaleString()}
-            </Text>
-          )}
-          {book.alignedWith && (
-            <Text>
-              <span className="font-bold">Transcription engine:</span>{" "}
-              {book.alignedWith}
-            </Text>
-          )}
-          {book.alignedByStorytellerVersion && (
-            <Text>
-              <span className="font-bold">
-                Storyteller version used to align:
-              </span>{" "}
-              {book.alignedByStorytellerVersion}
-            </Text>
-          )}
-        </Stack>
+            {book.alignedAt && (
+              <Text size="sm">
+                <span className="font-medium">Last aligned:</span>{" "}
+                {new Date(book.alignedAt).toLocaleString()}
+              </Text>
+            )}
+            {book.alignedWith && (
+              <Text size="sm">
+                <span className="font-medium">Transcription engine:</span>{" "}
+                {book.alignedWith}
+              </Text>
+            )}
+            {book.alignedByStorytellerVersion && (
+              <Text size="sm">
+                <span className="font-medium">Storyteller version:</span>{" "}
+                {book.alignedByStorytellerVersion}
+              </Text>
+            )}
+          </Stack>
+        )}
         {!!permissions?.bookDelete && (
           <Group className="mt-8 justify-end">
             <Button onClick={open} color="red">

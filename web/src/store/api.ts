@@ -145,6 +145,12 @@ export const api = createApi({
     getBook: build.query<BookWithRelations, { uuid: UUID }>({
       query: ({ uuid }) => `/books/${uuid}`,
     }),
+    checkBookFilesExist: build.query<
+      { ebook: boolean; audiobook: boolean; readaloud: boolean },
+      { uuid: UUID }
+    >({
+      query: ({ uuid }) => `/books/${uuid}/files/check`,
+    }),
     deleteBook: build.mutation<
       void,
       { uuid: UUID; includeAssets?: "all" | "internal" }
@@ -602,6 +608,34 @@ export const api = createApi({
         body,
       }),
     }),
+    deleteBookFile: build.mutation<
+      BookWithRelations,
+      {
+        uuid: UUID
+        type: "ebook" | "audiobook" | "readaloud"
+        deleteFromDisk?: boolean
+      }
+    >({
+      query: ({ uuid, type, deleteFromDisk = false }) => ({
+        url: `/books/${uuid}/upload?type=${type}&deleteFromDisk=${deleteFromDisk}`,
+        method: "DELETE",
+      }),
+    }),
+    importBookFile: build.mutation<
+      BookWithRelations,
+      {
+        uuid: UUID
+        type: "ebook" | "audiobook" | "readaloud"
+        path: string
+        deleteOldFile?: boolean
+      }
+    >({
+      query: ({ uuid, type, path, deleteOldFile }) => ({
+        url: `/books/${uuid}/upload`,
+        method: "PUT",
+        body: { type, path, deleteOldFile },
+      }),
+    }),
   }),
 })
 
@@ -610,10 +644,13 @@ export const {
   useAddBooksToSeriesMutation,
   useAddTagsToBooksMutation,
   useCancelProcessingMutation,
+  useCheckBookFilesExistQuery,
   useCreateBookMutation,
   useCreateCollectionMutation,
   useCreateInviteMutation,
   useDeleteBookAssetsMutation,
+  useDeleteBookFileMutation,
+  useImportBookFileMutation,
   useDeleteBookMutation,
   useDeleteBooksMutation,
   useGetPositionQuery,
