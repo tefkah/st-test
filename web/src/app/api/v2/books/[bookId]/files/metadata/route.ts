@@ -1,10 +1,17 @@
-import { Audiobook } from "@storyteller-platform/audiobook"
+import { readdir } from "fs/promises"
+import { join } from "path"
+
+import {
+  Audiobook,
+  type AudiobookInputs,
+} from "@storyteller-platform/audiobook"
 import { Epub } from "@storyteller-platform/epub"
 
 import {
   getMetadataFromAudiobook,
   getMetadataFromEpub,
 } from "@/assets/metadata"
+import { isAudioFile } from "@/audio"
 import { withHasPermission } from "@/auth/auth"
 import {
   type BookRelationsUpdate,
@@ -44,8 +51,16 @@ async function extractAudiobookMetadata(
   filepath: string | null | undefined,
 ): Promise<ExtractedMetadata | null> {
   if (!filepath) return null
+
   try {
-    const audiobook = await Audiobook.from(filepath)
+    const entries = await readdir(filepath)
+    using audiobook = await Audiobook.from(
+      ...(entries
+        .filter((entry) => isAudioFile(entry))
+        .map((relativePath) =>
+          join(filepath, relativePath),
+        ) as AudiobookInputs),
+    )
     const metadata = await getMetadataFromAudiobook(audiobook)
     audiobook.discardAndClose()
     return metadata

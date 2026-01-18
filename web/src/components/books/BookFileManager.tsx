@@ -267,7 +267,6 @@ function UploadModal({
     setIsComplete(false)
     setDeleteOldFile(false)
     setExtractedMetadata(null)
-    setShowMergeModal(false)
     onClose()
   }
 
@@ -351,7 +350,6 @@ function ImportModal({ book, type, isOpen, onClose }: ImportModalProps) {
   async function handleImportAction(values: DirectoryFileEntry[]) {
     if (!values.length) return
 
-    // never auto-replace metadata, we show merge modal instead
     await importBookFile({
       uuid: book.uuid,
       type,
@@ -360,22 +358,18 @@ function ImportModal({ book, type, isOpen, onClose }: ImportModalProps) {
       replaceMetadata: false,
     })
 
-    // fetch extracted metadata and show merge modal
     const result = await fetchMetadata({ uuid: book.uuid })
     const metadata = result.data?.[type]
     if (metadata) {
       setExtractedMetadata(metadata)
       setShowMergeModal(true)
     } else {
-      // no metadata extracted, just close
       handleClose()
     }
   }
 
   function handleClose() {
     setDeleteOldFile(false)
-    setExtractedMetadata(null)
-    setShowMergeModal(false)
     onClose()
   }
 
