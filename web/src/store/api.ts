@@ -151,6 +151,25 @@ export const api = createApi({
     >({
       query: ({ uuid }) => `/books/${uuid}/files/check`,
     }),
+    getBookFilesMetadata: build.query<
+      {
+        ebook: {
+          update: BookUpdate | null
+          relations: BookRelationsUpdate
+        } | null
+        audiobook: {
+          update: BookUpdate | null
+          relations: BookRelationsUpdate
+        } | null
+        readaloud: {
+          update: BookUpdate | null
+          relations: BookRelationsUpdate
+        } | null
+      },
+      { uuid: UUID }
+    >({
+      query: ({ uuid }) => `/books/${uuid}/files/metadata`,
+    }),
     deleteBook: build.mutation<
       void,
       { uuid: UUID; includeAssets?: "all" | "internal" }
@@ -629,15 +648,15 @@ export const api = createApi({
       {
         uuid: UUID
         type: "ebook" | "audiobook" | "readaloud"
-        path: string
+        paths: string[]
         deleteOldFile?: boolean
         replaceMetadata?: boolean
       }
     >({
-      query: ({ uuid, type, path, deleteOldFile, replaceMetadata }) => ({
+      query: ({ uuid, type, paths, deleteOldFile, replaceMetadata }) => ({
         url: `/books/${uuid}/import/${type}`,
         method: "PUT",
-        body: { path, deleteOldFile, replaceMetadata },
+        body: { paths, deleteOldFile, replaceMetadata },
       }),
     }),
   }),
@@ -649,6 +668,8 @@ export const {
   useAddTagsToBooksMutation,
   useCancelProcessingMutation,
   useCheckBookFilesExistQuery,
+  useGetBookFilesMetadataQuery,
+  useLazyGetBookFilesMetadataQuery,
   useCreateBookMutation,
   useCreateCollectionMutation,
   useCreateInviteMutation,

@@ -7,7 +7,9 @@ import {
 } from "@tabler/icons-react"
 import { useState } from "react"
 
+import { type DirectoryFileEntry } from "@/actions/listDirectoryAction"
 import { type Collection } from "@/database/collections"
+import { useCreateBookMutation } from "@/store/api"
 
 import { AddBooksModal } from "./modals/AddBooksModal"
 import { ImportServerBooksModal } from "./modals/ImportServerBooksModal"
@@ -24,6 +26,14 @@ export function AddBooksMenu({ className, variant, collection }: Props) {
   const [isUploadBooksModalOpen, setIsUploadBooksModalOpen] = useState(false)
   const [isImportBooksModalOpen, setIsImportBooksModalOpen] = useState(false)
 
+  const [createBookMutation] = useCreateBookMutation()
+
+  const handleImport = async (values: DirectoryFileEntry[]) => {
+    await createBookMutation({
+      paths: values.map((value) => value.path),
+      collection: collection?.uuid,
+    })
+  }
   return (
     <>
       {collection && (
@@ -47,7 +57,7 @@ export function AddBooksMenu({ className, variant, collection }: Props) {
         onClose={() => {
           setIsImportBooksModalOpen(false)
         }}
-        collection={collection}
+        importAction={handleImport}
       />
       <Menu shadow="sm">
         <Menu.Target>

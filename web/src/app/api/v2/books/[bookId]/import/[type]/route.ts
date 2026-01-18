@@ -1,14 +1,10 @@
 import { stat } from "fs/promises"
-import { basename, extname } from "path"
+import { dirname, extname } from "path"
 
-import { Audiobook } from "@storyteller-platform/audiobook"
+import { Audiobook, AudiobookInputs } from "@storyteller-platform/audiobook"
 import { Epub } from "@storyteller-platform/epub"
 
 import { type FileType } from "@/app/api/v2/books/[bookId]/upload/[type]/[[...path]]/route"
-import {
-  handleAudiobookExistingBook,
-  handleAudiobookExistingBookNoMetadata,
-} from "@/app/api/v2/books/upload/[[...path]]/uploadHandlers"
 import {
   getAudioCover,
   getEpubCover,
@@ -21,6 +17,7 @@ import {
   deleteBookReadaloud,
 } from "@/assets/fs"
 import {
+  getMetadataFromAudiobook,
   getMetadataFromEpub,
   keepMissingMetadata,
   keepMissingRelations,
@@ -50,6 +47,22 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
   context,
 ) => {
   const { bookId, type } = await context.params
+
+  // #region agent log
+  fetch("http://127.0.0.1:7242/ingest/4066c8d9-991d-45a8-af63-1f23b9957478", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      location: "import/route.ts:PUT:entry",
+      message: "import PUT called",
+      data: { bookId, type },
+      timestamp: Date.now(),
+      sessionId: "debug-session",
+      hypothesisId: "import",
+    }),
+  }).catch(() => {})
+  // #endregion
+
   const bookUuid = await getBookUuid(bookId)
   let book = await getBook(bookUuid, request.auth.user.id)
 
@@ -61,16 +74,23 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
   }
 
   const body = (await request.json()) as {
-    path: string
+    paths: string[]
     deleteOldFile?: boolean
     replaceMetadata?: boolean
   }
 
   const {
-    path: filepath,
+    paths: filepaths,
     deleteOldFile = false,
     replaceMetadata = false,
   } = body
+
+  if (["ebook", "readaloud"].includes(type) && filepaths.length !== 1) {
+    return Response.json(
+      { message: `Expected 1 path for ${type}` },
+      { status: 400 },
+    )
+  }
 
   if (!["ebook", "audiobook", "readaloud"].includes(type)) {
     return Response.json(
@@ -81,7 +101,7 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
     )
   }
 
-  if (!filepath) {
+  if (!filepaths.length) {
     return Response.json(
       { message: "Missing required field: path" },
       { status: 400 },
@@ -89,19 +109,35 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
   }
 
   // verify the file exists
+  const errors: string[] = []
   try {
-    await stat(filepath)
-  } catch {
+    await Promise.all(
+      filepaths.map(async (filepath) => {
+        if (errors.length) return
+        try {
+          await stat(filepath)
+        } catch (e) {
+          logger.error({ msg: "File not found", err: e })
+          errors.push(`File not found: ${filepath}`)
+        }
+      }),
+    )
+  } catch (e) {
+    logger.error({ msg: "Failed to import files", error: e })
     return Response.json(
-      { message: `File not found: ${filepath}` },
-      { status: 404 },
+      { message: `Failed to import ${type} for book ${bookId}`, errors },
+      { status: 500 },
+    )
+  }
+
+  if (errors.length) {
+    return Response.json(
+      { message: `Failed to import ${type} for book ${bookId}`, errors },
+      { status: 400 },
     )
   }
 
   try {
-    const filename = basename(filepath)
-    const ext = extname(filepath).toLowerCase()
-
     const isReplacing =
       (type === "ebook" && !!book.ebook) ||
       (type === "audiobook" && !!book.audiobook) ||
@@ -140,6 +176,8 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
     }
 
     if (type === "ebook" || type === "readaloud") {
+      const filepath = filepaths[0]!
+      const ext = extname(filepath).toLowerCase()
       if (ext !== ".epub") {
         return Response.json(
           { message: `Invalid file type for ${type}: expected .epub` },
@@ -204,29 +242,46 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
         }
       }
     } else {
-      if (!isAudioFile(filename) && !isZipArchive(filename)) {
+      // check that they're all from the same directory
+      const directory = dirname(filepaths[0]!)
+
+      const errors: string[] = []
+
+      for (const filepath of filepaths) {
+        if (dirname(filepath) !== directory) {
+          errors.push(`File not from the same directory: ${filepath}`)
+        }
+        if (!isAudioFile(filepath) && !isZipArchive(filepath)) {
+          errors.push(
+            `Invalid file type for audiobook: expected audio file or zip archive: ${filepath}`,
+          )
+        }
+      }
+
+      if (errors.length) {
         return Response.json(
-          {
-            message: `Invalid file type for audiobook: expected audio file or zip archive`,
-          },
+          { message: `Failed to import ${type} for book ${bookId}`, errors },
           { status: 400 },
         )
       }
 
-      using audiobook = await Audiobook.from(filepath)
-      if (replaceMetadata || !isReplacing) {
-        book = await handleAudiobookExistingBook(
-          book,
-          filename,
-          filepath,
-          audiobook,
-        )
+      using audiobook = await Audiobook.from(...(filepaths as AudiobookInputs))
+
+      // for imports, we keep the file in place and just update the database
+      // to point to the existing filepath (unlike uploads which move files)
+      if (replaceMetadata) {
+        const { update: audiobookUpdate, relations: audiobookRelations } =
+          await getMetadataFromAudiobook(audiobook)
+        const update = keepMissingMetadata(book, audiobookUpdate)
+        const relations = keepMissingRelations(book, audiobookRelations)
+        book = await updateBook(book.uuid, update, {
+          ...relations,
+          audiobook: { filepath: directory },
+        })
       } else {
-        book = await handleAudiobookExistingBookNoMetadata(
-          book,
-          filename,
-          filepath,
-        )
+        book = await updateBook(book.uuid, null, {
+          audiobook: { filepath: directory },
+        })
       }
       audiobook.discardAndClose()
 

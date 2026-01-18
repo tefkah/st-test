@@ -5,17 +5,13 @@ import {
   Anchor,
   Button,
   Checkbox,
-  Combobox,
   Group,
   Loader,
   Menu,
   Modal,
-  Pill,
   Stack,
   Text,
-  TextInput,
   Tooltip,
-  useCombobox,
 } from "@mantine/core"
 import {
   IconBook2,
@@ -34,26 +30,27 @@ import Dashboard from "@uppy/react/lib/Dashboard"
 import useUppyEvent from "@uppy/react/lib/useUppyEvent"
 import useUppyState from "@uppy/react/lib/useUppyState"
 import Tus from "@uppy/tus"
-import { matchSorter } from "match-sorter"
-import { lookup } from "mime-types"
 import { useEffect, useMemo, useState } from "react"
 
-import {
-  type DirectoryEntry,
-  type DirectoryFileEntry,
-  listDirectoryAction,
-} from "@/actions/listDirectoryAction"
+import { type DirectoryFileEntry } from "@/actions/listDirectoryAction"
+import { MetadataMergeModal } from "@/components/books/MetadataMergeModal"
 import { IconReadaloud } from "@/components/icons/IconReadaloud"
-import { type BookWithRelations } from "@/database/books"
+import {
+  type BookRelationsUpdate,
+  type BookUpdate,
+  type BookWithRelations,
+} from "@/database/books"
 import {
   getDownloadUrl,
   useCheckBookFilesExistQuery,
   useDeleteBookFileMutation,
   useGetMaxUploadChunkSizeQuery,
   useImportBookFileMutation,
+  useLazyGetBookFilesMetadataQuery,
 } from "@/store/api"
-import { formatBytes } from "@/strings"
 import { type UUID } from "@/uuid"
+
+import { ImportServerBooksModal } from "./modals/ImportServerBooksModal"
 
 type FileType = "ebook" | "audiobook" | "readaloud"
 
@@ -83,58 +80,6 @@ const fileTypeConfig: Record<FileType, FileTypeConfig> = {
     accept: null,
     serverAccept: ".m4b,.m4a,.zip,audio/*,video/*",
   },
-}
-
-function dirname(path: string) {
-  const segments = path.split("/")
-  const dirSegments = segments.slice(0, -1)
-  return [...dirSegments, ""].join("/")
-}
-
-function basename(path: string) {
-  const segments = path.split("/")
-  return segments[segments.length - 1] ?? ""
-}
-
-function useListDirectoryAction(
-  currentSearchDirectory: string,
-  accept: string,
-) {
-  const fileTypes = useMemo(() => accept.split(","), [accept])
-  const [entries, setEntries] = useState<DirectoryEntry[]>([])
-  const [actionIsPending, setActionIsPending] = useState(false)
-
-  useEffect(() => {
-    setActionIsPending(true)
-    void listDirectoryAction(dirname(currentSearchDirectory)).then(
-      (result: { directory: string; entries: DirectoryEntry[] }) => {
-        const filtered = result.entries.filter((entry) => {
-          if (entry.isDirectory) return true
-          return fileTypes.some((type) => {
-            if (type.startsWith(".")) {
-              return entry.name.endsWith(type)
-            }
-            const contentType = lookup(entry.name)
-            if (!contentType) return false
-            if (type.endsWith("/*")) {
-              return contentType.startsWith(type.slice(0, type.length - 1))
-            }
-            return contentType === type
-          })
-        })
-        setEntries(filtered)
-        setActionIsPending(false)
-      },
-    )
-  }, [currentSearchDirectory, fileTypes])
-
-  const matchedEntries = useMemo(() => {
-    return matchSorter(entries, basename(currentSearchDirectory), {
-      keys: ["name"],
-    })
-  }, [currentSearchDirectory, entries])
-
-  return { entries: matchedEntries, actionIsPending }
 }
 
 interface DeleteModalProps {
@@ -208,8 +153,13 @@ function DeleteModal({
   )
 }
 
+interface ExtractedMetadata {
+  update: BookUpdate | null
+  relations: BookRelationsUpdate
+}
+
 interface UploadModalProps {
-  bookUuid: UUID
+  book: BookWithRelations
   type: FileType
   currentFilepath: string | null | undefined
   isOpen: boolean
@@ -217,7 +167,7 @@ interface UploadModalProps {
 }
 
 function UploadModal({
-  bookUuid,
+  book,
   type,
   currentFilepath,
   isOpen,
@@ -227,17 +177,21 @@ function UploadModal({
   const maxUploadChunkSize = data?.maxUploadChunkSize
   const config = fileTypeConfig[type]
   const [deleteOldFile, setDeleteOldFile] = useState(false)
-  const [replaceMetadata, setReplaceMetadata] = useState(false)
+
+  const [fetchMetadata] = useLazyGetBookFilesMetadataQuery()
+  const [showMergeModal, setShowMergeModal] = useState(false)
+  const [extractedMetadata, setExtractedMetadata] =
+    useState<ExtractedMetadata | null>(null)
 
   const tusEndpoint = useMemo(
     () =>
       typeof window === "undefined"
-        ? `/api/v2/books/${bookUuid}/upload/${type}`
+        ? `/api/v2/books/${book.uuid}/upload/${type}`
         : new URL(
-            `/api/v2/books/${bookUuid}/upload/${type}`,
+            `/api/v2/books/${book.uuid}/upload/${type}`,
             window.location.origin,
           ).toString(),
-    [bookUuid, type],
+    [book.uuid, type],
   )
 
   const [uppy, setUppy] = useState(() =>
@@ -280,20 +234,26 @@ function UploadModal({
     setIsComplete(true)
   })
 
-  function handleUpload() {
+  async function handleUpload() {
     if (isComplete) {
-      uppy.cancelAll()
-      setIsComplete(false)
-      setDeleteOldFile(false)
-      setReplaceMetadata(false)
-      onClose()
+      // fetch extracted metadata and show merge modal
+      const result = await fetchMetadata({ uuid: book.uuid })
+      const metadata = result.data?.[type]
+      if (metadata) {
+        setExtractedMetadata(metadata)
+        setShowMergeModal(true)
+      } else {
+        // no metadata extracted, just close
+        handleClose()
+      }
       return
     }
 
     function addFileMeta(file: UppyFile<Meta, Record<string, unknown>>) {
-      file.meta["bookUuid"] = bookUuid
+      file.meta["bookUuid"] = book.uuid
       file.meta["deleteOldFile"] = deleteOldFile ? "true" : "false"
-      file.meta["replaceMetadata"] = replaceMetadata ? "true" : "false"
+      // never auto-replace metadata, we show merge modal instead
+      file.meta["replaceMetadata"] = "false"
     }
 
     uppy.getFiles().forEach(addFileMeta)
@@ -306,8 +266,14 @@ function UploadModal({
     uppy.cancelAll()
     setIsComplete(false)
     setDeleteOldFile(false)
-    setReplaceMetadata(false)
+    setExtractedMetadata(null)
+    setShowMergeModal(false)
     onClose()
+  }
+
+  function handleMergeClose() {
+    setShowMergeModal(false)
+    handleClose()
   }
 
   const filesRecord = useUppyState(uppy, (state) => state.files)
@@ -315,16 +281,18 @@ function UploadModal({
   const isReplacing = !!currentFilepath
 
   return (
-    <Modal
-      opened={isOpen}
-      onClose={handleClose}
-      title={isReplacing ? `Replace ${config.label}` : `Upload ${config.label}`}
-      centered
-      size="lg"
-    >
-      <Stack>
-        {isReplacing && (
-          <>
+    <>
+      <Modal
+        opened={isOpen && !showMergeModal}
+        onClose={handleClose}
+        title={
+          isReplacing ? `Replace ${config.label}` : `Upload ${config.label}`
+        }
+        centered
+        size="lg"
+      >
+        <Stack>
+          {isReplacing && (
             <Checkbox
               label="Delete existing file from disk"
               description={currentFilepath}
@@ -333,195 +301,109 @@ function UploadModal({
                 setDeleteOldFile(e.currentTarget.checked)
               }}
             />
-            <Checkbox
-              label="Replace metadata from new file"
-              description="Overwrite title, authors, and other metadata with values from the new file"
-              checked={replaceMetadata}
-              onChange={(e) => {
-                setReplaceMetadata(e.currentTarget.checked)
-              }}
-            />
-          </>
-        )}
-        <Dashboard
-          uppy={uppy}
-          height={300}
-          showProgressDetails
-          hideUploadButton
-          singleFileFullScreen={false}
-          proudlyDisplayPoweredByUppy={false}
-          disableThumbnailGenerator
-          fileManagerSelectionType={type === "audiobook" ? "both" : "files"}
+          )}
+          <Dashboard
+            uppy={uppy}
+            height={300}
+            showProgressDetails
+            hideUploadButton
+            singleFileFullScreen={false}
+            proudlyDisplayPoweredByUppy={false}
+            disableThumbnailGenerator
+            fileManagerSelectionType={type === "audiobook" ? "both" : "files"}
+          />
+          <Button disabled={!files.length} onClick={handleUpload}>
+            {isComplete ? "Merge Metadata" : "Upload"}
+          </Button>
+        </Stack>
+      </Modal>
+
+      {extractedMetadata && (
+        <MetadataMergeModal
+          isOpen={showMergeModal}
+          onClose={handleMergeClose}
+          book={book}
+          extractedMetadata={extractedMetadata}
+          fileType={type}
         />
-        <Button disabled={!files.length} onClick={handleUpload}>
-          {isComplete ? "Done" : "Upload"}
-        </Button>
-      </Stack>
-    </Modal>
+      )}
+    </>
   )
 }
 
 interface ImportModalProps {
-  bookUuid: UUID
+  book: BookWithRelations
   type: FileType
   currentFilepath: string | null | undefined
   isOpen: boolean
   onClose: () => void
 }
 
-function ImportModal({
-  bookUuid,
-  type,
-  currentFilepath,
-  isOpen,
-  onClose,
-}: ImportModalProps) {
-  const [importBookFile, { isLoading }] = useImportBookFileMutation()
-  const config = fileTypeConfig[type]
-  const combobox = useCombobox()
-  const { updateSelectedOptionIndex, selectFirstOption, focusTarget } = combobox
+function ImportModal({ book, type, isOpen, onClose }: ImportModalProps) {
+  const [importBookFile] = useImportBookFileMutation()
+  const [fetchMetadata] = useLazyGetBookFilesMetadataQuery()
   const [deleteOldFile, setDeleteOldFile] = useState(false)
-  const [replaceMetadata, setReplaceMetadata] = useState(false)
 
-  const [currentSearchDirectory, setCurrentSearchDirectory] = useState("/")
-  const [selectedFile, setSelectedFile] = useState<DirectoryFileEntry | null>(
-    null,
-  )
+  const [showMergeModal, setShowMergeModal] = useState(false)
+  const [extractedMetadata, setExtractedMetadata] =
+    useState<ExtractedMetadata | null>(null)
 
-  const { entries, actionIsPending } = useListDirectoryAction(
-    currentSearchDirectory,
-    config.serverAccept,
-  )
+  async function handleImportAction(values: DirectoryFileEntry[]) {
+    if (!values.length) return
 
-  useEffect(() => {
-    selectFirstOption()
-    updateSelectedOptionIndex("selected")
-    focusTarget()
-  }, [focusTarget, entries, selectFirstOption, updateSelectedOptionIndex])
-
-  function handleValueSelect(val: string) {
-    if (val.endsWith("/")) {
-      setCurrentSearchDirectory(val)
-      return
-    }
-    const entry = entries.find((e) => e.path === val)
-    if (entry && !entry.isDirectory) {
-      setSelectedFile(entry)
-    }
-  }
-
-  async function handleImport() {
-    if (!selectedFile) return
-
+    // never auto-replace metadata, we show merge modal instead
     await importBookFile({
-      uuid: bookUuid,
+      uuid: book.uuid,
       type,
-      path: selectedFile.path,
+      paths: values.map((value) => value.path),
       deleteOldFile,
-      replaceMetadata,
+      replaceMetadata: false,
     })
-    handleClose()
+
+    // fetch extracted metadata and show merge modal
+    const result = await fetchMetadata({ uuid: book.uuid })
+    const metadata = result.data?.[type]
+    if (metadata) {
+      setExtractedMetadata(metadata)
+      setShowMergeModal(true)
+    } else {
+      // no metadata extracted, just close
+      handleClose()
+    }
   }
 
   function handleClose() {
-    setCurrentSearchDirectory("/")
-    setSelectedFile(null)
     setDeleteOldFile(false)
-    setReplaceMetadata(false)
+    setExtractedMetadata(null)
+    setShowMergeModal(false)
     onClose()
   }
 
-  const isReplacing = !!currentFilepath
+  function handleMergeClose() {
+    setShowMergeModal(false)
+    handleClose()
+  }
 
   return (
-    <Modal
-      opened={isOpen}
-      onClose={handleClose}
-      title={
-        isReplacing
-          ? `Replace ${config.label} from server`
-          : `Import ${config.label} from server`
-      }
-      centered
-      size="lg"
-    >
-      <Stack>
-        {isReplacing && (
-          <>
-            <Checkbox
-              label="Delete existing file from disk"
-              description={currentFilepath}
-              checked={deleteOldFile}
-              onChange={(e) => {
-                setDeleteOldFile(e.currentTarget.checked)
-              }}
-            />
-            <Checkbox
-              label="Replace metadata from new file"
-              description="Overwrite title, authors, and other metadata with values from the new file"
-              checked={replaceMetadata}
-              onChange={(e) => {
-                setReplaceMetadata(e.currentTarget.checked)
-              }}
-            />
-          </>
-        )}
-        <Combobox
-          store={combobox}
-          onOptionSubmit={handleValueSelect}
-          disabled={actionIsPending}
-        >
-          {selectedFile && (
-            <Pill.Group>
-              <Pill
-                withRemoveButton
-                onRemove={() => {
-                  setSelectedFile(null)
-                }}
-              >
-                {selectedFile.name}
-              </Pill>
-            </Pill.Group>
-          )}
-          <Combobox.EventsTarget>
-            <TextInput
-              placeholder="Browse server files..."
-              value={currentSearchDirectory}
-              onChange={(e) => {
-                setCurrentSearchDirectory(e.currentTarget.value)
-              }}
-            />
-          </Combobox.EventsTarget>
-          <Combobox.Options className="max-h-64 overflow-auto">
-            {entries.map((entry) => (
-              <Combobox.Option
-                key={entry.path}
-                value={entry.path}
-                active={selectedFile?.path === entry.path}
-              >
-                <Group gap="xs">
-                  <Text size="sm">{entry.name}</Text>
-                  {!entry.isDirectory && (
-                    <Text size="xs" c="dimmed">
-                      {formatBytes(entry.size)}
-                    </Text>
-                  )}
-                </Group>
-              </Combobox.Option>
-            ))}
-          </Combobox.Options>
-        </Combobox>
-        <Button
-          disabled={!selectedFile || isLoading}
-          onClick={() => {
-            void handleImport()
-          }}
-          loading={isLoading}
-        >
-          Import
-        </Button>
-      </Stack>
-    </Modal>
+    <>
+      <ImportServerBooksModal
+        isOpen={isOpen}
+        importAction={handleImportAction}
+        onClose={handleClose}
+        maxFiles={type === "audiobook" ? null : 1}
+        types={[type === "readaloud" ? "ebook" : type]}
+      />
+
+      {extractedMetadata && (
+        <MetadataMergeModal
+          isOpen={showMergeModal}
+          onClose={handleMergeClose}
+          book={book}
+          extractedMetadata={extractedMetadata}
+          fileType={type}
+        />
+      )}
+    </>
   )
 }
 
@@ -671,7 +553,7 @@ export function BookFileManager({ book, canEdit }: Props) {
   return (
     <>
       <UploadModal
-        bookUuid={book.uuid}
+        book={book}
         type={activeType}
         currentFilepath={activeFilepath}
         isOpen={modalState?.mode === "upload"}
@@ -679,7 +561,7 @@ export function BookFileManager({ book, canEdit }: Props) {
       />
 
       <ImportModal
-        bookUuid={book.uuid}
+        book={book}
         type={activeType}
         currentFilepath={activeFilepath}
         isOpen={modalState?.mode === "import"}

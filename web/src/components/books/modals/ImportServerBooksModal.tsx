@@ -23,8 +23,7 @@ import {
 } from "@tabler/icons-react"
 import cx from "classnames"
 import { matchSorter } from "match-sorter"
-import { lookup } from "mime-types"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 
 import { getSuggestedImportPathAction } from "@/actions/getSuggestedImportPathAction"
 import {
@@ -32,8 +31,7 @@ import {
   type DirectoryFileEntry,
   listDirectoryAction,
 } from "@/actions/listDirectoryAction"
-import { type Collection } from "@/database/collections"
-import { useCreateBookMutation } from "@/store/api"
+import { cn } from "@/cn"
 import { formatBytes } from "@/strings"
 
 function dirname(path: string) {
@@ -75,12 +73,10 @@ function useImportPaths() {
 
 function useListDirectoryAction(
   currentSearchDirectory: string | null,
-  accept: string,
+  types: ("ebook" | "audiobook")[],
   setCurrentSearchDirectory: (directory: string | null) => void,
   suggestedPath: string | null,
 ) {
-  const fileTypes = accept.split(",")
-
   const [entries, setEntries] = useState<DirectoryEntry[]>([])
 
   const [actionIsPending, setActionIsPending] = useState(false)
@@ -90,37 +86,16 @@ function useListDirectoryAction(
     if (startPath === null) return
 
     setActionIsPending(true)
-    void listDirectoryAction(dirname(startPath)).then(
+    void listDirectoryAction(dirname(startPath), types).then(
       ({ entries, directory }) => {
         if (!currentSearchDirectory) {
           setCurrentSearchDirectory(directory)
         }
-        setEntries(
-          entries.filter(
-            (entry) =>
-              entry.isDirectory ||
-              fileTypes.some((type) => {
-                if (type.startsWith(".")) {
-                  return entry.name.endsWith(type)
-                }
-                const contentType = lookup(entry.name)
-                if (!contentType) return false
-                if (type.endsWith("/*")) {
-                  return contentType.startsWith(type.slice(0, type.length - 1))
-                }
-                return contentType === type
-              }),
-          ),
-        )
+        setEntries(entries)
         setActionIsPending(false)
       },
     )
-  }, [
-    currentSearchDirectory,
-    fileTypes,
-    setCurrentSearchDirectory,
-    suggestedPath,
-  ])
+  }, [currentSearchDirectory, types, setCurrentSearchDirectory, suggestedPath])
 
   const matchedEntries = matchSorter(
     entries,
@@ -135,12 +110,23 @@ function useListDirectoryAction(
 
 interface Props {
   isOpen: boolean
-  collection: Collection | undefined
+  importAction: (values: DirectoryFileEntry[]) => Promise<void>
   onClose: () => void
+  /**
+   * put a limit to the number of files that can be imported
+   * @default undefined means no limit
+   */
+  maxFiles?: number | null
+  types?: ("ebook" | "audiobook")[]
 }
 
-export function ImportServerBooksModal({ isOpen, collection, onClose }: Props) {
-  const [createBookMutation, { isLoading }] = useCreateBookMutation()
+export function ImportServerBooksModal({
+  isOpen,
+  importAction,
+  onClose,
+  maxFiles,
+  types = ["ebook", "audiobook"],
+}: Props) {
   const combobox = useCombobox()
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -155,7 +141,7 @@ export function ImportServerBooksModal({ isOpen, collection, onClose }: Props) {
 
   const { entries, actionIsPending } = useListDirectoryAction(
     currentSearchDirectory,
-    ".epub,.m4b,.m4a,.zip,audio/*,video/*,application/epub+zip",
+    types,
     setCurrentSearchDirectory,
     paths?.suggestedPath ?? null,
   )
@@ -176,11 +162,20 @@ export function ImportServerBooksModal({ isOpen, collection, onClose }: Props) {
       setCurrentSearchDirectory(val)
       return
     }
-    setValues((prev) =>
-      prev.some((entry) => entry.path === val)
-        ? prev.filter((v) => v.path !== val)
-        : [...prev, entries.find((e) => e.path === val) as DirectoryFileEntry],
-    )
+
+    const selectedEntry = entries.find(
+      (e) => e.path === val,
+    ) as DirectoryFileEntry
+    if (values.some((v) => v.path === selectedEntry.path)) {
+      setValues((prev) => prev.filter((v) => v.path !== selectedEntry.path))
+      return
+    }
+
+    if (maxFiles && values.length >= maxFiles) {
+      return
+    }
+
+    setValues((prev) => [...prev, selectedEntry])
   }
 
   const handleValueRemove = (val: string) => {
@@ -219,6 +214,8 @@ export function ImportServerBooksModal({ isOpen, collection, onClose }: Props) {
     currentSearchDirectory === "/" || currentSearchDirectory === ""
 
   const hasFiles = entries.some((e) => !e.isDirectory)
+
+  const [isPendingImport, startImportTransition] = useTransition()
 
   if (pathsLoading) {
     return (
@@ -392,35 +389,45 @@ export function ImportServerBooksModal({ isOpen, collection, onClose }: Props) {
                 </Text>
               </div>
             )}
-            {entries.map((entry) => (
-              <Combobox.Option
-                key={entry.name}
-                active={values.some((value) => value.path === entry.path)}
-                value={entry.path}
-              >
-                <Group gap="sm">
-                  <IconCheck
-                    size={14}
-                    className={cx({
-                      invisible: values.every(
-                        (value) => value.path !== entry.path,
-                      ),
-                    })}
-                  />
-                  {entry.isDirectory ? (
-                    <IconFolder size={14} />
-                  ) : (
-                    <IconFile size={14} />
-                  )}
-                  <Text size="sm" className="flex-1">
-                    {entry.name}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {entry.isDirectory ? "" : formatBytes(entry.size)}
-                  </Text>
-                </Group>
-              </Combobox.Option>
-            ))}
+            {entries.map((entry) => {
+              const isActive = values.some((value) => value.path === entry.path)
+              return (
+                <Combobox.Option
+                  key={entry.name}
+                  active={isActive}
+                  value={entry.path}
+                  className={cn({
+                    ["text-gray-300"]:
+                      maxFiles &&
+                      values.length >= maxFiles &&
+                      !isActive &&
+                      !entry.isDirectory,
+                  })}
+                >
+                  <Group gap="sm">
+                    <IconCheck
+                      size={14}
+                      className={cx({
+                        invisible: values.every(
+                          (value) => value.path !== entry.path,
+                        ),
+                      })}
+                    />
+                    {entry.isDirectory ? (
+                      <IconFolder size={14} />
+                    ) : (
+                      <IconFile size={14} />
+                    )}
+                    <Text size="sm" className="flex-1">
+                      {entry.name}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {entry.isDirectory ? "" : formatBytes(entry.size)}
+                    </Text>
+                  </Group>
+                </Combobox.Option>
+              )
+            })}
           </Combobox.Options>
         </Combobox>
       </div>
@@ -429,16 +436,14 @@ export function ImportServerBooksModal({ isOpen, collection, onClose }: Props) {
         <Group justify="flex-end">
           <Button
             variant="filled"
-            disabled={isLoading || values.length === 0}
-            loading={isLoading}
-            onClick={async () => {
-              await createBookMutation({
-                paths: values.map((value) => value.path),
-                collection: collection?.uuid,
+            disabled={isPendingImport || values.length === 0}
+            loading={isPendingImport}
+            onClick={() => {
+              startImportTransition(async () => {
+                await importAction(values)
+                setValues([])
+                onClose()
               })
-
-              setValues([])
-              onClose()
             }}
           >
             Import {values.length > 0 ? `(${values.length})` : ""}
