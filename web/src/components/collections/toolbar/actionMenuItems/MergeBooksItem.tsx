@@ -1,27 +1,17 @@
-import {
-  Button,
-  Group,
-  MenuItem,
-  Modal,
-  Stack,
-  Text,
-  TextInput,
-  Textarea,
-} from "@mantine/core"
-import { DateInput } from "@mantine/dates"
-import { useForm } from "@mantine/form"
+import { Button, Group, MenuItem, Modal, Stack, Text } from "@mantine/core"
 import { useDisclosure } from "@mantine/hooks"
 import { IconArrowMerge } from "@tabler/icons-react"
 import { useEffect, useMemo } from "react"
 
 import { BookThumbnailImage } from "@/components/books/BookThumbnailImage"
-import { AuthorsInput } from "@/components/books/edit/AuthorsInput"
-import { CollectionsInput } from "@/components/books/edit/CollectionsInput"
-import { CreatorsInput } from "@/components/books/edit/CreatorsInput"
-import { NarratorsInput } from "@/components/books/edit/NarratorsInput"
-import { SeriesInput } from "@/components/books/edit/SeriesInput"
-import { StatusInput } from "@/components/books/edit/StatusInput"
-import { TagsInput } from "@/components/books/edit/TagsInput"
+import {
+  type BookMetadataAlternatives,
+  BookMetadataFormFields,
+} from "@/components/books/edit/BookMetadataFormFields"
+import {
+  createInitialFormValues,
+  useBookMetadataForm,
+} from "@/components/books/edit/useBookMetadataForm"
 import {
   type BookWithRelations,
   type CreatorRelation,
@@ -44,6 +34,87 @@ const EMPTY_BOOKS: BookWithRelations[] = []
 interface Props {
   selected: Set<UUID>
   onCommit: () => void
+}
+
+function buildAlternatives(
+  books: BookWithRelations[],
+): BookMetadataAlternatives {
+  return {
+    title: books
+      .filter((b) => b.title)
+      .map((b) => ({ key: b.uuid, label: b.title, value: b.title })),
+    tags: books
+      .filter((b) => b.tags.length)
+      .map((b) => ({
+        key: b.uuid,
+        label: b.tags.map((t) => t.name).join(", "),
+        value: b.tags.map((t) => t.name),
+      })),
+    language: books
+      .filter(
+        (b): b is BookWithRelations & { language: string } => !!b.language,
+      )
+      .map((b) => ({
+        key: b.uuid,
+        label: b.language,
+        value: b.language,
+      })),
+    publicationDate: books
+      .filter(
+        (b): b is BookWithRelations & { publicationDate: string } =>
+          !!b.publicationDate,
+      )
+      .map((b) => ({
+        key: b.uuid,
+        label: b.publicationDate,
+        value: new Date(b.publicationDate),
+      })),
+    narrators: books
+      .filter((b) => b.narrators.length)
+      .map((b) => ({
+        key: b.uuid,
+        label: b.narrators.map((n) => n.name).join(", "),
+        value: b.narrators.map((n) => n.name),
+      })),
+    description: books
+      .filter(
+        (b): b is BookWithRelations & { description: string } =>
+          !!b.description,
+      )
+      .map((b) => ({
+        key: b.uuid,
+        label: b.description,
+        value: b.description,
+      })),
+    authors: books
+      .filter((b) => b.authors.length)
+      .map((b) => ({
+        key: b.uuid,
+        label: b.authors.map((a) => a.name).join(", "),
+        value: b.authors.map((a) => a.name),
+      })),
+    creators: books
+      .filter((b) => b.creators.length)
+      .map((b) => ({
+        key: b.uuid,
+        label: b.creators.map((c) => c.name).join(", "),
+        value: b.creators as CreatorRelation[],
+      })),
+    series: books
+      .filter((b) => b.series.length)
+      .map((b) => ({
+        key: b.uuid,
+        label: b.series.map((s) => s.name).join(", "),
+        value: b.series as SeriesRelation[],
+      })),
+    collections: books
+      .filter((b) => b.collections.length)
+      .map((b) => ({
+        key: b.uuid,
+        label: b.collections.map((c) => c.name).join(", "),
+        value: b.collections.map((c) => c.uuid),
+      })),
+  }
 }
 
 export function MergeBooksItem({ selected, onCommit }: Props) {
@@ -78,11 +149,7 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
   const disabled = useMemo(() => {
     if (selected.size > 3) return true
 
-    const counts = {
-      readaloud: 0,
-      ebook: 0,
-      audiobook: 0,
-    }
+    const counts = { readaloud: 0, ebook: 0, audiobook: 0 }
 
     for (const book of books) {
       if (book.ebook) counts.ebook++
@@ -122,17 +189,16 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
     ebook?.publicationDate ||
     audiobook?.publicationDate
 
-  const form = useForm({
-    initialValues: {
+  const form = useBookMetadataForm({
+    initialValues: createInitialFormValues({
       title: readaloud?.title || ebook?.title || audiobook?.title || "",
-      language:
-        (readaloud?.language || ebook?.language || audiobook?.language) ?? null,
+      language: readaloud?.language || ebook?.language || audiobook?.language,
       authors: (
         readaloud?.authors ??
         ebook?.authors ??
         audiobook?.authors ??
         ([] as CreatorRelation[])
-      ).map((author) => author.name),
+      ).map((a) => a.name),
       creators:
         readaloud?.creators ??
         ebook?.creators ??
@@ -148,70 +214,61 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
         ebook?.status?.uuid ??
         audiobook?.status?.uuid)!,
       collections: initialCollections,
-      publicationDate: initialPublicationDate
-        ? new Date(initialPublicationDate)
-        : null,
-      rating: (readaloud?.rating || ebook?.rating || audiobook?.rating) ?? null,
+      publicationDate: initialPublicationDate,
+      rating: readaloud?.rating || ebook?.rating || audiobook?.rating,
       description:
-        (readaloud?.description ||
-          ebook?.description ||
-          audiobook?.description) ??
-        null,
+        readaloud?.description || ebook?.description || audiobook?.description,
       narrators: (
         audiobook?.narrators ??
         readaloud?.narrators ??
         ebook?.narrators ??
         ([] as CreatorRelation[])
-      ).map((author) => author.name),
+      ).map((n) => n.name),
       tags: initialTags,
-    },
+    }),
   })
 
   // v to make the eslint-disable-line comment stay in the correct place
   // prettier-ignore
   useEffect(() => {
-    form.setValues({
-      title: readaloud?.title || ebook?.title || audiobook?.title || "",
-      language:
-        (readaloud?.language || ebook?.language || audiobook?.language) ?? null,
-      authors: (
-        readaloud?.authors ??
-        ebook?.authors ??
-        audiobook?.authors ??
-        ([] as CreatorRelation[])
-      ).map((author) => author.name),
-      creators:
-        readaloud?.creators ??
-        ebook?.creators ??
-        audiobook?.creators ??
-        ([] as CreatorRelation[]),
-      series:
-        readaloud?.series ??
-        ebook?.series ??
-        audiobook?.series ??
-        ([] as SeriesRelation[]),
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      statusUuid: (readaloud?.status?.uuid ??
-        ebook?.status?.uuid ??
-        audiobook?.status?.uuid)!,
-      collections: initialCollections,
-      publicationDate: initialPublicationDate
-        ? new Date(initialPublicationDate)
-        : null,
-      rating: (readaloud?.rating || ebook?.rating || audiobook?.rating) ?? null,
-      description:
-        (readaloud?.description ||
-          ebook?.description ||
-          audiobook?.description) ??
-        null,
-      narrators: (
-        audiobook?.narrators ??
-        readaloud?.narrators ??
-        ebook?.narrators ??
-        ([] as CreatorRelation[])
-      ).map((narrator) => narrator.name),
-      tags: initialTags,
-    })
+    form.setValues(
+      createInitialFormValues({
+        title: readaloud?.title || ebook?.title || audiobook?.title || "",
+        language: readaloud?.language || ebook?.language || audiobook?.language,
+        authors: (
+          readaloud?.authors ??
+          ebook?.authors ??
+          audiobook?.authors ??
+          ([] as CreatorRelation[])
+        ).map((a) => a.name),
+        creators:
+          readaloud?.creators ??
+          ebook?.creators ??
+          audiobook?.creators ??
+          ([] as CreatorRelation[]),
+        series:
+          readaloud?.series ??
+          ebook?.series ??
+          audiobook?.series ??
+          ([] as SeriesRelation[]),
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        statusUuid: (readaloud?.status?.uuid ??
+          ebook?.status?.uuid ??
+          audiobook?.status?.uuid)!,
+        collections: initialCollections,
+        publicationDate: initialPublicationDate,
+        rating: readaloud?.rating || ebook?.rating || audiobook?.rating,
+        description:
+          readaloud?.description || ebook?.description || audiobook?.description,
+        narrators: (
+          audiobook?.narrators ??
+          readaloud?.narrators ??
+          ebook?.narrators ??
+          ([] as CreatorRelation[])
+        ).map((n) => n.name),
+        tags: initialTags,
+      }),
+    )
   }, [ // eslint-disable-line react-hooks/exhaustive-deps
     // Form isn't a stable reference, but form.setValues is, I guess?
     audiobook?.authors,
@@ -246,23 +303,11 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
     readaloud?.title,
   ])
 
-  const {
-    creators: bookCreators,
-    series: bookSeries,
-    collections: bookCollections,
-    statusUuid,
-  } = form.values
+  const alternatives = useMemo(() => buildAlternatives(books), [books])
 
   return (
     <>
-      <Modal
-        opened={isOpen}
-        onClose={() => {
-          close()
-        }}
-        title="Merge books"
-        centered
-      >
+      <Modal opened={isOpen} onClose={close} title="Merge books" centered>
         <Stack gap={32}>
           <Group className="justify-center">
             {books.map((book) => (
@@ -274,22 +319,25 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
               />
             ))}
           </Group>
-          <Text>Select which metadata you’d like to keep from each book.</Text>
+          <Text>
+            Select which metadata you&apos;d like to keep from each book.
+          </Text>
           <form
             onSubmit={form.onSubmit(async (values) => {
               onCommit()
 
               const {
                 authors,
-                creators,
+                creators: formCreators,
                 narrators,
-                series,
-                collections,
-                tags,
+                series: formSeries,
+                collections: formCollections,
+                tags: formTags,
                 publicationDate,
                 statusUuid,
                 ...update
               } = values
+
               await mergeBooks({
                 update: {
                   ...update,
@@ -298,7 +346,7 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
                 },
                 relations: {
                   creators: [
-                    ...creators,
+                    ...formCreators,
                     ...authors.map((name) => ({
                       name,
                       fileAs: name,
@@ -310,307 +358,40 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
                       role: "nrt" as const,
                     })),
                   ],
-                  ...(currentUser && {
-                    // TODO: This should probably be set in the backend,
-                    // not the frontend
-                    status: { statusUuid, userId: currentUser.id },
-                  }),
-                  series,
-                  collections,
-                  tags,
+                  ...(currentUser &&
+                    statusUuid && {
+                      status: { statusUuid, userId: currentUser.id },
+                    }),
+                  series: formSeries,
+                  ...(formCollections && { collections: formCollections }),
+                  tags: formTags,
                 },
                 from: Array.from(selected),
               })
             })}
           >
-            <Stack gap={16}>
-              <StatusInput
-                value={statusUuid}
-                onChange={(value) => {
-                  form.setFieldValue("statusUuid", value)
-                }}
-                options={statuses}
-              />
-              <Stack gap={4}>
-                <TextInput
-                  className="m-0"
-                  label="Title"
-                  {...form.getInputProps("title")}
-                />
-                {books
-                  .filter((book) => book.title)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue("title", book.title)
-                      }}
-                    >
-                      {book.title}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <TagsInput tags={tags} {...form.getInputProps("tags")} />
-                {books
-                  .filter((book) => book.tags.length)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue(
-                          "tags",
-                          book.tags.map((tag) => tag.name),
-                        )
-                      }}
-                    >
-                      {book.tags.map((tag) => tag.name).join(", ")}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <TextInput
-                  className="m-0"
-                  label="Language"
-                  {...form.getInputProps("language")}
-                  value={form.values.language ?? ""}
-                />
-                {books
-                  .filter((book) => book.language)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue("language", book.language)
-                      }}
-                    >
-                      {book.language}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <DateInput
-                  label="Publication date"
-                  valueFormat="YYYY-MM-DD"
-                  {...form.getInputProps("publicationDate")}
-                />
-                {books
-                  .filter((book) => book.publicationDate)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue(
-                          "publicationDate",
-                          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                          new Date(book.publicationDate!),
-                        )
-                      }}
-                    >
-                      {book.publicationDate}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <NarratorsInput
-                  narrators={creators}
-                  {...form.getInputProps("narrators")}
-                />
-                {books
-                  .filter((book) => book.narrators.length)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue(
-                          "narrators",
-                          book.narrators.map((narrator) => narrator.name),
-                        )
-                      }}
-                    >
-                      {book.narrators
-                        .map((narrator) => narrator.name)
-                        .join(", ")}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <Textarea
-                  className="m-0"
-                  label="Description"
-                  {...form.getInputProps("description")}
-                  value={form.values.description ?? ""}
-                />
-                {books
-                  .filter((book) => book.description)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue("description", book.description)
-                      }}
-                    >
-                      {book.description}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <AuthorsInput
-                  authors={creators}
-                  {...form.getInputProps("authors")}
-                />
-                {books
-                  .filter((book) => book.authors.length)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue(
-                          "authors",
-                          book.authors.map((author) => author.name),
-                        )
-                      }}
-                    >
-                      {book.authors.map((authors) => authors.name).join(", ")}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <CreatorsInput
-                  values={bookCreators}
-                  getInputProps={form.getInputProps}
-                  removeCreator={(i) => {
-                    form.removeListItem("creators", i)
-                  }}
-                  addCreator={(creator) => {
-                    form.insertListItem("creators", creator)
-                  }}
-                  creators={creators}
-                />
-                {books
-                  .filter((book) => book.authors.length)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue("creators", book.creators)
-                      }}
-                    >
-                      {book.creators.map((author) => author.name).join(", ")}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <SeriesInput
-                  values={bookSeries}
-                  getInputProps={form.getInputProps}
-                  removeSeries={(i) => {
-                    form.removeListItem("series", i)
-                  }}
-                  addSeries={(series) => {
-                    form.insertListItem("series", series)
-                  }}
-                  series={series}
-                />
-                {books
-                  .filter((book) => book.series.length)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue("series", book.series)
-                      }}
-                    >
-                      {book.series.map((s) => s.name).join(", ")}
-                    </Button>
-                  ))}
-              </Stack>
-              <Stack gap={4}>
-                <CollectionsInput
-                  values={bookCollections}
-                  collections={collections}
-                  getInputProps={form.getInputProps}
-                />
-                {books
-                  .filter((book) => book.collections.length)
-                  .map((book) => (
-                    <Button
-                      key={book.uuid}
-                      variant="outline"
-                      className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                      classNames={{
-                        inner: "justify-start",
-                      }}
-                      onClick={() => {
-                        form.setFieldValue(
-                          "collections",
-                          book.collections.map((collection) => collection.uuid),
-                        )
-                      }}
-                    >
-                      {book.collections
-                        .map((collection) => collection.name)
-                        .join(", ")}
-                    </Button>
-                  ))}
-              </Stack>
-              <Button type="submit" className="self-end">
-                Merge
-              </Button>
-            </Stack>
+            <BookMetadataFormFields
+              form={form}
+              alternatives={alternatives}
+              referenceData={{
+                creators,
+                series,
+                tags,
+                statuses,
+                collections,
+              }}
+              includeStatus
+              includeCollections
+            />
+            <Button type="submit" className="mt-4 self-end">
+              Merge
+            </Button>
           </form>
         </Stack>
       </Modal>
       <MenuItem
         leftSection={<IconArrowMerge size={14} />}
-        onClick={() => {
-          open()
-        }}
+        onClick={open}
         disabled={disabled}
       >
         Merge books

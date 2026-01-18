@@ -110,7 +110,11 @@ function useListDirectoryAction(
 
 interface Props {
   isOpen: boolean
-  importAction: (values: DirectoryFileEntry[]) => Promise<void>
+  importAction: (
+    values: DirectoryFileEntry[],
+    // there's probably a more elegant way to do this
+    // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+  ) => Promise<void | { error: string }>
   onClose: () => void
   /**
    * put a limit to the number of files that can be imported
@@ -147,17 +151,38 @@ export function ImportServerBooksModal({
   )
 
   const handleSelectAll = () => {
+    setImportError(null)
+    if (maxFiles && values.length >= maxFiles) {
+      setImportError(`You cannot select more than ${maxFiles} files`)
+      return
+    }
+
+    const newFiles = entries.filter(
+      (entry): entry is DirectoryFileEntry => !entry.isDirectory,
+    )
+
+    // if it would exceed the max files, set the import error
+    const totalFiles = values.length + newFiles.length
+    if (maxFiles && totalFiles > maxFiles) {
+      setImportError(`You cannot select more than ${maxFiles} files`)
+      return
+    } else {
+      setImportError(null)
+    }
+
     setValues((prev) => [
       ...prev.filter((v) => !entries.some((entry) => entry.path === v.path)),
-      ...entries.filter((entry) => !entry.isDirectory),
+      ...newFiles,
     ])
   }
 
   const handleClearSelection = () => {
+    setImportError(null)
     setValues([])
   }
 
   const handleValueSelect = (val: string) => {
+    setImportError(null)
     if (val.endsWith("/")) {
       setCurrentSearchDirectory(val)
       return
@@ -172,6 +197,7 @@ export function ImportServerBooksModal({
     }
 
     if (maxFiles && values.length >= maxFiles) {
+      setImportError(`You cannot select more than ${maxFiles} files`)
       return
     }
 
@@ -179,6 +205,7 @@ export function ImportServerBooksModal({
   }
 
   const handleValueRemove = (val: string) => {
+    setImportError(null)
     setValues((prev) => prev.filter((v) => v.path !== val))
   }
 
@@ -216,6 +243,8 @@ export function ImportServerBooksModal({
   const hasFiles = entries.some((e) => !e.isDirectory)
 
   const [isPendingImport, startImportTransition] = useTransition()
+
+  const [importError, setImportError] = useState<string | null>(null)
 
   if (pathsLoading) {
     return (
@@ -434,13 +463,25 @@ export function ImportServerBooksModal({
 
       <div className="sticky bottom-0 -mx-4 mt-2 -mb-4 border-t bg-white px-4 py-3 dark:border-neutral-500 dark:bg-neutral-800">
         <Group justify="flex-end">
+          {importError ? (
+            <Text size="xs" c="red">
+              {importError}
+            </Text>
+          ) : (
+            <div />
+          )}
           <Button
             variant="filled"
             disabled={isPendingImport || values.length === 0}
             loading={isPendingImport}
             onClick={() => {
               startImportTransition(async () => {
-                await importAction(values)
+                const result = await importAction(values)
+                if (result?.error) {
+                  setImportError(result.error)
+                  return
+                }
+
                 setValues([])
                 onClose()
               })

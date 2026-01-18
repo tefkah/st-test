@@ -1,24 +1,17 @@
 "use client"
 
-import {
-  Button,
-  Group,
-  Modal,
-  Stack,
-  Text,
-  TextInput,
-  Textarea,
-} from "@mantine/core"
-import { DateInput } from "@mantine/dates"
-import { useForm } from "@mantine/form"
+import { Button, Group, Modal, Stack, Text } from "@mantine/core"
 import { useEffect, useMemo } from "react"
 
 import { BookThumbnailImage } from "@/components/books/BookThumbnailImage"
-import { AuthorsInput } from "@/components/books/edit/AuthorsInput"
-import { CreatorsInput } from "@/components/books/edit/CreatorsInput"
-import { NarratorsInput } from "@/components/books/edit/NarratorsInput"
-import { SeriesInput } from "@/components/books/edit/SeriesInput"
-import { TagsInput } from "@/components/books/edit/TagsInput"
+import {
+  type BookMetadataAlternatives,
+  BookMetadataFormFields,
+} from "@/components/books/edit/BookMetadataFormFields"
+import {
+  createInitialFormValues,
+  useBookMetadataForm,
+} from "@/components/books/edit/useBookMetadataForm"
 import {
   type BookRelationsUpdate,
   type BookUpdate,
@@ -46,6 +39,106 @@ interface Props {
   fileType: "ebook" | "audiobook" | "readaloud"
 }
 
+function buildAlternativesFromExtracted(
+  extractedMetadata: ExtractedMetadata,
+): BookMetadataAlternatives {
+  const { update, relations } = extractedMetadata
+
+  const extractedAuthors =
+    relations.creators?.filter((c) => c.role === "aut") ?? []
+  const extractedNarrators =
+    relations.creators?.filter((c) => c.role === "nrt") ?? []
+  const extractedOtherCreators =
+    relations.creators?.filter((c) => c.role !== "aut" && c.role !== "nrt") ??
+    []
+
+  const alternatives: BookMetadataAlternatives = {}
+
+  if (update?.title) {
+    alternatives.title = [
+      { key: "extracted", label: update.title, value: update.title },
+    ]
+  }
+
+  if (relations.tags?.length) {
+    alternatives.tags = [
+      {
+        key: "extracted",
+        label: relations.tags.join(", "),
+        value: relations.tags,
+      },
+    ]
+  }
+
+  if (update?.language) {
+    alternatives.language = [
+      { key: "extracted", label: update.language, value: update.language },
+    ]
+  }
+
+  if (update?.publicationDate) {
+    alternatives.publicationDate = [
+      {
+        key: "extracted",
+        label: update.publicationDate,
+        value: new Date(update.publicationDate),
+      },
+    ]
+  }
+
+  if (extractedNarrators.length) {
+    alternatives.narrators = [
+      {
+        key: "extracted",
+        label: extractedNarrators.map((n) => n.name).join(", "),
+        value: extractedNarrators.map((n) => n.name),
+      },
+    ]
+  }
+
+  if (update?.description) {
+    alternatives.description = [
+      {
+        key: "extracted",
+        label: update.description,
+        value: update.description,
+      },
+    ]
+  }
+
+  if (extractedAuthors.length) {
+    alternatives.authors = [
+      {
+        key: "extracted",
+        label: extractedAuthors.map((a) => a.name).join(", "),
+        value: extractedAuthors.map((a) => a.name),
+      },
+    ]
+  }
+
+  if (extractedOtherCreators.length) {
+    alternatives.creators = [
+      {
+        key: "extracted",
+        label: extractedOtherCreators.map((c) => c.name).join(", "),
+        value: extractedOtherCreators,
+      },
+    ]
+  }
+
+  if (relations.series?.length) {
+    alternatives.series = [
+      {
+        key: "extracted",
+        label: relations.series.map((s) => s.name).join(", "),
+        value: relations.series,
+      },
+    ]
+  }
+
+  return alternatives
+}
+
 export function MetadataMergeModal({
   isOpen,
   onClose,
@@ -65,65 +158,39 @@ export function MetadataMergeModal({
     refetchOnMountOrArgChange: true,
   })
 
-  const extractedAuthors = useMemo(
-    () =>
-      extractedMetadata.relations.creators?.filter((c) => c.role === "aut") ??
-      [],
-    [extractedMetadata.relations.creators],
-  )
-  const extractedNarrators = useMemo(
-    () =>
-      extractedMetadata.relations.creators?.filter((c) => c.role === "nrt") ??
-      [],
-    [extractedMetadata.relations.creators],
-  )
-  const extractedOtherCreators = useMemo(
-    () =>
-      extractedMetadata.relations.creators?.filter(
-        (c) => c.role !== "aut" && c.role !== "nrt",
-      ) ?? [],
-    [extractedMetadata.relations.creators],
-  )
-
-  const form = useForm({
-    initialValues: {
+  const form = useBookMetadataForm({
+    initialValues: createInitialFormValues({
       title: book.title || "",
-      language: book.language ?? null,
+      language: book.language,
       authors: book.authors.map((a) => a.name),
       creators: book.creators as CreatorRelation[],
       series: book.series as SeriesRelation[],
-      publicationDate: book.publicationDate
-        ? new Date(book.publicationDate)
-        : null,
-      rating: book.rating ?? null,
-      description: book.description ?? null,
+      publicationDate: book.publicationDate,
+      rating: book.rating,
+      description: book.description,
       narrators: book.narrators.map((n) => n.name),
       tags: book.tags.map((t) => t.name),
-    },
+    }),
   })
 
-  useEffect(() => {
-    form.setValues({
-      title: book.title || "",
-      language: book.language ?? null,
-      authors: book.authors.map((a) => a.name),
-      creators: book.creators as CreatorRelation[],
-      series: book.series as SeriesRelation[],
-      publicationDate: book.publicationDate
-        ? new Date(book.publicationDate)
-        : null,
-      rating: book.rating ?? null,
-      description: book.description ?? null,
-      narrators: book.narrators.map((n) => n.name),
-      tags: book.tags.map((t) => t.name),
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book])
+  const { setValues } = form
 
-  const {
-    creators: bookCreators,
-    series: bookSeries,
-  } = form.values
+  useEffect(() => {
+    setValues(
+      createInitialFormValues({
+        title: book.title || "",
+        language: book.language,
+        authors: book.authors.map((a) => a.name),
+        creators: book.creators as CreatorRelation[],
+        series: book.series as SeriesRelation[],
+        publicationDate: book.publicationDate,
+        rating: book.rating,
+        description: book.description,
+        narrators: book.narrators.map((n) => n.name),
+        tags: book.tags.map((t) => t.name),
+      }),
+    )
+  }, [book, setValues])
 
   const fileTypeLabel =
     fileType === "ebook"
@@ -140,6 +207,9 @@ export function MetadataMergeModal({
       series: formSeries,
       tags: formTags,
       publicationDate,
+      // these fields aren't used when simply merging metadata
+      statusUuid: _statusUuid,
+      collections: _collections,
       ...update
     } = form.values
 
@@ -158,13 +228,10 @@ export function MetadataMergeModal({
     onClose()
   }
 
-  function hasExtractedValue(field: keyof BookUpdate): boolean {
-    return (
-      extractedMetadata.update !== null &&
-      extractedMetadata.update[field] !== undefined &&
-      extractedMetadata.update[field] !== null
-    )
-  }
+  const alternatives = useMemo(
+    () => buildAlternativesFromExtracted(extractedMetadata),
+    [extractedMetadata],
+  )
 
   return (
     <Modal
@@ -176,15 +243,11 @@ export function MetadataMergeModal({
     >
       <Stack gap={32}>
         <Group className="justify-center">
-          <BookThumbnailImage
-            book={book}
-            height="10rem"
-            width="6.53125rem"
-          />
+          <BookThumbnailImage book={book} height="10rem" width="6.53125rem" />
         </Group>
         <Text>
-          Select which metadata you'd like to keep. Click the buttons below each
-          field to use the value from the uploaded file.
+          Select which metadata you&apos;d like to keep. Click the buttons below
+          each field to use the value from the uploaded file.
         </Text>
         <form
           onSubmit={(e) => {
@@ -192,232 +255,19 @@ export function MetadataMergeModal({
             void handleSubmit()
           }}
         >
-          <Stack gap={16}>
-            <Stack gap={4}>
-              <TextInput
-                className="m-0"
-                label="Title"
-                {...form.getInputProps("title")}
-              />
-              {hasExtractedValue("title") && (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "title",
-                      extractedMetadata.update?.title ?? "",
-                    )
-                  }}
-                >
-                  {extractedMetadata.update?.title}
-                </Button>
-              )}
-            </Stack>
-
-            <Stack gap={4}>
-              <TagsInput tags={tags} {...form.getInputProps("tags")} />
-              {extractedMetadata.relations.tags?.length ? (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "tags",
-                      extractedMetadata.relations.tags ?? [],
-                    )
-                  }}
-                >
-                  {extractedMetadata.relations.tags.join(", ")}
-                </Button>
-              ) : null}
-            </Stack>
-
-            <Stack gap={4}>
-              <TextInput
-                className="m-0"
-                label="Language"
-                {...form.getInputProps("language")}
-                value={form.values.language ?? ""}
-              />
-              {hasExtractedValue("language") && (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "language",
-                      extractedMetadata.update?.language ?? null,
-                    )
-                  }}
-                >
-                  {extractedMetadata.update?.language}
-                </Button>
-              )}
-            </Stack>
-
-            <Stack gap={4}>
-              <DateInput
-                label="Publication date"
-                valueFormat="YYYY-MM-DD"
-                {...form.getInputProps("publicationDate")}
-              />
-              {hasExtractedValue("publicationDate") && (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "publicationDate",
-                      extractedMetadata.update?.publicationDate
-                        ? new Date(extractedMetadata.update.publicationDate)
-                        : null,
-                    )
-                  }}
-                >
-                  {extractedMetadata.update?.publicationDate}
-                </Button>
-              )}
-            </Stack>
-
-            <Stack gap={4}>
-              <NarratorsInput
-                narrators={creators}
-                {...form.getInputProps("narrators")}
-              />
-              {extractedNarrators.length > 0 && (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "narrators",
-                      extractedNarrators.map((n) => n.name),
-                    )
-                  }}
-                >
-                  {extractedNarrators.map((n) => n.name).join(", ")}
-                </Button>
-              )}
-            </Stack>
-
-            <Stack gap={4}>
-              <Textarea
-                className="m-0"
-                label="Description"
-                {...form.getInputProps("description")}
-                value={form.values.description ?? ""}
-              />
-              {hasExtractedValue("description") && (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "description",
-                      extractedMetadata.update?.description ?? null,
-                    )
-                  }}
-                >
-                  {extractedMetadata.update?.description}
-                </Button>
-              )}
-            </Stack>
-
-            <Stack gap={4}>
-              <AuthorsInput
-                authors={creators}
-                {...form.getInputProps("authors")}
-              />
-              {extractedAuthors.length > 0 && (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "authors",
-                      extractedAuthors.map((a) => a.name),
-                    )
-                  }}
-                >
-                  {extractedAuthors.map((a) => a.name).join(", ")}
-                </Button>
-              )}
-            </Stack>
-
-            <Stack gap={4}>
-              <CreatorsInput
-                values={bookCreators}
-                getInputProps={form.getInputProps}
-                removeCreator={(i) => {
-                  form.removeListItem("creators", i)
-                }}
-                addCreator={(creator) => {
-                  form.insertListItem("creators", creator)
-                }}
-                creators={creators}
-              />
-              {extractedOtherCreators.length > 0 && (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue("creators", extractedOtherCreators)
-                  }}
-                >
-                  {extractedOtherCreators.map((c) => c.name).join(", ")}
-                </Button>
-              )}
-            </Stack>
-
-            <Stack gap={4}>
-              <SeriesInput
-                values={bookSeries}
-                getInputProps={form.getInputProps}
-                removeSeries={(i) => {
-                  form.removeListItem("series", i)
-                }}
-                addSeries={(s) => {
-                  form.insertListItem("series", s)
-                }}
-                series={series}
-              />
-              {extractedMetadata.relations.series?.length ? (
-                <Button
-                  variant="outline"
-                  className="border-gray-200 bg-gray-100 font-normal text-gray-800"
-                  classNames={{ inner: "justify-start" }}
-                  onClick={() => {
-                    form.setFieldValue(
-                      "series",
-                      extractedMetadata.relations.series ?? [],
-                    )
-                  }}
-                >
-                  {extractedMetadata.relations.series
-                    .map((s) => s.name)
-                    .join(", ")}
-                </Button>
-              ) : null}
-            </Stack>
-
-            <Group className="justify-end" gap={8}>
-              <Button variant="outline" onClick={onClose}>
-                Skip
-              </Button>
-              <Button type="submit" loading={isLoading}>
-                Save
-              </Button>
-            </Group>
-          </Stack>
+          <BookMetadataFormFields
+            form={form}
+            alternatives={alternatives}
+            referenceData={{ creators, series, tags }}
+          />
+          <Group className="mt-4 justify-end" gap={8}>
+            <Button variant="outline" onClick={onClose}>
+              Skip
+            </Button>
+            <Button type="submit" loading={isLoading}>
+              Save
+            </Button>
+          </Group>
         </form>
       </Stack>
     </Modal>

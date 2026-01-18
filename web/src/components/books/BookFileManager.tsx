@@ -348,9 +348,9 @@ function ImportModal({ book, type, isOpen, onClose }: ImportModalProps) {
     useState<ExtractedMetadata | null>(null)
 
   async function handleImportAction(values: DirectoryFileEntry[]) {
-    if (!values.length) return
+    if (!values.length) return undefined
 
-    await importBookFile({
+    const result = await importBookFile({
       uuid: book.uuid,
       type,
       paths: values.map((value) => value.path),
@@ -358,14 +358,28 @@ function ImportModal({ book, type, isOpen, onClose }: ImportModalProps) {
       replaceMetadata: false,
     })
 
-    const result = await fetchMetadata({ uuid: book.uuid })
-    const metadata = result.data?.[type]
+    const error = result.error
+    if (error) {
+      const message =
+        "data" in error
+          ? (error.data as { message: string } | null)?.message
+          : "error" in error
+            ? error.error
+            : null
+
+      return { error: message ?? "An unknown error occurred" }
+    }
+
+    const metadataResult = await fetchMetadata({ uuid: book.uuid })
+    const metadata = metadataResult.data?.[type]
     if (metadata) {
       setExtractedMetadata(metadata)
       setShowMergeModal(true)
     } else {
       handleClose()
     }
+
+    return undefined
   }
 
   function handleClose() {

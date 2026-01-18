@@ -314,7 +314,7 @@ export async function deleteBookReadaloud(
     await rm(book.readaloud.filepath, { force: true })
   }
   // readaloud shares covers with ebook/audiobook, so we delete the audiobook cover
-  // since the readaloud contains audio overlay
+  // i don't think there's a good way to determine whether or not to do this
   if (deleteCover) {
     await deleteExtractedAudiobookCover(book)
     await deleteCachedCoverImages(book.uuid)

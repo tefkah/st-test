@@ -1,7 +1,10 @@
 import { stat } from "fs/promises"
 import { dirname, extname } from "path"
 
-import { Audiobook, AudiobookInputs } from "@storyteller-platform/audiobook"
+import {
+  Audiobook,
+  type AudiobookInputs,
+} from "@storyteller-platform/audiobook"
 import { Epub } from "@storyteller-platform/epub"
 
 import { type FileType } from "@/app/api/v2/books/[bookId]/upload/[type]/[[...path]]/route"
@@ -163,6 +166,7 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
     }
 
     if (type === "ebook" || type === "readaloud") {
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       const filepath = filepaths[0]!
       const ext = extname(filepath).toLowerCase()
       if (ext !== ".epub") {
@@ -230,6 +234,7 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
       }
     } else {
       // check that they're all from the same directory
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       const directory = dirname(filepaths[0]!)
 
       const errors: string[] = []
