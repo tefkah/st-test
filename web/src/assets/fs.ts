@@ -9,7 +9,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 
 import { AsyncMutex } from "@esfx/async-mutex"
 
@@ -48,6 +48,11 @@ import {
 } from "./paths"
 
 export async function move(source: string, destination: string) {
+  // check if the source and destination are the same
+  if (resolve(source) === resolve(destination)) {
+    return
+  }
+
   await cp(source, destination, { recursive: true })
   try {
     await rm(source, { recursive: true })

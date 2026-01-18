@@ -62,24 +62,21 @@ export async function handleEpubExistingBook(
 
   const persisted = await persistEpub(updated, uploadPath, isAligned)
 
-  // only move audio directory if the book has an audiobook and the
-  // directory actually changed (this can happen when audio was uploaded
-  // first with a different title/suffix than the epub)
+  // only move audio directory if the book has an audiobook
   if (!book.audiobook) {
     return persisted
   }
 
-  const oldAudioDir = getInternalAudioDirectory(book)
-  const newAudioDir = getInternalAudioDirectory(persisted)
-
-  if (oldAudioDir === newAudioDir) {
-    return persisted
-  }
-
-  await move(oldAudioDir, newAudioDir)
+  // the audio was uploaded/processed first, and it's going to
+  // potentially have an arbitrary book directory name. Better
+  // to use the one from the ebook
+  await move(
+    getInternalAudioDirectory(book),
+    getInternalAudioDirectory(persisted),
+  )
 
   return await updateBook(persisted.uuid, null, {
-    audiobook: { filepath: newAudioDir },
+    audiobook: { filepath: getInternalAudioDirectory(persisted) },
   })
 }
 
@@ -90,23 +87,21 @@ export async function handleEpubExistingBookNoMetadata(
 ): Promise<BookWithRelations> {
   const persisted = await persistEpub(book, uploadPath, isAligned)
 
-  // only move audio directory if the book has an audiobook and the
-  // directory actually changed
+  // only move audio directory if the book has an audiobook
   if (!book.audiobook) {
     return persisted
   }
 
-  const oldAudioDir = getInternalAudioDirectory(book)
-  const newAudioDir = getInternalAudioDirectory(persisted)
-
-  if (oldAudioDir === newAudioDir) {
-    return persisted
-  }
-
-  await move(oldAudioDir, newAudioDir)
+  // the audio was uploaded/processed first, and it's going to
+  // potentially have an arbitrary book directory name. Better
+  // to use the one from the ebook
+  await move(
+    getInternalAudioDirectory(book),
+    getInternalAudioDirectory(persisted),
+  )
 
   return await updateBook(persisted.uuid, null, {
-    audiobook: { filepath: newAudioDir },
+    audiobook: { filepath: getInternalAudioDirectory(persisted) },
   })
 }
 
