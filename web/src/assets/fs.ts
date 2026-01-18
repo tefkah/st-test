@@ -86,10 +86,14 @@ export async function renameBookAssets(
         "code" in e &&
         (e.code === "EEXIST" || e.code === "ENOTEMPTY")
       ) {
-        updated = await updateBook(updated.uuid, {
-          suffix: getDefaultSuffix(updated.uuid),
-        })
-        return renameBookAssets(book, updated)
+        const defaultSuffix = getDefaultSuffix(updated.uuid)
+        // only recurse if the suffix would actually change
+        if (updated.suffix !== defaultSuffix) {
+          updated = await updateBook(updated.uuid, { suffix: defaultSuffix })
+          return renameBookAssets(book, updated)
+        }
+        // directory already exists with this book's name, likely a bug
+        throw e
       }
 
       throw e
@@ -145,13 +149,16 @@ export async function persistEpub(
     await mkdir(getInternalBookDirectory(book))
   } catch (e) {
     if (e instanceof Error && "code" in e && e.code === "EEXIST") {
-      book = await updateBook(book.uuid, {
-        suffix: getDefaultSuffix(book.uuid),
-      })
-      return persistEpub(book, tmpPath, aligned)
+      const defaultSuffix = getDefaultSuffix(book.uuid)
+      // only recurse if the suffix would actually change, otherwise
+      // this book's directory already exists and we can proceed
+      if (book.suffix !== defaultSuffix) {
+        book = await updateBook(book.uuid, { suffix: defaultSuffix })
+        return persistEpub(book, tmpPath, aligned)
+      }
+    } else {
+      throw e
     }
-
-    throw e
   }
 
   const directory = dirname(filepath)
@@ -182,13 +189,16 @@ export async function persistAudio(
     await mkdir(getInternalBookDirectory(book))
   } catch (e) {
     if (e instanceof Error && "code" in e && e.code === "EEXIST") {
-      book = await updateBook(book.uuid, {
-        suffix: getDefaultSuffix(book.uuid),
-      })
-      return persistAudio(book, tmpPath, relativePath)
+      const defaultSuffix = getDefaultSuffix(book.uuid)
+      // only recurse if the suffix would actually change, otherwise
+      // this book's directory already exists and we can proceed
+      if (book.suffix !== defaultSuffix) {
+        book = await updateBook(book.uuid, { suffix: defaultSuffix })
+        return persistAudio(book, tmpPath, relativePath)
+      }
+    } else {
+      throw e
     }
-
-    throw e
   }
 
   const directory = dirname(filepath)
