@@ -48,20 +48,7 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
 ) => {
   const { bookId, type } = await context.params
 
-  // #region agent log
-  fetch("http://127.0.0.1:7242/ingest/4066c8d9-991d-45a8-af63-1f23b9957478", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      location: "import/route.ts:PUT:entry",
-      message: "import PUT called",
-      data: { bookId, type },
-      timestamp: Date.now(),
-      sessionId: "debug-session",
-      hypothesisId: "import",
-    }),
-  }).catch(() => {})
-  // #endregion
+  //
 
   const bookUuid = await getBookUuid(bookId)
   let book = await getBook(bookUuid, request.auth.user.id)

@@ -1162,20 +1162,7 @@ export async function updateBook(
 
   if (!book) throw new Error(`Failed to retrieve book with uuid ${uuid}`)
 
-  // #region agent log
-  fetch("http://127.0.0.1:7242/ingest/4066c8d9-991d-45a8-af63-1f23b9957478", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      location: "books.ts:updateBook:emitEvent",
-      message: "emitting bookUpdated event",
-      data: { bookUuid: uuid, bookTitle: book.title },
-      timestamp: Date.now(),
-      sessionId: "debug-session",
-      hypothesisId: "events",
-    }),
-  }).catch(() => {})
-  // #endregion
+  //
 
   BookEvents.emit("message", {
     type: "bookUpdated",
