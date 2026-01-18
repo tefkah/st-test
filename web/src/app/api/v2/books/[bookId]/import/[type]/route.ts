@@ -5,7 +5,10 @@ import { Audiobook } from "@storyteller-platform/audiobook"
 import { Epub } from "@storyteller-platform/epub"
 
 import { type FileType } from "@/app/api/v2/books/[bookId]/upload/[type]/[[...path]]/route"
-import { handleAudiobookExistingBook } from "@/app/api/v2/books/upload/[[...path]]/uploadHandlers"
+import {
+  handleAudiobookExistingBook,
+  handleAudiobookExistingBookNoMetadata,
+} from "@/app/api/v2/books/upload/[[...path]]/uploadHandlers"
 import {
   getAudioCover,
   getEpubCover,
@@ -17,6 +20,11 @@ import {
   deleteBookEbook,
   deleteBookReadaloud,
 } from "@/assets/fs"
+import {
+  getMetadataFromEpub,
+  keepMissingMetadata,
+  keepMissingRelations,
+} from "@/assets/metadata"
 import { isAudioFile, isZipArchive } from "@/audio"
 import { withHasPermission } from "@/auth/auth"
 import { getBook, getBookUuid, updateBook } from "@/database/books"
@@ -30,6 +38,7 @@ type Params = Promise<{
 export type ImportBody = {
   path: string
   deleteOldFile?: boolean
+  replaceMetadata?: boolean
 }
 
 /**
@@ -54,9 +63,14 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
   const body = (await request.json()) as {
     path: string
     deleteOldFile?: boolean
+    replaceMetadata?: boolean
   }
 
-  const { path: filepath, deleteOldFile = false } = body
+  const {
+    path: filepath,
+    deleteOldFile = false,
+    replaceMetadata = false,
+  } = body
 
   if (!["ebook", "audiobook", "readaloud"].includes(type)) {
     return Response.json(
@@ -88,19 +102,31 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
     const filename = basename(filepath)
     const ext = extname(filepath).toLowerCase()
 
-    // delete old file if requested
-    if (deleteOldFile) {
+    const isReplacing =
+      (type === "ebook" && !!book.ebook) ||
+      (type === "audiobook" && !!book.audiobook) ||
+      (type === "readaloud" && !!book.readaloud)
+
+    // delete old file and cover if replacing
+    if (isReplacing) {
       switch (type) {
         case "ebook":
-          if (book.ebook) await deleteBookEbook(book, { deleteFromDisk: true })
+          await deleteBookEbook(book, {
+            deleteFromDisk: deleteOldFile,
+            deleteCover: true,
+          })
           break
         case "audiobook":
-          if (book.audiobook)
-            await deleteBookAudiobook(book, { deleteFromDisk: true })
+          await deleteBookAudiobook(book, {
+            deleteFromDisk: deleteOldFile,
+            deleteCover: true,
+          })
           break
         case "readaloud":
-          if (book.readaloud)
-            await deleteBookReadaloud(book, { deleteFromDisk: true })
+          await deleteBookReadaloud(book, {
+            deleteFromDisk: deleteOldFile,
+            deleteCover: true,
+          })
           break
       }
       // refresh book after deletion
@@ -138,7 +164,20 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
         )
       }
 
-      // for epubs, we just update the database record to point to the new path
+      // handle metadata update if requested
+      if (replaceMetadata) {
+        const { update: epubUpdate, relations: epubRelations } =
+          await getMetadataFromEpub(epub)
+        const update = keepMissingMetadata(book, epubUpdate)
+        const relations = keepMissingRelations(book, epubRelations)
+        book = await updateBook(
+          book.uuid,
+          { ...update, ...(epubUpdate?.title && { title: epubUpdate.title }) },
+          relations,
+        )
+      }
+
+      // update the database record to point to the new path
       book = await updateBook(book.uuid, null, {
         ...(type === "ebook" && { ebook: { filepath } }),
         ...(type === "readaloud" && {
@@ -175,12 +214,20 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
       }
 
       using audiobook = await Audiobook.from(filepath)
-      book = await handleAudiobookExistingBook(
-        book,
-        filename,
-        filepath,
-        audiobook,
-      )
+      if (replaceMetadata || !isReplacing) {
+        book = await handleAudiobookExistingBook(
+          book,
+          filename,
+          filepath,
+          audiobook,
+        )
+      } else {
+        book = await handleAudiobookExistingBookNoMetadata(
+          book,
+          filename,
+          filepath,
+        )
+      }
       audiobook.discardAndClose()
 
       const audioCover = await getAudioCover(book)

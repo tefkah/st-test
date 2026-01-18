@@ -28,6 +28,10 @@ import { logger } from "@/logging"
 import { type UUID } from "@/uuid"
 
 import {
+  deleteExtractedAudiobookCover,
+  deleteExtractedEbookCover,
+} from "./covers"
+import {
   getCachedCoverImageDirectory,
   getCoverImageCacheDirectory,
   getDefaultSuffix,
@@ -260,24 +264,38 @@ export async function deleteOriginals(book: BookWithRelations) {
 
 export async function deleteBookEbook(
   book: BookWithRelations,
-  { deleteFromDisk = false }: { deleteFromDisk?: boolean } = {},
+  {
+    deleteFromDisk = false,
+    deleteCover = false,
+  }: { deleteFromDisk?: boolean; deleteCover?: boolean } = {},
 ) {
   if (!book.ebook) return
 
   if (deleteFromDisk) {
     await rm(book.ebook.filepath, { force: true })
   }
+  if (deleteCover) {
+    await deleteExtractedEbookCover(book)
+    await deleteCachedCoverImages(book.uuid)
+  }
   await deleteEbookRecord(book.uuid)
 }
 
 export async function deleteBookAudiobook(
   book: BookWithRelations,
-  { deleteFromDisk = false }: { deleteFromDisk?: boolean } = {},
+  {
+    deleteFromDisk = false,
+    deleteCover = false,
+  }: { deleteFromDisk?: boolean; deleteCover?: boolean } = {},
 ) {
   if (!book.audiobook) return
 
   if (deleteFromDisk) {
     await rm(book.audiobook.filepath, { recursive: true, force: true })
+  }
+  if (deleteCover) {
+    await deleteExtractedAudiobookCover(book)
+    await deleteCachedCoverImages(book.uuid)
   }
   await deleteProcessed(book)
   await deleteAudiobookRecord(book.uuid)
@@ -285,12 +303,21 @@ export async function deleteBookAudiobook(
 
 export async function deleteBookReadaloud(
   book: BookWithRelations,
-  { deleteFromDisk = false }: { deleteFromDisk?: boolean } = {},
+  {
+    deleteFromDisk = false,
+    deleteCover = false,
+  }: { deleteFromDisk?: boolean; deleteCover?: boolean } = {},
 ) {
   if (!book.readaloud?.filepath) return
 
   if (deleteFromDisk) {
     await rm(book.readaloud.filepath, { force: true })
+  }
+  // readaloud shares covers with ebook/audiobook, so we delete the audiobook cover
+  // since the readaloud contains audio overlay
+  if (deleteCover) {
+    await deleteExtractedAudiobookCover(book)
+    await deleteCachedCoverImages(book.uuid)
   }
   await deleteReadaloudRecord(book.uuid)
 }

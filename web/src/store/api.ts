@@ -631,12 +631,13 @@ export const api = createApi({
         type: "ebook" | "audiobook" | "readaloud"
         path: string
         deleteOldFile?: boolean
+        replaceMetadata?: boolean
       }
     >({
-      query: ({ uuid, type, path, deleteOldFile }) => ({
+      query: ({ uuid, type, path, deleteOldFile, replaceMetadata }) => ({
         url: `/books/${uuid}/import/${type}`,
         method: "PUT",
-        body: { type, path, deleteOldFile },
+        body: { path, deleteOldFile, replaceMetadata },
       }),
     }),
   }),

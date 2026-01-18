@@ -62,7 +62,37 @@ export async function handleEpubExistingBook(
 
   const persisted = await persistEpub(updated, uploadPath, isAligned)
 
-  // The audio was uploaded/processed first, and it's going to
+  // only move audio directory if the book has an audiobook
+  if (!book.audiobook) {
+    return persisted
+  }
+
+  // the audio was uploaded/processed first, and it's going to
+  // potentially have an arbitrary book directory name. Better
+  // to use the one from the ebook
+  await move(
+    getInternalAudioDirectory(book),
+    getInternalAudioDirectory(persisted),
+  )
+
+  return await updateBook(persisted.uuid, null, {
+    audiobook: { filepath: getInternalAudioDirectory(persisted) },
+  })
+}
+
+export async function handleEpubExistingBookNoMetadata(
+  book: BookWithRelations,
+  uploadPath: string,
+  isAligned: boolean,
+): Promise<BookWithRelations> {
+  const persisted = await persistEpub(book, uploadPath, isAligned)
+
+  // only move audio directory if the book has an audiobook
+  if (!book.audiobook) {
+    return persisted
+  }
+
+  // the audio was uploaded/processed first, and it's going to
   // potentially have an arbitrary book directory name. Better
   // to use the one from the ebook
   await move(
@@ -116,6 +146,29 @@ export async function handleAudiobookExistingBook(
 
     updated = await updateBook(book.uuid, update, {
       ...relations,
+      audiobook: {
+        filepath: getInternalOriginalAudioFilepath(book),
+      },
+    })
+  }
+
+  await move(uploadPath, filepath)
+
+  return updated ?? book
+}
+
+export async function handleAudiobookExistingBookNoMetadata(
+  book: BookWithRelations,
+  relativePath: string,
+  uploadPath: string,
+): Promise<BookWithRelations> {
+  const filepath = getInternalOriginalAudioFilepath(book, relativePath)
+
+  await mkdir(dirname(filepath), { recursive: true })
+
+  let updated: BookWithRelations | null = null
+  if (!book.audiobook) {
+    updated = await updateBook(book.uuid, null, {
       audiobook: {
         filepath: getInternalOriginalAudioFilepath(book),
       },

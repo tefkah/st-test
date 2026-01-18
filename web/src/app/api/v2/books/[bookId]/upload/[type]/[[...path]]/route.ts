@@ -11,7 +11,9 @@ import { Epub } from "@storyteller-platform/epub"
 
 import {
   handleAudiobookExistingBook,
+  handleAudiobookExistingBookNoMetadata,
   handleEpubExistingBook,
+  handleEpubExistingBookNoMetadata,
 } from "@/app/api/v2/books/upload/[[...path]]/uploadHandlers"
 import {
   getAudioCover,
@@ -124,6 +126,44 @@ function createTusServer(bookId: string, type: FileType) {
           }
         }
 
+        const deleteOldFile = upload.metadata["deleteOldFile"] === "true"
+        const replaceMetadata = upload.metadata["replaceMetadata"] === "true"
+        const isReplacing =
+          (type === "ebook" && !!book.ebook) ||
+          (type === "audiobook" && !!book.audiobook) ||
+          (type === "readaloud" && !!book.readaloud)
+
+        // delete old file and cover if replacing
+        if (isReplacing) {
+          switch (type) {
+            case "ebook":
+              await deleteBookEbook(book, {
+                deleteFromDisk: deleteOldFile,
+                deleteCover: true,
+              })
+              break
+            case "audiobook":
+              await deleteBookAudiobook(book, {
+                deleteFromDisk: deleteOldFile,
+                deleteCover: true,
+              })
+              break
+            case "readaloud":
+              await deleteBookReadaloud(book, {
+                deleteFromDisk: deleteOldFile,
+                deleteCover: true,
+              })
+              break
+          }
+          book = await getBook(bookUuid)
+          if (!book) {
+            return {
+              status_code: 500,
+              body: `Book disappeared after deletion`,
+            }
+          }
+        }
+
         if (type === "ebook" || type === "readaloud") {
           using epub = await Epub.from(uploadPath)
           const manifest = await epub.getManifest()
@@ -131,7 +171,20 @@ function createTusServer(bookId: string, type: FileType) {
             (item) => item.mediaOverlay,
           )
 
-          book = await handleEpubExistingBook(book, uploadPath, epub, isAligned)
+          if (replaceMetadata || !isReplacing) {
+            book = await handleEpubExistingBook(
+              book,
+              uploadPath,
+              epub,
+              isAligned,
+            )
+          } else {
+            book = await handleEpubExistingBookNoMetadata(
+              book,
+              uploadPath,
+              isAligned,
+            )
+          }
 
           const epubCover = await getEpubCover(book)
           if (epubCover) {
@@ -161,12 +214,20 @@ function createTusServer(bookId: string, type: FileType) {
               : upload.metadata["relativePath"]
 
           using audiobook = await Audiobook.from(uploadPath)
-          book = await handleAudiobookExistingBook(
-            book,
-            relativePath,
-            uploadPath,
-            audiobook,
-          )
+          if (replaceMetadata || !isReplacing) {
+            book = await handleAudiobookExistingBook(
+              book,
+              relativePath,
+              uploadPath,
+              audiobook,
+            )
+          } else {
+            book = await handleAudiobookExistingBookNoMetadata(
+              book,
+              relativePath,
+              uploadPath,
+            )
+          }
           audiobook.discardAndClose()
 
           const audioCover = await getAudioCover(book)

@@ -361,3 +361,13 @@ export async function writeExtractedAudiobookCover(
   await writeFile(join(audiobookCoverDir, filename), data)
   await touchBook(book.uuid)
 }
+
+export async function deleteExtractedEbookCover(book: Book) {
+  const ebookCoverDir = getEbookCoverDirectory(book)
+  await rm(ebookCoverDir, { recursive: true, force: true })
+}
+
+export async function deleteExtractedAudiobookCover(book: Book) {
+  const audiobookCoverDir = getAudiobookCoverDirectory(book)
+  await rm(audiobookCoverDir, { recursive: true, force: true })
+}

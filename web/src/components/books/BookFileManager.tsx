@@ -227,6 +227,7 @@ function UploadModal({
   const maxUploadChunkSize = data?.maxUploadChunkSize
   const config = fileTypeConfig[type]
   const [deleteOldFile, setDeleteOldFile] = useState(false)
+  const [replaceMetadata, setReplaceMetadata] = useState(false)
 
   const tusEndpoint = useMemo(
     () =>
@@ -236,7 +237,7 @@ function UploadModal({
             `/api/v2/books/${bookUuid}/upload/${type}`,
             window.location.origin,
           ).toString(),
-    [bookUuid],
+    [bookUuid, type],
   )
 
   const [uppy, setUppy] = useState(() =>
@@ -284,13 +285,15 @@ function UploadModal({
       uppy.cancelAll()
       setIsComplete(false)
       setDeleteOldFile(false)
+      setReplaceMetadata(false)
       onClose()
       return
     }
 
     function addFileMeta(file: UppyFile<Meta, Record<string, unknown>>) {
       file.meta["bookUuid"] = bookUuid
-      file.meta["deleteOldFile"] = deleteOldFile
+      file.meta["deleteOldFile"] = deleteOldFile ? "true" : "false"
+      file.meta["replaceMetadata"] = replaceMetadata ? "true" : "false"
     }
 
     uppy.getFiles().forEach(addFileMeta)
@@ -303,6 +306,7 @@ function UploadModal({
     uppy.cancelAll()
     setIsComplete(false)
     setDeleteOldFile(false)
+    setReplaceMetadata(false)
     onClose()
   }
 
@@ -320,14 +324,24 @@ function UploadModal({
     >
       <Stack>
         {isReplacing && (
-          <Checkbox
-            label="Delete existing file from disk"
-            description={currentFilepath}
-            checked={deleteOldFile}
-            onChange={(e) => {
-              setDeleteOldFile(e.currentTarget.checked)
-            }}
-          />
+          <>
+            <Checkbox
+              label="Delete existing file from disk"
+              description={currentFilepath}
+              checked={deleteOldFile}
+              onChange={(e) => {
+                setDeleteOldFile(e.currentTarget.checked)
+              }}
+            />
+            <Checkbox
+              label="Replace metadata from new file"
+              description="Overwrite title, authors, and other metadata with values from the new file"
+              checked={replaceMetadata}
+              onChange={(e) => {
+                setReplaceMetadata(e.currentTarget.checked)
+              }}
+            />
+          </>
         )}
         <Dashboard
           uppy={uppy}
@@ -367,6 +381,7 @@ function ImportModal({
   const combobox = useCombobox()
   const { updateSelectedOptionIndex, selectFirstOption, focusTarget } = combobox
   const [deleteOldFile, setDeleteOldFile] = useState(false)
+  const [replaceMetadata, setReplaceMetadata] = useState(false)
 
   const [currentSearchDirectory, setCurrentSearchDirectory] = useState("/")
   const [selectedFile, setSelectedFile] = useState<DirectoryFileEntry | null>(
@@ -403,6 +418,7 @@ function ImportModal({
       type,
       path: selectedFile.path,
       deleteOldFile,
+      replaceMetadata,
     })
     handleClose()
   }
@@ -411,6 +427,7 @@ function ImportModal({
     setCurrentSearchDirectory("/")
     setSelectedFile(null)
     setDeleteOldFile(false)
+    setReplaceMetadata(false)
     onClose()
   }
 
@@ -430,14 +447,24 @@ function ImportModal({
     >
       <Stack>
         {isReplacing && (
-          <Checkbox
-            label="Delete existing file from disk"
-            description={currentFilepath}
-            checked={deleteOldFile}
-            onChange={(e) => {
-              setDeleteOldFile(e.currentTarget.checked)
-            }}
-          />
+          <>
+            <Checkbox
+              label="Delete existing file from disk"
+              description={currentFilepath}
+              checked={deleteOldFile}
+              onChange={(e) => {
+                setDeleteOldFile(e.currentTarget.checked)
+              }}
+            />
+            <Checkbox
+              label="Replace metadata from new file"
+              description="Overwrite title, authors, and other metadata with values from the new file"
+              checked={replaceMetadata}
+              onChange={(e) => {
+                setReplaceMetadata(e.currentTarget.checked)
+              }}
+            />
+          </>
         )}
         <Combobox
           store={combobox}
