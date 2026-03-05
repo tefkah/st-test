@@ -1,5 +1,5 @@
 publish-fs:
-  image: node:24
+  image: platformatic/node-caged:25
   stage: publish
   rules:
     - if:
@@ -71,7 +71,7 @@ release-fs:
           url: "https://npmjs.com/package/@storyteller-platform/fs"
 
 publish-epub:
-  image: node:24
+  image: platformatic/node-caged:25
   stage: publish
   rules:
     - if:
@@ -143,7 +143,7 @@ release-epub:
           url: "https://npmjs.com/package/@storyteller-platform/epub"
 
 publish-audiobook:
-  image: node:24
+  image: platformatic/node-caged:25
   stage: publish
   rules:
     - if:
@@ -215,7 +215,7 @@ release-audiobook:
           url: "https://npmjs.com/package/@storyteller-platform/audiobook"
 
 publish-path:
-  image: node:24
+  image: platformatic/node-caged:25
   stage: publish
   rules:
     - if:
@@ -287,7 +287,7 @@ release-path:
           url: "https://npmjs.com/package/@storyteller-platform/path"
 
 publish-ghost-story:
-  image: node:24
+  image: platformatic/node-caged:25
   stage: publish
   rules:
     - if:
@@ -434,7 +434,7 @@ publish-align-sea-darwin-arm64:
     - rm -f certificate.p12
 
 publish-align-sea-linux-x64:
-  image: node:25
+  image: platformatic/node-caged:25
   extends: .publish-align-sea-base
   variables:
     VARIANT: "linux-x64"
@@ -443,7 +443,7 @@ publish-align-sea-linux-x64:
     - DEBIAN_FRONTEND=noninteractive apt install -y jq
 
 publish-align-sea-linux-arm64:
-  image: node:25
+  image: platformatic/node-caged:25
   extends: .publish-align-sea-base
   tags: [saas-linux-small-arm64]
   variables:
@@ -528,7 +528,7 @@ publish-align-sea-windows-x64:
         -ContentType "application/octet-stream"
 
 publish-align:
-  image: node:25
+  image: platformatic/node-caged:25
   stage: publish
   rules:
     - if:
