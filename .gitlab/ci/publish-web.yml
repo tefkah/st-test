@@ -23,7 +23,7 @@ publish-web-amd64:
   tags: [saas-linux-large-amd64]
   script:
     - docker buildx build --build-arg CI_COMMIT_TAG=$CI_COMMIT_TAG --build-arg
-      BASE_TAG=main --push -f Dockerfile --cache-from
+      BASE_TAG=mr-395 --push -f Dockerfile --cache-from
       type=registry,ref=$CI_REGISTRY_IMAGE/cache-amd64:latest --cache-to
       type=registry,ref=$CI_REGISTRY_IMAGE/cache-amd64:latest,mode=max --tag
       $CI_REGISTRY_IMAGE/amd64:$CI_COMMIT_SHORT_SHA .
@@ -33,7 +33,7 @@ publish-web-arm64:
   tags: [saas-linux-large-arm64]
   script:
     - docker buildx build --build-arg CI_COMMIT_TAG=$CI_COMMIT_TAG --build-arg
-      BASE_TAG=main --push -f Dockerfile --cache-from
+      BASE_TAG=mr-395 --push -f Dockerfile --cache-from
       type=registry,ref=$CI_REGISTRY_IMAGE/cache-arm64:latest --cache-to
       type=registry,ref=$CI_REGISTRY_IMAGE/cache-arm64:latest,mode=max --tag
       $CI_REGISTRY_IMAGE/arm64:$CI_COMMIT_SHORT_SHA .
@@ -50,20 +50,20 @@ publish-web-gpu:
   tags: [saas-linux-large-amd64]
   parallel:
     matrix:
-      - VARIANT: cuda-13.1.0
-        BASE_TAG: cuda-13.1
-      - VARIANT: cuda-12.9.0
-        BASE_TAG: cuda-12.9
-      - VARIANT: cuda-11.8.0
-        BASE_TAG: cuda-11.8
-      - VARIANT: vulkan
-        BASE_TAG: vulkan
+      # - VARIANT: cuda-13.1.0
+      #   BASE_TAG: cuda-13.1-mr-395
+      # - VARIANT: cuda-12.9.0
+      #   BASE_TAG: cuda-12.9
+      # - VARIANT: cuda-11.8.0
+      #   BASE_TAG: cuda-11.8
+      # - VARIANT: vulkan
+      #   BASE_TAG: vulkan
       - VARIANT: rocm
-        BASE_TAG: rocm
-      - VARIANT: blas
-        BASE_TAG: blas
-      - VARIANT: sycl
-        BASE_TAG: sycl
+        BASE_TAG: rocm-mr-395
+      # - VARIANT: blas
+      #   BASE_TAG: blas
+      # - VARIANT: sycl
+      #   BASE_TAG: sycl
   script:
     - docker buildx build --build-arg CI_COMMIT_TAG=$CI_COMMIT_TAG --build-arg
       BASE_TAG=$BASE_TAG --build-arg WHISPER_VARIANT=linux-x64-$VARIANT --push
