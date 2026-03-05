@@ -3,3 +3,4 @@ releases:
 
 declined:
   - "@storyteller-platform/align"
+  - "@storyteller-platform/mobile"
