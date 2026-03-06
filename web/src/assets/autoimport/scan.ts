@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-type-conversion */
 import { mkdir, readdir, stat } from "node:fs/promises"
 import { basename, dirname, extname, join, resolve } from "node:path"
 
@@ -34,6 +35,82 @@ import {
 import { optimizeImage } from "@/images"
 import { logger } from "@/logging"
 import { type UUID } from "@/uuid"
+
+async function checkFileMissing(filepath: string): Promise<boolean | null> {
+  try {
+    await stat(filepath)
+    return false
+  } catch (e) {
+    if (e instanceof Error && "code" in e && e.code === "ENOENT") return true
+    return null
+  }
+}
+
+const missingLogger = logger.child({ component: "checkMissingFiles" })
+
+const logMissingStateChanged = (
+  type: "ebook" | "audiobook" | "readaloud",
+  book: BookWithRelations,
+  filepath: string,
+  missing: boolean,
+) => {
+  if (missing) {
+    missingLogger.warn(
+      `${type} file for ${book.title} has gone missing! Expected to be at ${filepath}, but it is not there.`,
+    )
+  } else {
+    missingLogger.debug(`${type} file for ${book.title} has been found again!`)
+  }
+}
+
+export async function checkMissingFiles() {
+  missingLogger.debug("Checking all books for missing files...")
+  const books = await getBooks()
+
+  for (const book of books) {
+    const relations: Parameters<typeof updateBook>[2] = {}
+    let needsUpdate = false
+
+    if (book.ebook?.filepath) {
+      const missing = await checkFileMissing(book.ebook.filepath)
+      if (missing !== null && missing !== !!book.ebook.missing) {
+        relations.ebook = { filepath: book.ebook.filepath, missing }
+        needsUpdate = true
+        // prettier-ignore
+        logMissingStateChanged("ebook", book, book.ebook.filepath, missing)
+      }
+    }
+
+    if (book.audiobook?.filepath) {
+      const missing = await checkFileMissing(book.audiobook.filepath)
+      if (missing !== null && missing !== !!book.audiobook.missing) {
+        relations.audiobook = { filepath: book.audiobook.filepath, missing }
+        needsUpdate = true
+        // prettier-ignore
+        logMissingStateChanged("audiobook", book, book.audiobook.filepath, missing)
+      }
+    }
+
+    if (book.readaloud?.filepath) {
+      const missing = await checkFileMissing(book.readaloud.filepath)
+      if (missing !== null && missing !== !!book.readaloud.missing) {
+        relations.readaloud = {
+          filepath: book.readaloud.filepath,
+          missing,
+          currentStage: book.readaloud.currentStage,
+        }
+        needsUpdate = true
+        // prettier-ignore
+        logMissingStateChanged("readaloud", book, book.readaloud.filepath, missing)
+      }
+    }
+
+    if (!needsUpdate) continue
+    await updateBook(book.uuid, null, relations)
+  }
+
+  logger.info("Missing file check complete")
+}
 
 export async function scan(
   importPath: string,
@@ -425,28 +502,6 @@ export async function scan(
       })
     }
 
-    if (book.ebook?.filepath) {
-      try {
-        await stat(book.ebook.filepath)
-        if (book.ebook.missing) {
-          relations.ebook = {
-            filepath: book.ebook.filepath,
-            missing: false,
-          }
-        }
-      } catch (e) {
-        if (e instanceof Error && "code" in e && e.code === "ENOENT") {
-          logger.debug(
-            `Ebook file for ${book.title} is missing, was ${book.ebook.filepath}`,
-          )
-          relations.ebook = {
-            filepath: book.ebook.filepath,
-            missing: true,
-          }
-        }
-      }
-    }
-
     if (bookPath.audiobook && !book.audiobook) {
       logger.debug(
         `Found new audiobook file(s) for ${book.title} at ${bookPath.audiobook}. Importing.`,
@@ -481,28 +536,6 @@ export async function scan(
       })
     }
 
-    if (book.audiobook?.filepath) {
-      try {
-        await stat(book.audiobook.filepath)
-        if (book.audiobook.missing) {
-          relations.audiobook = {
-            filepath: book.audiobook.filepath,
-            missing: false,
-          }
-        }
-      } catch (e) {
-        if (e instanceof Error && "code" in e && e.code === "ENOENT") {
-          logger.debug(
-            `Audiobook file for ${book.title} is missing, was ${book.audiobook.filepath}`,
-          )
-          relations.audiobook = {
-            filepath: book.audiobook.filepath,
-            missing: true,
-          }
-        }
-      }
-    }
-
     if (bookPath.readaloud && !book.readaloud) {
       logger.debug(
         `Found new readaloud book file for ${book.title} at ${bookPath.readaloud}. Importing metadata.`,
@@ -525,30 +558,6 @@ export async function scan(
           status: "ALIGNED",
         },
       })
-    }
-
-    if (book.readaloud?.filepath) {
-      try {
-        await stat(book.readaloud.filepath)
-        if (book.readaloud.missing) {
-          relations.readaloud = {
-            filepath: book.readaloud.filepath,
-            missing: false,
-            currentStage: book.readaloud.currentStage,
-          }
-        }
-      } catch (e) {
-        if (e instanceof Error && "code" in e && e.code === "ENOENT") {
-          logger.debug(
-            `Readaloud book file for ${book.title} is missing, was ${book.readaloud.filepath}`,
-          )
-          relations.readaloud = {
-            filepath: book.readaloud.filepath,
-            missing: true,
-            currentStage: book.readaloud.currentStage,
-          }
-        }
-      }
     }
 
     book = await updateBook(book.uuid, update, relations)

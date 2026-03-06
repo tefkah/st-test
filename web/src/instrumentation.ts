@@ -8,6 +8,7 @@ export async function register() {
   // adding extra imports to env.ts
   const { env } = await import("@/env")
   const { listen } = await import("./assets/autoimport/listen")
+  const { checkMissingFiles } = await import("./assets/autoimport/scan")
   const { logger } = await import("./logging")
   const { migrate } = await import("./database/migrate")
   const { getQueuedBooks } = await import("./database/books")
@@ -22,6 +23,13 @@ export async function register() {
     logger.error("Failed to run database migrations — Aborting startup")
     throw err
   }
+  try {
+    await checkMissingFiles()
+  } catch (err) {
+    logger.error("Failed to check for missing book files")
+    logger.error(err)
+  }
+
   try {
     await listen()
   } catch (err) {

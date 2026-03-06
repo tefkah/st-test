@@ -6,7 +6,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Loader,
   Menu,
   Modal,
   Stack,
@@ -42,7 +41,6 @@ import {
 } from "@/database/books"
 import {
   getDownloadUrl,
-  useCheckBookFilesExistQuery,
   useDeleteBookFileMutation,
   useGetMaxUploadChunkSizeQuery,
   useImportBookFileMutation,
@@ -419,8 +417,7 @@ interface FileRowProps {
   bookUuid: UUID
   type: FileType
   filepath: string | null | undefined
-  exists: boolean | undefined
-  isCheckingExists: boolean
+  missing: boolean
   canEdit: boolean
   onUploadClick: () => void
   onImportClick: () => void
@@ -431,15 +428,13 @@ function FileRow({
   bookUuid,
   type,
   filepath,
-  exists,
-  isCheckingExists,
+  missing,
   canEdit,
   onUploadClick,
   onImportClick,
   onDeleteClick,
 }: FileRowProps) {
   const config = fileTypeConfig[type]
-  const isMissing = exists === false
 
   return (
     <Group gap="sm" wrap="nowrap" className="min-w-0">
@@ -450,13 +445,12 @@ function FileRow({
       </Tooltip>
       <Text
         className="min-w-0 flex-1 truncate"
-        c={isMissing ? "red" : "inherit"}
+        c={missing ? "red" : "inherit"}
         title={filepath ?? undefined}
       >
         {filepath}
       </Text>
-      {isCheckingExists && <Loader size={12} className="ml-2 inline" />}
-      {!isCheckingExists && isMissing && " (missing)"}
+      {missing && " (missing)"}
       <Group gap={4} wrap="nowrap" className="shrink-0">
         <Tooltip label="Download">
           <Anchor href={getDownloadUrl(bookUuid, type)}>
@@ -520,8 +514,6 @@ interface Props {
 
 export function BookFileManager({ book, canEdit }: Props) {
   const [modalState, setModalState] = useState<ModalState>(null)
-  const { data: fileStatus, isLoading: isCheckingExists } =
-    useCheckBookFilesExistQuery({ uuid: book.uuid })
 
   function openUpload(type: FileType) {
     setModalState({ mode: "upload", type })
@@ -637,8 +629,7 @@ export function BookFileManager({ book, canEdit }: Props) {
             bookUuid={book.uuid}
             type="readaloud"
             filepath={book.readaloud?.filepath}
-            exists={fileStatus?.readaloud}
-            isCheckingExists={isCheckingExists}
+            missing={book.readaloud?.missing ?? false}
             canEdit={canEdit}
             onUploadClick={() => {
               openUpload("readaloud")
@@ -656,8 +647,7 @@ export function BookFileManager({ book, canEdit }: Props) {
             bookUuid={book.uuid}
             type="ebook"
             filepath={book.ebook?.filepath}
-            exists={fileStatus?.ebook}
-            isCheckingExists={isCheckingExists}
+            missing={book.ebook?.missing ?? false}
             canEdit={canEdit}
             onUploadClick={() => {
               openUpload("ebook")
@@ -675,8 +665,7 @@ export function BookFileManager({ book, canEdit }: Props) {
             bookUuid={book.uuid}
             type="audiobook"
             filepath={book.audiobook?.filepath}
-            exists={fileStatus?.audiobook}
-            isCheckingExists={isCheckingExists}
+            missing={book.audiobook?.missing ?? false}
             canEdit={canEdit}
             onUploadClick={() => {
               openUpload("audiobook")

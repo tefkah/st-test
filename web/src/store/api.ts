@@ -145,12 +145,6 @@ export const api = createApi({
     getBook: build.query<BookWithRelations, { uuid: UUID }>({
       query: ({ uuid }) => `/books/${uuid}`,
     }),
-    checkBookFilesExist: build.query<
-      { ebook: boolean; audiobook: boolean; readaloud: boolean },
-      { uuid: UUID }
-    >({
-      query: ({ uuid }) => `/books/${uuid}/files/check`,
-    }),
     getBookFilesMetadata: build.query<
       {
         ebook: {
@@ -667,7 +661,6 @@ export const {
   useAddBooksToSeriesMutation,
   useAddTagsToBooksMutation,
   useCancelProcessingMutation,
-  useCheckBookFilesExistQuery,
   useGetBookFilesMetadataQuery,
   useLazyGetBookFilesMetadataQuery,
   useCreateBookMutation,
