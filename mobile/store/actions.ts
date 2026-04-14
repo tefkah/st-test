@@ -118,3 +118,5 @@ export const prevTrackPressed = createAction("prevTrackPressed")
 export const nextFragmentPressed = createAction("nextFragmentPressed")
 
 export const previousFragmentPressed = createAction("previousFragmentPressed")
+
+export const appForegrounded = createAction("appForegrounded")

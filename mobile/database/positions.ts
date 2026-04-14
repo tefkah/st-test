@@ -18,7 +18,10 @@ export async function updateBookPosition(
 ) {
   return await db
     .updateTable("position")
-    .set(update as unknown as Insertable<DB["position"]>)
+    .set({
+      ...(update as unknown as Insertable<DB["position"]>),
+      dirty: "true",
+    })
     .where("bookUuid", "=", bookUuid)
     .execute()
 }
@@ -35,8 +38,8 @@ export async function getPositions() {
   return await db.selectFrom("position").selectAll().execute()
 }
 
-export async function getDownloadedPositions() {
-  return await db
+const getDownloadedPostionBaseQuery = () => {
+  return db
     .selectFrom("position")
     .selectAll("position")
     .innerJoin("book", "book.uuid", "position.bookUuid")
@@ -52,5 +55,55 @@ export async function getDownloadedPositions() {
         eb("readaloud.downloadStatus", "=", "DOWNLOADED"),
       ]),
     )
+}
+
+export async function getDirtyDownloadedPositions() {
+  return await getDownloadedPostionBaseQuery()
+    .where("position.dirty", "=", "true")
+    .execute()
+}
+
+export async function getDownloadedPositionForBook(bookUuid: UUID) {
+  return await getDownloadedPostionBaseQuery()
+    .where("position.bookUuid", "=", bookUuid)
+    .executeTakeFirst()
+}
+
+export async function getAllDownloadedPositions() {
+  return await getDownloadedPostionBaseQuery().execute()
+}
+
+export async function setPositionClean(bookUuid: UUID) {
+  await db
+    .updateTable("position")
+    .set({ dirty: "false" })
+    .where("bookUuid", "=", bookUuid)
+    .execute()
+}
+
+export async function acceptServerPosition(
+  bookUuid: UUID,
+  locator: string,
+  timestamp: number,
+) {
+  await db
+    .updateTable("position")
+    .set({
+      locator: locator as unknown as Insertable<DB["position"]>["locator"],
+      timestamp,
+      dirty: "false",
+    })
+    .where("bookUuid", "=", bookUuid)
+    .execute()
+}
+
+export async function confirmLocalPosition(bookUuid: UUID) {
+  await db
+    .updateTable("position")
+    .set({
+      dirty: "true",
+      timestamp: Date.now(),
+    })
+    .where("bookUuid", "=", bookUuid)
     .execute()
 }

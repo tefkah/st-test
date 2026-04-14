@@ -2,9 +2,19 @@ import { type PayloadAction, createSlice } from "@reduxjs/toolkit"
 import { isPast } from "date-fns"
 
 import { logger } from "@/logger"
-import { type StorytellerTrack } from "@/modules/readium/src/Readium.types"
+import {
+  type ReadiumLocator,
+  type StorytellerTrack,
+} from "@/modules/readium/src/Readium.types"
 import { localApi } from "@/store/localApi"
 import { type UUID } from "@/uuid"
+
+export type NewerServerPosition = {
+  bookUuid: UUID
+  locator: ReadiumLocator
+  timestamp: number
+  progression: number
+}
 
 export type BookshelfState = {
   currentlyPlayingBookUuid: UUID | null
@@ -16,6 +26,7 @@ export type BookshelfState = {
   isPlaying: boolean
   currentTrack: StorytellerTrack | null
   currentTrackIndex: number
+  newerServerPosition: NewerServerPosition | null
 }
 
 const initialState: BookshelfState = {
@@ -28,6 +39,7 @@ const initialState: BookshelfState = {
   isPlaying: false,
   currentTrack: null,
   currentTrackIndex: 0,
+  newerServerPosition: null,
 }
 
 export const bookshelfSlice = createSlice({
@@ -46,6 +58,7 @@ export const bookshelfSlice = createSlice({
       state.isAudioLoading = state.currentlyPlayingBookUuid !== bookUuid
       state.currentlyPlayingBookUuid = bookUuid
       state.currentlyPlayingFormat = format
+      state.newerServerPosition = null
     },
     playerQueued(state, action: PayloadAction<{ tracks: StorytellerTrack[] }>) {
       state.isAudioLoading = false
@@ -96,6 +109,7 @@ export const bookshelfSlice = createSlice({
         state.isPlaying = false
         state.currentTrack = null
         state.currentTrackIndex = 0
+        state.newerServerPosition = null
       }
     },
     miniPlayerWidgetSwiped(state) {
@@ -107,6 +121,18 @@ export const bookshelfSlice = createSlice({
       state.currentlyPlayingFormat = null
       state.currentTrack = null
       state.currentTrackIndex = 0
+      state.newerServerPosition = null
+    },
+
+    newerServerPositionDetected(
+      state,
+      action: PayloadAction<NewerServerPosition>,
+    ) {
+      state.newerServerPosition = action.payload
+    },
+
+    newerServerPositionDismissed(state) {
+      state.newerServerPosition = null
     },
   },
   extraReducers: (builder) => {

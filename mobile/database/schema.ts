@@ -164,6 +164,7 @@ export interface Position {
   locator: ReadiumLocator
   timestamp: number
   bookUuid: UUID
+  dirty: Generated<"true" | "false">
   updatedAt: Generated<string>
   uuid: UUID
 }

@@ -1,7 +1,7 @@
 import { AppState } from "react-native"
 
 import { Storyteller } from "@/modules/readium"
-import { playerClipChanged } from "@/store/actions"
+import { appForegrounded, playerClipChanged } from "@/store/actions"
 import { type AppStore } from "@/store/appState"
 import { bookshelfSlice } from "@/store/slices/bookshelfSlice"
 
@@ -45,6 +45,8 @@ export function addStorytellerEventListeners(store: AppStore) {
 
   AppState.addEventListener("change", (appState) => {
     if (appState === "active") {
+      store.dispatch(appForegrounded())
+
       Storyteller.getIsPlaying().then((isPlaying) => {
         store.dispatch(bookshelfSlice.actions.isPlayingChanged({ isPlaying }))
 
@@ -72,4 +74,6 @@ export function addStorytellerEventListeners(store: AppStore) {
       })
     }
   })
+
+      store.dispatch(appForegrounded())
 }

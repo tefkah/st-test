@@ -9,25 +9,45 @@ export function isSameChapter(href1: string, href2: string) {
   return extractPath(href1) === extractPath(href2)
 }
 
-export function getHrefChapterTitle(
+function findInToc(
   href: string,
   toc: NonNullable<ReadiumManifest["toc"]>,
-) {
+  comparator: (tocHref: string, targetHref: string) => boolean,
+): string | null {
   for (const link of toc) {
-    if (isSameChapter(link.href, href)) {
+    if (comparator(link.href, href)) {
       return link.title ?? null
     }
-    if (!link.children) continue
-    for (const childLink of link.children) {
-      if (isSameChapter(childLink.href, href)) {
-        return childLink.title ?? null
-      }
+
+    if (link.children) {
+      const childTitle = findInToc(href, link.children, comparator)
+      if (childTitle) return childTitle
     }
   }
+
   return null
 }
 
-// Roughly the number of "positions" that fit in a
+export function getHrefChapterTitle(
+  href: string,
+  toc: NonNullable<ReadiumManifest["toc"]>,
+): string | null {
+  // try exact href match first (including fragment)
+  const exactMatch = findInToc(href, toc, (tocHref, target) => {
+    const a = new URL(tocHref, "http://storyteller.local")
+    const b = new URL(target, "http://storyteller.local")
+    return a.pathname === b.pathname && a.hash === b.hash
+  })
+
+  if (exactMatch) return exactMatch
+
+  // fall back to path-only match (ignoring fragment)
+  return findInToc(href, toc, (tocHref, target) => {
+    return extractPath(tocHref) === extractPath(target)
+  })
+}
+
+// roughly the number of "positions" that fit in a
 // standard paperback book page
 export const PAPERBACK_PAGE_SCALE = 3
 

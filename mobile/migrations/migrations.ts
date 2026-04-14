@@ -29,6 +29,10 @@ import {
   down as ratingAsRealsDown,
   up as ratingAsRealsUp,
 } from "./1774713471283_rating_as_reals"
+import {
+  down as positionDirtyDown,
+  up as positionDirtyUp,
+} from "./1776200000000_position_dirty"
 
 export const migrations = {
   "1757893743063_init": {
@@ -64,5 +68,9 @@ export const migrations = {
   "1774713471283_rating_as_reals": {
     up: ratingAsRealsUp,
     down: ratingAsRealsDown,
+  },
+  "1776200000000_position_dirty": {
+    up: positionDirtyUp,
+    down: positionDirtyDown,
   },
 }

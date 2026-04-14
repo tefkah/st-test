@@ -1,5 +1,6 @@
 import { isAnyOf } from "@reduxjs/toolkit"
 
+import { setPositionClean } from "@/database/positions"
 import { Storyteller, getClip, getFragment } from "@/modules/readium"
 import {
   type ReadiumLocator,
@@ -56,6 +57,12 @@ startAppListening({
     )
 
     await updatePositionPromise.unwrap()
+
+    // accepting a server position should not mark it dirty,
+    // otherwise we push the server's own timestamp back and get a 409 loop
+    if (action.type === serverPositionUpdated.type) {
+      await setPositionClean(bookUuid)
+    }
 
     const book = await listenerApi
       .dispatch(
