@@ -15,15 +15,13 @@ import { areLocatorsEqual } from "@/modules/readium"
 import { appForegrounded, mainRefreshed } from "@/store/actions"
 import { type AppDispatch } from "@/store/appState"
 import { localApi } from "@/store/localApi"
-import { getCurrentlyPlayingBookUuid } from "@/store/selectors/bookshelfSelectors"
 import { serverApi } from "@/store/serverApi"
 import { bookshelfSlice } from "@/store/slices/bookshelfSlice"
 import { type UUID } from "@/uuid"
 
 import { startAppListening } from "./listenerMiddleware"
 
-const BACKGROUND_SYNC_INTERVAL = 30_000
-const ACTIVE_BOOK_SYNC_INTERVAL = 5_000
+const BACKGROUND_SYNC_INTERVAL = 10_000
 
 type DownloadedPosition = NonNullable<
   Awaited<ReturnType<typeof getDownloadedPositionForBook>>
@@ -37,6 +35,7 @@ function isConflictError(e: unknown): boolean {
     e.status === 409
   )
 }
+
 
 async function pushPosition(
   dispatch: AppDispatch,
@@ -59,7 +58,6 @@ async function pushPosition(
     return "pushed"
   } catch (e) {
     if (isConflictError(e)) return "conflict"
-
     logger.debug("Failed to push position for", position.bookUuid)
     return "error"
   }
@@ -78,76 +76,36 @@ async function fetchServerPosition(
   ).unwrap()
 }
 
-async function resolveConflictFromServer(
-  dispatch: AppDispatch,
-  bookUuid: UUID,
-  serverUuid: UUID,
-) {
-  try {
-    const serverPos = await fetchServerPosition(dispatch, bookUuid, serverUuid)
-
-    await acceptServerPosition(
-      bookUuid,
-      JSON.stringify(serverPos.locator),
-      serverPos.timestamp,
-    )
-  } catch {
-    logger.debug("Failed to resolve conflict for", bookUuid)
-  }
-}
-
-async function syncDirtyPositions(
-  dispatch: AppDispatch,
-  excludeBookUuid?: UUID,
-) {
+/**
+ * push all dirty positions to the server
+ * on conflict silently accept the server's position into the local database
+ */
+async function pushDirtyPositions(dispatch: AppDispatch) {
   const positions = await getDirtyDownloadedPositions()
 
   for (const position of positions) {
-    if (position.bookUuid === excludeBookUuid) continue
-
     const result = await pushPosition(dispatch, position)
 
     if (result === "conflict") {
-      await resolveConflictFromServer(
-        dispatch,
-        position.bookUuid,
-        position.serverUuid!,
-      )
-    }
-  }
-}
-
-async function pullRemotePositions(
-  dispatch: AppDispatch,
-  excludeBookUuid?: UUID,
-) {
-  const positions = await getAllDownloadedPositions()
-
-  for (const position of positions) {
-    if (position.bookUuid === excludeBookUuid) continue
-    if (position.dirty === "true") continue
-
-    try {
-      const serverPos = await fetchServerPosition(
-        dispatch,
-        position.bookUuid,
-        position.serverUuid!,
-      )
-
-      if (serverPos.timestamp > position.timestamp) {
+      try {
+        const serverPos = await fetchServerPosition(
+          dispatch,
+          position.bookUuid,
+          position.serverUuid!,
+        )
         await acceptServerPosition(
           position.bookUuid,
           JSON.stringify(serverPos.locator),
           serverPos.timestamp,
         )
+      } catch {
+        logger.debug("Failed to resolve conflict for", position.bookUuid)
       }
-    } catch {
-      logger.debug("Failed to fetch remote position for", position.bookUuid)
     }
   }
 }
 
-async function syncStatuses(dispatch: AppDispatch) {
+async function pushDirtyStatuses(dispatch: AppDispatch) {
   const statuses = await getDirtyStatuses()
 
   for (const status of statuses) {
@@ -183,61 +141,44 @@ async function syncStatuses(dispatch: AppDispatch) {
   }
 }
 
-async function syncActiveBook(
-  dispatch: AppDispatch,
-  bookUuid: UUID,
-  dialogAlreadyShowing: boolean,
-) {
-  const position = await getDownloadedPositionForBook(bookUuid)
-  if (!position?.serverUuid) return
 
-  let hadConflict = false
+/**
+ * pull all remote positions into the local database
+ * ooes NOT show any UI just silently updates local state
+ */
+async function pullAllRemotePositions(dispatch: AppDispatch) {
+  const positions = await getAllDownloadedPositions()
 
-  if (position.dirty === "true") {
-    const result = await pushPosition(dispatch, position)
+  for (const position of positions) {
+    if (position.dirty === "true") continue
 
-    if (result === "pushed") return
-
-    hadConflict = result === "conflict"
-  }
-
-  if (dialogAlreadyShowing) return
-
-  try {
-    const serverPos = await fetchServerPosition(
-      dispatch,
-      position.bookUuid,
-      position.serverUuid!,
-    )
-
-    const isDifferent = !areLocatorsEqual(position.locator, serverPos.locator)
-    const serverIsNewer = serverPos.timestamp > position.timestamp
-    const shouldPromptUser = isDifferent && (hadConflict || serverIsNewer)
-
-    if (shouldPromptUser) {
-      dispatch(
-        bookshelfSlice.actions.newerServerPositionDetected({
-          bookUuid: position.bookUuid,
-          locator: serverPos.locator,
-          timestamp: serverPos.timestamp,
-          progression: serverPos.locator.locations?.totalProgression ?? 0,
-        }),
+    try {
+      const serverPos = await fetchServerPosition(
+        dispatch,
+        position.bookUuid,
+        position.serverUuid!,
       )
-    } else if (hadConflict) {
-      // positions match; clear the dirty flag so we stop retrying
-      await setPositionClean(position.bookUuid)
+
+      if (serverPos.timestamp > position.timestamp) {
+        await acceptServerPosition(
+          position.bookUuid,
+          JSON.stringify(serverPos.locator),
+          serverPos.timestamp,
+        )
+      }
+    } catch {
+      logger.debug("Failed to fetch remote position for", position.bookUuid)
     }
-  } catch {
-    logger.debug("Failed to check server position for active book")
   }
 }
 
 export async function syncPositions(dispatch: AppDispatch) {
-  await syncDirtyPositions(dispatch)
-  await syncStatuses(dispatch)
+  await pushDirtyPositions(dispatch)
+  await pushDirtyStatuses(dispatch)
 }
 
-// active book loop 
+
+// background loop push dirty positions + statuses every 10s
 startAppListening({
   predicate: () => true,
   effect: async (_, listenerApi) => {
@@ -247,50 +188,8 @@ startAppListening({
       // eslint-disable-next-line no-constant-condition
       while (true) {
         if (AppState.currentState === "active") {
-          const currentBookUuid = getCurrentlyPlayingBookUuid(
-            listenerApi.getState(),
-          )
-
-          if (currentBookUuid) {
-            const dialogAlreadyShowing =
-              listenerApi.getState().bookshelf.newerServerPosition !== null
-
-            await syncActiveBook(
-              listenerApi.dispatch,
-              currentBookUuid,
-              dialogAlreadyShowing,
-            )
-          }
-        }
-
-        await forkApi.delay(ACTIVE_BOOK_SYNC_INTERVAL)
-      }
-    })
-
-    await result
-  },
-})
-
-// background: push dirty positions + statuses every 30s
-startAppListening({
-  predicate: () => true,
-  effect: async (_, listenerApi) => {
-    listenerApi.unsubscribe()
-
-    const { result } = listenerApi.fork(async (forkApi) => {
-      // eslint-disable-next-line no-constant-condition
-      while (true) {
-        if (AppState.currentState === "active") {
-          const currentBookUuid = getCurrentlyPlayingBookUuid(
-            listenerApi.getState(),
-          )
-
-          await syncDirtyPositions(
-            listenerApi.dispatch,
-            currentBookUuid ?? undefined,
-          )
-
-          await syncStatuses(listenerApi.dispatch)
+          await pushDirtyPositions(listenerApi.dispatch)
+          await pushDirtyStatuses(listenerApi.dispatch)
         }
 
         await forkApi.delay(BACKGROUND_SYNC_INTERVAL)
@@ -301,28 +200,66 @@ startAppListening({
   },
 })
 
-const remoteMatcher = isAnyOf(appForegrounded, mainRefreshed)
-
-// pull remote positions on foreground
+// on foreground / pull-to-refresh pull all remote positions
 startAppListening({
-  matcher: remoteMatcher,
+  matcher: isAnyOf(appForegrounded, mainRefreshed),
   effect: async (_, listenerApi) => {
     listenerApi.cancelActiveListeners()
+    await pullAllRemotePositions(listenerApi.dispatch)
+  },
+})
 
-    const currentBookUuid = getCurrentlyPlayingBookUuid(
-      listenerApi.getState(),
-    )
+// on book open pull that book's position and show dialog if newer
+startAppListening({
+  actionCreator: bookshelfSlice.actions.bookOpened,
+  effect: async (action, listenerApi) => {
+    const { bookUuid } = action.payload
 
-    await pullRemotePositions(
-      listenerApi.dispatch,
-      currentBookUuid ?? undefined,
-    )
+    const position = await getDownloadedPositionForBook(bookUuid)
+    if (!position?.serverUuid) return
+
+    // If we have a dirty local position, push it first
+    if (position.dirty === "true") {
+      const result = await pushPosition(listenerApi.dispatch, position)
+
+      if (result !== "conflict") {
+        return
+      }
+    }
+
+    try {
+      const serverPos = await fetchServerPosition(
+        listenerApi.dispatch,
+        position.bookUuid,
+        position.serverUuid!,
+      )
+
+      const isDifferent = !areLocatorsEqual(position.locator, serverPos.locator)
+      const serverIsNewer = serverPos.timestamp > position.timestamp
+
+      if (isDifferent && serverIsNewer) {
+        listenerApi.dispatch(
+          bookshelfSlice.actions.newerServerPositionDetected({
+            bookUuid: position.bookUuid,
+            locator: serverPos.locator,
+            timestamp: serverPos.timestamp,
+            progression:
+              serverPos.locator.locations?.totalProgression ?? 0,
+          }),
+        )
+      } else if (position.dirty === "true") {
+        // conflict but positions match  clear dirty flag
+        await setPositionClean(position.bookUuid)
+      }
+    } catch {
+      logger.debug("Failed to check server position on book open")
+    }
   },
 })
 
 startAppListening({
   matcher: localApi.endpoints.updateStatus.matchFulfilled,
   effect: async (_, listenerApi) => {
-    await syncStatuses(listenerApi.dispatch)
+    await pushDirtyStatuses(listenerApi.dispatch)
   },
 })
