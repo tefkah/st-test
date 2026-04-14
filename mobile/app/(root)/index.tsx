@@ -19,6 +19,8 @@ import {
   useListCollectionsQuery,
 } from "@/store/localApi"
 import { type UUID } from "@/uuid"
+import { useAppDispatch } from "@/store/appState"
+import { mainRefreshed } from "@/store/actions"
 
 const EMPTY_BOOKS: BookWithRelations[] = []
 const EMPTY_COLLECTIONS: Collection[] = []
@@ -142,6 +144,8 @@ export default function Home() {
     [books, collections],
   )
 
+  const dispatch = useAppDispatch()
+
   return (
     <View className="pt-safe flex-1 items-center gap-4 bg-transparent">
       <Group className="items-center gap-2 px-2">
@@ -165,6 +169,8 @@ export default function Home() {
             refreshing={isLoading}
             onRefresh={() => {
               refetch()
+              // force sync of positions
+              dispatch(mainRefreshed())
             }}
           />
         }

@@ -1,3 +1,4 @@
+import { isAnyOf } from "@reduxjs/toolkit"
 import { AppState } from "react-native"
 
 import { getBook } from "@/database/books"
@@ -11,7 +12,7 @@ import {
 import { getDirtyStatuses, setBookStatusClean } from "@/database/statuses"
 import { logger } from "@/logger"
 import { areLocatorsEqual } from "@/modules/readium"
-import { appForegrounded } from "@/store/actions"
+import { appForegrounded, mainRefreshed } from "@/store/actions"
 import { type AppDispatch } from "@/store/appState"
 import { localApi } from "@/store/localApi"
 import { getCurrentlyPlayingBookUuid } from "@/store/selectors/bookshelfSelectors"
@@ -236,7 +237,7 @@ export async function syncPositions(dispatch: AppDispatch) {
   await syncStatuses(dispatch)
 }
 
-// active book: fast loop (5s)
+// active book loop 
 startAppListening({
   predicate: () => true,
   effect: async (_, listenerApi) => {
@@ -300,9 +301,11 @@ startAppListening({
   },
 })
 
-// pull remote positions on foreground (dispatched from storytellerEvents)
+const remoteMatcher = isAnyOf(appForegrounded, mainRefreshed)
+
+// pull remote positions on foreground
 startAppListening({
-  actionCreator: appForegrounded,
+  matcher: remoteMatcher,
   effect: async (_, listenerApi) => {
     listenerApi.cancelActiveListeners()
 
