@@ -72,8 +72,15 @@ export default function BookDetailsScreen() {
 
   const [updateStatus] = useUpdateStatusMutation()
 
-  const [getServerBook, { isLoading: isServerLoading }] =
+  const [getServerBook, { isLoading: isServerLoading, data: serverBook }] =
     useLazyGetServerBookQuery()
+
+  const newerReadaloudAvailable =
+    serverBook?.readaloud?.status === "ALIGNED" &&
+    book?.readaloud?.downloadStatus !== "NONE" &&
+    serverBook?.alignedAt &&
+    book?.alignedAt &&
+    new Date(serverBook.alignedAt) > new Date(book.alignedAt)
 
   const [showTagsMore, setShowTagsMore] = useState(false)
   const [showCollectionsMore, setShowCollectionsMore] = useState(false)
@@ -165,7 +172,7 @@ export default function BookDetailsScreen() {
               height={352}
               width={232}
             />
-            <Text className="mt-4 mb-1 text-2xl" variant="h1">
+            <Text className="font-youngserif mt-4 mb-1 text-2xl" variant="h1">
               {book.title}
             </Text>
             {book.subtitle && (

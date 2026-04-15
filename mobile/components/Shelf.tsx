@@ -18,7 +18,7 @@ export function Shelf({ label, href, books }: Props) {
 
   return (
     <Stack>
-      <Text variant="h3">
+      <Text variant="h3" className="font-youngserif">
         {href ? (
           <Link className="active:decoration-primary underline" href={href}>
             {label}

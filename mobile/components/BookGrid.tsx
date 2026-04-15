@@ -58,7 +58,7 @@ export function BookGrid({ title, books }: Props) {
         >
           <Icon as={ChevronLeft} size={24} />
         </Button>
-        <Text className="my-4" variant="h2">
+        <Text className="font-youngserif my-4" variant="h2">
           {title}
         </Text>
       </View>
@@ -80,7 +80,7 @@ export function BookGrid({ title, books }: Props) {
         data={books}
         columnWrapperStyle={{
           gap: Math.min(gap, maxGap),
-          justifyContent: "space-around",
+          // justifyContent: "space-around",
         }}
         renderItem={({ item: book }) => (
           <View className="my-2">
