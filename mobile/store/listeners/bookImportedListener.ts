@@ -30,10 +30,9 @@ import { startAppListening } from "./listenerMiddleware"
 startAppListening({
   actionCreator: bookImported,
   effect: async (action, listenerApi) => {
-
     // if we are already on the home screen, don't replace it
-    if(action.payload.from === "open-with") {
-    router.replace("/")
+    if (action.payload.from === "open-with") {
+      router.replace("/")
     }
 
     const { url } = action.payload

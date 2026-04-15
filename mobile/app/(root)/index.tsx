@@ -145,7 +145,7 @@ export default function Home() {
             <DropdownMenuItem
               onPress={async () => {
                 const uri = await pickBookFile()
-                if (uri) dispatch(bookImported({ url: uri , from: "home" }))
+                if (uri) dispatch(bookImported({ url: uri, from: "home" }))
               }}
             >
               <Icon as={FileUp} size={18} className="text-foreground" />
