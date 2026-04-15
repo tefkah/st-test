@@ -158,13 +158,13 @@ export default function PlayerScreen() {
 
         <View className="mb-4 h-full flex-1 items-center">
           {isLoading && <LoadingView />}
-          <AspectRatio ratio={1} className="max-h-[60%] w-full px-4">
+          <AspectRatio ratio={1} className="max-h-[60%] w-full mt-2 p-4">
             <View className="h-full w-full flex-1 overflow-hidden rounded-xl">
               <AudiobookCover book={book} />
             </View>
           </AspectRatio>
           <View className="w-full px-6 pt-6">
-            <Text variant="h4" numberOfLines={2} className="mb-2">
+            <Text variant="h4" numberOfLines={2} className="font-youngserif">
               {book.title}
             </Text>
             <Text numberOfLines={1} className="mb-4">
