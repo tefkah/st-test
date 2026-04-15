@@ -121,7 +121,7 @@ export default function Home() {
 
   return (
     <View className="pt-safe flex-1 items-center gap-2 bg-transparent">
-      <Group className="items-center gap-2 px-2">
+      <Group className="items-center gap-2 pr-2 pl-4">
         <TouchableOpacity
           onPress={() => {
             scrollViewRef.current?.scrollTo({ y: 0, animated: true })

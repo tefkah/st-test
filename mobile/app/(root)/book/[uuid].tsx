@@ -73,7 +73,7 @@ export default function BookDetailsScreen() {
 
   const [updateStatus] = useUpdateStatusMutation()
 
-  const [getServerBook, { isLoading: isServerLoading, data: serverBook }] =
+  const [getServerBook, { isLoading: isServerLoading }] =
     useLazyGetServerBookQuery()
 
   const [showTagsMore, setShowTagsMore] = useState(false)

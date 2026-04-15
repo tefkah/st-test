@@ -1,5 +1,4 @@
 import { type HrefObject, useRouter } from "expo-router"
-import { ChevronRight } from "lucide-react-native"
 import { TouchableOpacity, View } from "react-native"
 import { FlatList } from "react-native-gesture-handler"
 
@@ -7,7 +6,6 @@ import { type BookWithRelations } from "@/database/books"
 
 import { BookThumbnail } from "./BookThumbnail"
 import { Stack } from "./ui/Stack"
-import { Icon } from "./ui/icon"
 import { Text } from "./ui/text"
 
 interface Props {
@@ -23,7 +21,7 @@ export function Shelf({ label, href, books }: Props) {
 
   return (
     <Stack>
-      <View className="flex-row items-baseline justify-between pr-6">
+      <View className="flex-row items-baseline justify-between pr-3">
         <Text variant="h3" className="font-youngserif">
           {label}
         </Text>
@@ -36,7 +34,6 @@ export function Shelf({ label, href, books }: Props) {
             <Text className="text-primary text-sm">
               View all ({books.length})
             </Text>
-            <Icon as={ChevronRight} size={16} className="text-primary" />
           </TouchableOpacity>
         )}
       </View>
