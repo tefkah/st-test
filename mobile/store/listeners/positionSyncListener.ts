@@ -29,13 +29,9 @@ type DownloadedPosition = NonNullable<
 
 function isConflictError(e: unknown): boolean {
   return (
-    typeof e === "object" &&
-    e !== null &&
-    "status" in e &&
-    e.status === 409
+    typeof e === "object" && e !== null && "status" in e && e.status === 409
   )
 }
-
 
 async function pushPosition(
   dispatch: AppDispatch,
@@ -141,10 +137,9 @@ async function pushDirtyStatuses(dispatch: AppDispatch) {
   }
 }
 
-
 /**
  * pull all remote positions into the local database
- * ooes NOT show any UI just silently updates local state
+ * does NOT show any UI just silently updates local state
  */
 async function pullAllRemotePositions(dispatch: AppDispatch) {
   const positions = await getAllDownloadedPositions()
@@ -176,7 +171,6 @@ export async function syncPositions(dispatch: AppDispatch) {
   await pushDirtyPositions(dispatch)
   await pushDirtyStatuses(dispatch)
 }
-
 
 // background loop push dirty positions + statuses every 10s
 startAppListening({
@@ -243,16 +237,15 @@ startAppListening({
             bookUuid: position.bookUuid,
             locator: serverPos.locator,
             timestamp: serverPos.timestamp,
-            progression:
-              serverPos.locator.locations?.totalProgression ?? 0,
+            progression: serverPos.locator.locations?.totalProgression ?? 0,
           }),
         )
       } else if (position.dirty === "true") {
         // conflict but positions match  clear dirty flag
         await setPositionClean(position.bookUuid)
       }
-    } catch {
-      logger.debug("Failed to check server position on book open")
+    } catch (e) {
+      logger.debug("Failed to check server position on book open", e)
     }
   },
 })

@@ -75,5 +75,5 @@ export function addStorytellerEventListeners(store: AppStore) {
     }
   })
 
-      store.dispatch(appForegrounded())
+  store.dispatch(appForegrounded())
 }
