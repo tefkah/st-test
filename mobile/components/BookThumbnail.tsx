@@ -78,7 +78,8 @@ export function BookThumbnail({
         <Link asChild href={`/book/${book.uuid}`}>
           <Pressable style={{ width }} className="overflow-visible">
             <Stack
-              className="relative flex-col justify-center"
+            // should be a more elegant way to get the text a little closer
+              className="relative flex-col justify-center -mb-3"
               style={{ height, width }}
             >
               <View style={{ height, width }}>
@@ -217,7 +218,7 @@ export function BookThumbnailImage({
 
   return (
     <View
-      className={cn("relative", className)}
+      className={cn("relative", !hasBothCovers && book.ebook && "justify-start items-start" , className)}
       style={{
         height,
         width,
@@ -336,7 +337,7 @@ export function BookThumbnailImage({
           book={book}
           height={height}
           width={width}
-          className="scale-[0.8]"
+          className="scale-[0.8] -translate-x-[10%]"
         />
       ) : (
         <AudiobookCoverImage

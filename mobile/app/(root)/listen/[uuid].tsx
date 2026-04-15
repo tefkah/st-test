@@ -163,7 +163,7 @@ export default function PlayerScreen() {
             </View>
           </AspectRatio>
           <View className="w-full px-6 pt-6">
-            <Text variant="h4" numberOfLines={2} className="font-youngserif">
+            <Text variant="h4" numberOfLines={2}>
               {book.title}
             </Text>
             <Text numberOfLines={1} className="mb-4">

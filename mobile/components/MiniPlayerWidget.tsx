@@ -142,7 +142,7 @@ export function MiniPlayerWidget() {
                     <View>
                       <Text
                         numberOfLines={1}
-                        className="font-youngserif text-sm"
+                        className="text-sm"
                       >
                         {book.title}
                       </Text>
