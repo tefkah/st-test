@@ -95,7 +95,7 @@ export function BookThumbnail({
             </Text>
 
             <Text
-              className="font-semibold leading-none"
+              className="leading-none font-semibold"
               numberOfLines={2}
               style={{ maxWidth: width, fontSize: titleFontSize }}
             >

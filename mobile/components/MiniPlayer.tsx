@@ -277,7 +277,7 @@ export function MiniPlayer({ book, format, hidden }: Props) {
               <Text
                 maxFontSizeMultiplier={1.25}
                 numberOfLines={1}
-                className="text-sm font-youngserif"
+                className="font-youngserif text-sm"
               >
                 {title}
               </Text>

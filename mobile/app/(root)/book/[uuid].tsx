@@ -76,13 +76,6 @@ export default function BookDetailsScreen() {
   const [getServerBook, { isLoading: isServerLoading, data: serverBook }] =
     useLazyGetServerBookQuery()
 
-  const newerReadaloudAvailable =
-    serverBook?.readaloud?.status === "ALIGNED" &&
-    book?.readaloud?.downloadStatus !== "NONE" &&
-    serverBook?.alignedAt &&
-    book?.alignedAt &&
-    new Date(serverBook.alignedAt) > new Date(book.alignedAt)
-
   const [showTagsMore, setShowTagsMore] = useState(false)
   const [showCollectionsMore, setShowCollectionsMore] = useState(false)
   const [pendingDeleteFormat, setPendingDeleteFormat] = useState<

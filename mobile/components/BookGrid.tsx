@@ -1,4 +1,9 @@
-import { FlatList, RefreshControl, View, useWindowDimensions } from "react-native"
+import {
+  FlatList,
+  RefreshControl,
+  View,
+  useWindowDimensions,
+} from "react-native"
 
 import { type BookWithRelations } from "@/database/books"
 import { useListAllServerBooks } from "@/hooks/useListAllServerBooks"
@@ -44,7 +49,7 @@ export function BookGrid({ title, books }: Props) {
           {title}
         </Text>
 
-        <Text className="text-muted-foreground ml-auto mr-4 text-sm">
+        <Text className="text-muted-foreground mr-4 ml-auto text-sm">
           {books.length} books
         </Text>
       </View>

@@ -33,8 +33,13 @@ import {
   useListBooksQuery as useListLocalBooksQuery,
   useListCollectionsQuery,
 } from "@/store/localApi"
-import { type UUID } from "@/uuid"
-import { filterCurrentlyReading, filterNextUp, filterStartReading, filterRecentlyAdded } from "./shelf/[type]"
+
+import {
+  filterCurrentlyReading,
+  filterNextUp,
+  filterRecentlyAdded,
+  filterStartReading,
+} from "./shelf/[type]"
 
 const EMPTY_BOOKS: BookWithRelations[] = []
 const EMPTY_COLLECTIONS: Collection[] = []
@@ -84,9 +89,7 @@ export default function Home() {
   }, [books])
 
   const currentlyReading = useMemo(() => {
-    return (
-      filterCurrentlyReading(books)
-    )
+    return filterCurrentlyReading(books)
   }, [books])
 
   const nextUp = useMemo(() => filterNextUp(books), [books])

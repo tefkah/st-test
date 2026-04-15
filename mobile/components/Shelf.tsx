@@ -30,7 +30,7 @@ export function Shelf({ label, href, books }: Props) {
 
         {href && (
           <TouchableOpacity
-            onPress={() => router.push(href, )}
+            onPress={() => router.push(href)}
             className="flex-row items-center"
           >
             <Text className="text-primary text-sm">
