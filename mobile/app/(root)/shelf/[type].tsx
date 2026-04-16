@@ -44,54 +44,37 @@ export function filterCurrentlyReading(books: BookWithRelations[]) {
 }
 
 export function filterNextUp(books: BookWithRelations[]) {
-  const latestReadInSeries = new Map<UUID, BookWithRelations>()
-  const resultSet = new Set<UUID>()
-
-  for (const book of books) {
-    if (!book.series.length) continue
-
+  const seriesToBooks = books.reduce((acc, book) => {
     for (const s of book.series) {
-      const latestRead = latestReadInSeries.get(s.uuid)
+      acc.set(
+        s.uuid,
+        (acc.get(s.uuid) ?? [])
+          .concat({ position: s.position ?? 0, book })
+          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+      )
+    }
+    return acc
+  }, new Map<UUID, { position: number; book: BookWithRelations }[]>())
 
-      if (!latestRead) {
-        if (book.status?.name === "Read") {
-          latestReadInSeries.set(s.uuid, book)
-        }
-        continue
-      }
+  const resultBooks = new Set<BookWithRelations>()
+  for (const seriesBooks of seriesToBooks.values()) {
+    const lastReadBook = seriesBooks.findLast(
+      (b) => b.book.status?.name === "Read",
+    )
+    const lastUnreadBook = seriesBooks.findLast(
+      (b) => b.book.status?.name !== "Read",
+    )
 
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      const latestSeriesPos = latestRead.series.find(
-        (ls) => ls.uuid === s.uuid,
-      )!.position
-
-      if ((latestSeriesPos ?? 0) < (s.position ?? 0)) {
-        if (book.status?.name === "Read") {
-          latestReadInSeries.set(s.uuid, book)
-        } else if (!resultSet.has(book.uuid)) {
-          resultSet.add(book.uuid)
-        }
-      }
+    if (
+      lastReadBook &&
+      lastUnreadBook &&
+      lastReadBook.position < lastUnreadBook.position
+    ) {
+      resultBooks.add(lastUnreadBook.book)
     }
   }
 
-  return books
-    .filter((book) => resultSet.has(book.uuid))
-    .sort((a, b) => {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      const latestA = a.series
-        .map((s) => latestReadInSeries.get(s.uuid))
-        .filter((book) => !!book)[0]!
-
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      const latestB = b.series
-        .map((s) => latestReadInSeries.get(s.uuid))
-        .filter((book) => !!book)[0]!
-
-      return (
-        (latestB.position?.timestamp ?? 0) - (latestA.position?.timestamp ?? 0)
-      )
-    })
+  return Array.from(resultBooks)
 }
 
 export function filterStartReading(books: BookWithRelations[]) {
