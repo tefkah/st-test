@@ -140,10 +140,7 @@ export function MiniPlayerWidget() {
                       <AudiobookCover book={book} style={{ borderRadius: 4 }} />
                     </View>
                     <View>
-                      <Text
-                        numberOfLines={1}
-                        className="text-sm"
-                      >
+                      <Text numberOfLines={1} className="text-sm">
                         {book.title}
                       </Text>
                       <Text numberOfLines={1} className="text-sm">
