@@ -15,12 +15,14 @@ import {
 } from "@storyteller-platform/epub"
 import {
   type RecognitionResult,
+  spacelessScriptPattern,
   startsWithSpacelessScript,
 } from "@storyteller-platform/ghost-story"
 
 import { parseDom } from "../markup/parseDom.ts"
 import { segmentChapter } from "../markup/segmentation.ts"
 import { inlineFootnotes, liftText } from "../markup/transform.ts"
+import { slugify } from "../align/slugify.ts"
 
 export async function snapshotAlignment(
   epubPath: string,
@@ -50,6 +52,8 @@ export async function createAlignmentSnapshot(
   textRef: "id-fragment" | "text-fragment",
 ) {
   let newSnapshot = ""
+
+  const locale = (await epub.getLanguage()) ?? new Intl.Locale("en-US")
 
   const manifest = await epub.getManifest()
   const mediaOverlayItems = Object.values(manifest)
@@ -121,7 +125,18 @@ export async function createAlignmentSnapshot(
         newSnapshot += `${fragment}\n`
       }
 
-      newSnapshot += `Text:  ${textSentence.replace(/\n/, "")}\n`
+      const textSentenceClean = textSentence.replace(/\n/, "")
+      newSnapshot += `Text:  ${textSentenceClean}\n`
+      // For spaceless-script content (CJK, Thai, etc.) the raw text is
+      // unreadable to reviewers who don't read the language, so emit the
+      // transliterated form alongside.
+      if (spacelessScriptPattern.test(textSentenceClean)) {
+        const { result: slugifiedText } = await slugify(
+          textSentenceClean,
+          locale,
+        )
+        newSnapshot += `Slug:  ${slugifiedText}\n`
+      }
 
       const audioSrc = audio[":@"]?.["@_src"]
       if (!audioSrc) continue
@@ -170,6 +185,13 @@ export async function createAlignmentSnapshot(
         )
         .join("")
       newSnapshot += `Audio: ${transcriptionSentence}\n`
+      if (spacelessScriptPattern.test(transcriptionSentence)) {
+        const { result: slugifiedAudio } = await slugify(
+          transcriptionSentence,
+          locale,
+        )
+        newSnapshot += `Slug:  ${slugifiedAudio}\n`
+      }
     }
 
     newSnapshot += `\n`
