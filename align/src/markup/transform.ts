@@ -9,6 +9,15 @@ import {
 } from "./model.ts"
 import { findFootnotePairs } from "./parseDom.ts"
 
+// Ruby annotation tags hold pronunciation hints (e.g. furigana over kanji).
+// We treat the base text as the source of truth for alignment and skip the
+// annotation, since the rt content can diverge from the spoken text.
+const RUBY_ANNOTATION_TAGS = new Set<string>(["rt", "rp", "rtc"])
+
+function isRubyAnnotation(node: Node | TextNode): boolean {
+  return node.marks.some((mark) => RUBY_ANNOTATION_TAGS.has(mark.tagName))
+}
+
 export function addMark(root: Root, from: number, to: number, mark: Mark) {
   const result = root.split(from).split(to)
   let pos = 0
@@ -61,6 +70,16 @@ export function liftText(root: Root) {
     }
     if (node.isBlock) {
       return !!node.textContent.match(/\S/)
+    }
+    if (isRubyAnnotation(node)) {
+      if (
+        parent.isBlock &&
+        index === parent.children.length - 1 &&
+        !text.endsWith("\n")
+      ) {
+        text += "\n"
+      }
+      return false
     }
     if (!(node instanceof TextNode)) {
       if (

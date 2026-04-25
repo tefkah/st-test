@@ -135,6 +135,46 @@ void describe("liftText", () => {
 
     assert.deepStrictEqual(result, "Chapter 1.\n")
   })
+
+  void it("should skip ruby rt/rp annotations and keep the base text", () => {
+    const { result, mapping } = liftText(
+      new Root([
+        new Node("p", {}, [
+          new TextNode("そして"),
+          new TextNode("漢字", [new Mark("ruby", {})]),
+          new TextNode("(", [new Mark("ruby", {}), new Mark("rp", {})]),
+          new TextNode("かんじ", [new Mark("ruby", {}), new Mark("rt", {})]),
+          new TextNode(")", [new Mark("ruby", {}), new Mark("rp", {})]),
+          new TextNode("を学ぶ"),
+        ]),
+      ]),
+    )
+
+    assert.deepStrictEqual(result, "そして漢字を学ぶ\n")
+
+    // Word boundary at start of "を学ぶ" in lifted text (pos 5) maps back to
+    // its original tree position (skipping over the rt/rp content).
+    const wo学ぶOriginalPos = result.indexOf("を学ぶ")
+    assert.deepStrictEqual(
+      mapping.invert().map(wo学ぶOriginalPos),
+      // 1 (p border) + 3 (そして) + 2 (漢字) + 1 (rp "(") + 3 (かんじ) + 1 (rp ")")
+      11,
+    )
+  })
+
+  void it("should keep a trailing newline when ruby ends a block", () => {
+    const { result } = liftText(
+      new Root([
+        new Node("p", {}, [
+          new TextNode("そして"),
+          new TextNode("漢字", [new Mark("ruby", {})]),
+          new TextNode("かんじ", [new Mark("ruby", {}), new Mark("rt", {})]),
+        ]),
+      ]),
+    )
+
+    assert.deepStrictEqual(result, "そして漢字\n")
+  })
 })
 
 void describe("inlineFootnotes/replaceFootnotes", () => {
