@@ -1,11 +1,13 @@
 import {
   argument,
+  choice,
   command,
   constant,
   merge,
   message,
   object,
   option,
+  withDefault,
 } from "@optique/core"
 import { path } from "@optique/run"
 
@@ -26,6 +28,12 @@ export const snapshotParser = object("Snapshot", {
   output: argument(path({ type: "file", metavar: "OUTPUT_PATH" }), {
     description: message`Path to save the snapshot.`,
   }),
+  rubyContent: withDefault(
+    option("--ruby-content", choice(["base", "annotation"]), {
+      description: message`Which side of <ruby> elements to feed into alignment: "base" (default; e.g. kanji) or "annotation" (the <rt>/<rtc> reading hints, e.g. furigana). Useful for Japanese audiobooks where the narrator may follow either side.`,
+    }),
+    "base",
+  ),
 })
 
 export const snapshotCommand = command(

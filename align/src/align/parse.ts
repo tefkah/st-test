@@ -41,6 +41,12 @@ export const alignParser = object("Alignment", {
     }),
     "epub",
   ),
+  rubyContent: withDefault(
+    option("--ruby-content", choice(["base", "annotation"]), {
+      description: message`Which side of <ruby> elements to feed into alignment: "base" (default; e.g. kanji) or "annotation" (the <rt>/<rtc> reading hints, e.g. furigana). Useful for Japanese audiobooks where the narrator may follow either side.`,
+    }),
+    "base",
+  ),
 })
 
 export const alignCommand = command(

@@ -178,6 +178,7 @@ async function main() {
       const timing = await markup(parsed.input, parsed.output, {
         primaryLocale: parsed.language ?? new Intl.Locale("en-US"),
         granularity: parsed.granularity,
+        rubyContent: parsed.rubyContent,
         logger,
         ...(!parsed.noProgress &&
           parsed.logLevel === "silent" && {
@@ -205,6 +206,7 @@ async function main() {
           textRef: parsed.textRef,
           outFormat: parsed.outFormat,
           primaryLocale: parsed.language,
+          rubyContent: parsed.rubyContent,
           reportsPath: parsed.reports,
           logger,
           ...(!parsed.noProgress &&
@@ -337,6 +339,7 @@ async function main() {
         const markupTiming = await markup(parsed.epub, markedup, {
           granularity: parsed.granularity,
           primaryLocale,
+          rubyContent: parsed.rubyContent,
           logger,
           ...(!parsed.noProgress &&
             parsed.logLevel === "silent" && {
@@ -371,6 +374,7 @@ async function main() {
           textRef: parsed.textRef,
           outFormat: parsed.outFormat,
           primaryLocale,
+          rubyContent: parsed.rubyContent,
           reportsPath: parsed.reports,
           logger,
           ...(!parsed.noProgress &&
@@ -393,7 +397,12 @@ async function main() {
     }
 
     case "snapshot": {
-      await snapshotAlignment(parsed.epub, parsed.transcriptions, parsed.output)
+      await snapshotAlignment(
+        parsed.epub,
+        parsed.transcriptions,
+        parsed.output,
+        parsed.rubyContent,
+      )
     }
   }
 }

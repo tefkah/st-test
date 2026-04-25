@@ -36,7 +36,11 @@ import { type Mapping } from "@storyteller-platform/transliteration"
 import { getTrackDuration } from "../common/ffmpeg.ts"
 import { parseDom } from "../markup/parseDom.ts"
 import { segmentChapter } from "../markup/segmentation.ts"
-import { inlineFootnotes, liftText } from "../markup/transform.ts"
+import {
+  type RubyContent,
+  inlineFootnotes,
+  liftText,
+} from "../markup/transform.ts"
 import {
   generateGuidedNavigationDocuments,
   generateGuidedNavigationManifest,
@@ -153,6 +157,7 @@ export interface AlignOptions {
   textRef?: "id-fragment" | "text-fragment" | null | undefined
   outFormat?: "epub" | "gnp" | null | undefined
   primaryLocale?: Intl.Locale | null | undefined
+  rubyContent?: RubyContent | null | undefined
   logger?: Logger | null | undefined
   onProgress?: ((progress: number) => void) | null | undefined
 }
@@ -235,6 +240,7 @@ export async function align(
     options.textRef,
     options.primaryLocale,
     options.logger,
+    options.rubyContent,
   )
 
   const timing = await aligner.alignBook(options.onProgress)
@@ -327,6 +333,8 @@ export class Aligner {
 
   private textRef: "id-fragment" | "text-fragment"
 
+  private rubyContent: RubyContent
+
   private audioFileDurations: Record<string, number> = {}
 
   public report: Report = {
@@ -344,6 +352,7 @@ export class Aligner {
     textRef: "id-fragment" | "text-fragment" | null | undefined,
     private languageOverride?: Intl.Locale | null,
     private logger?: Logger | null,
+    rubyContent?: RubyContent | null,
   ) {
     this.transcription = concatTranscriptions(transcriptions, audiofiles)
 
@@ -352,6 +361,8 @@ export class Aligner {
     this.granularity = granularity ?? "sentence"
 
     this.textRef = textRef ?? "id-fragment"
+
+    this.rubyContent = rubyContent ?? "base"
   }
 
   private async getChapterSentences(chapterId: string) {
@@ -361,7 +372,7 @@ export class Aligner {
 
     const inlined = inlineFootnotes(original)
 
-    const lifted = liftText(inlined.root)
+    const lifted = liftText(inlined.root, { rubyContent: this.rubyContent })
 
     const segmentation = await segmentChapter(lifted.result, {
       primaryLocale: this.languageOverride ?? (await this.epub.getLanguage()),

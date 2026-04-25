@@ -50,9 +50,9 @@ export function collectBoundaryVotes(query: string, document: string) {
     }
   }
 
-  if (skippedNgrams > totalNgrams / 2) {
-    return null
-  }
+  // if (skippedNgrams > totalNgrams / 2) {
+  //   return null
+  // }
 
   return { startVotes, endVotes }
 }

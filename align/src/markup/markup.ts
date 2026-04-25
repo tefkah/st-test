@@ -16,6 +16,7 @@ import { parseDom } from "./parseDom.ts"
 import { segmentChapter } from "./segmentation.ts"
 import { serializeDom } from "./serializeDom.ts"
 import {
+  type RubyContent,
   addMark,
   inlineFootnotes,
   liftText,
@@ -25,6 +26,7 @@ import {
 export interface MarkupOptions {
   granularity?: "word" | "sentence"
   primaryLocale?: Intl.Locale
+  rubyContent?: RubyContent
   onProgress?: (progress: number) => void
   logger?: Logger
 }
@@ -69,6 +71,7 @@ export async function markup(
       chapterXml,
       options.granularity ?? "sentence",
       primaryLocale,
+      options.rubyContent ?? "base",
     )
     timing.add(chapterTiming.summary())
 
@@ -85,6 +88,7 @@ export async function markupChapter(
   chapterXml: ParsedXml,
   granularity: "word" | "sentence",
   locale: Intl.Locale | null,
+  rubyContent: RubyContent = "base",
 ) {
   const timing = createTiming()
   const html = Epub.findXmlChildByName("html", chapterXml)
@@ -105,7 +109,7 @@ export async function markupChapter(
 
   const inlined = inlineFootnotes(original)
 
-  const lifted = liftText(inlined.root)
+  const lifted = liftText(inlined.root, { rubyContent })
 
   const segmentation = await segmentChapter(lifted.result, {
     primaryLocale: locale,

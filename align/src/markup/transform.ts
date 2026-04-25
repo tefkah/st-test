@@ -9,13 +9,34 @@ import {
 } from "./model.ts"
 import { findFootnotePairs } from "./parseDom.ts"
 
-// Ruby annotation tags hold pronunciation hints (e.g. furigana over kanji).
-// We treat the base text as the source of truth for alignment and skip the
-// annotation, since the rt content can diverge from the spoken text.
-const RUBY_ANNOTATION_TAGS = new Set<string>(["rt", "rp", "rtc"])
+// `rubyContent` selects which side of <ruby> elements to feed into the
+// alignment text. "base" keeps the kanji (default — the rt is often a
+// reading hint that diverges from the spoken text). "annotation" keeps the
+// rt/rtc content (e.g. furigana), useful when the audiobook narrator follows
+// the reading hints rather than the kanji.
+export type RubyContent = "base" | "annotation"
 
-function isRubyAnnotation(node: Node | TextNode): boolean {
-  return node.marks.some((mark) => RUBY_ANNOTATION_TAGS.has(mark.tagName))
+export interface LiftTextOptions {
+  rubyContent?: RubyContent
+}
+
+function getMarkTags(node: Node | TextNode): Set<string> {
+  return new Set(node.marks.map((mark) => mark.tagName))
+}
+
+function shouldSkipForRuby(
+  node: Node | TextNode,
+  rubyContent: RubyContent,
+): boolean {
+  const tags = getMarkTags(node)
+  // <rp> only holds parentheses fallbacks for renderers without ruby support;
+  // they are never useful for alignment regardless of mode.
+  if (tags.has("rp")) return true
+  if (rubyContent === "base") {
+    return tags.has("rt") || tags.has("rtc")
+  }
+  // "annotation": skip the ruby base, keep <rt>/<rtc> content.
+  return tags.has("ruby") && !tags.has("rt") && !tags.has("rtc")
 }
 
 export function addMark(root: Root, from: number, to: number, mark: Mark) {
@@ -55,7 +76,8 @@ function addMarkToNode(
   return node.copy({ children })
 }
 
-export function liftText(root: Root) {
+export function liftText(root: Root, options: LiftTextOptions = {}) {
+  const rubyContent = options.rubyContent ?? "base"
   const mapping = new Mapping()
 
   let text = ""
@@ -71,7 +93,7 @@ export function liftText(root: Root) {
     if (node.isBlock) {
       return !!node.textContent.match(/\S/)
     }
-    if (isRubyAnnotation(node)) {
+    if (shouldSkipForRuby(node, rubyContent)) {
       if (
         parent.isBlock &&
         index === parent.children.length - 1 &&

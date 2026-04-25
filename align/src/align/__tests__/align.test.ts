@@ -140,6 +140,7 @@ async function testAlignBook(
     "id-fragment",
     undefined,
     createTestLogger(),
+    "annotation",
   )
 
   const timing = await aligner.alignBook()

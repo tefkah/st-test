@@ -21,13 +21,18 @@ import {
 
 import { parseDom } from "../markup/parseDom.ts"
 import { segmentChapter } from "../markup/segmentation.ts"
-import { inlineFootnotes, liftText } from "../markup/transform.ts"
+import {
+  type RubyContent,
+  inlineFootnotes,
+  liftText,
+} from "../markup/transform.ts"
 import { slugify } from "../align/slugify.ts"
 
 export async function snapshotAlignment(
   epubPath: string,
   transcriptionsPath: string,
   outputPath: string,
+  rubyContent: RubyContent = "base",
 ) {
   const transcriptionFilepaths = await readdir(transcriptionsPath).then(
     (filenames) =>
@@ -41,6 +46,7 @@ export async function snapshotAlignment(
     epub,
     transcriptionFilepaths,
     "id-fragment",
+    rubyContent,
   )
 
   await writeFile(outputPath, snapshot, { encoding: "utf-8" })
@@ -50,6 +56,7 @@ export async function createAlignmentSnapshot(
   epub: Epub,
   transcriptionFilepaths: string[],
   textRef: "id-fragment" | "text-fragment",
+  rubyContent: RubyContent = "base",
 ) {
   let newSnapshot = ""
 
@@ -86,7 +93,7 @@ export async function createAlignmentSnapshot(
 
     const inlined = inlineFootnotes(original)
 
-    const lifted = liftText(inlined.root)
+    const lifted = liftText(inlined.root, { rubyContent })
 
     const segmentation = await segmentChapter(lifted.result, {
       primaryLocale: new Intl.Locale("en-US"),

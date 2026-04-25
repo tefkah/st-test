@@ -175,6 +175,24 @@ void describe("liftText", () => {
 
     assert.deepStrictEqual(result, "そして漢字\n")
   })
+
+  void it("should keep rt content and skip the base when rubyContent='annotation'", () => {
+    const { result } = liftText(
+      new Root([
+        new Node("p", {}, [
+          new TextNode("そして"),
+          new TextNode("漢字", [new Mark("ruby", {})]),
+          new TextNode("(", [new Mark("ruby", {}), new Mark("rp", {})]),
+          new TextNode("かんじ", [new Mark("ruby", {}), new Mark("rt", {})]),
+          new TextNode(")", [new Mark("ruby", {}), new Mark("rp", {})]),
+          new TextNode("を学ぶ"),
+        ]),
+      ]),
+      { rubyContent: "annotation" },
+    )
+
+    assert.deepStrictEqual(result, "そしてかんじを学ぶ\n")
+  })
 })
 
 void describe("inlineFootnotes/replaceFootnotes", () => {
