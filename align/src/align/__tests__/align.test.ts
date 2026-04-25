@@ -308,4 +308,18 @@ void describe("align", () => {
       ),
     )
   })
+
+  void it.only(
+    "should align doko (chinese)",
+    { timeout: Infinity },
+    async (context) => {
+      await testAlignBook(
+        context,
+        "sentence",
+        join("src", "align", "__fixtures__", "doko", "text", "doko-slim.epub"),
+        join("src", "align", "__fixtures__", "doko", "audio"),
+        join("src", "align", "__fixtures__", "doko", "transcriptions"),
+      )
+    },
+  )
 })
