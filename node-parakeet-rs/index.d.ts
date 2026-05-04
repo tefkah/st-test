@@ -2,13 +2,13 @@
 /* eslint-disable */
 export declare class ParakeetCTC {
   constructor(modelPath: string, executionProvider?: string | undefined | null)
-  transcribe(audio: Buffer, sampleRate: number, channels: number, timestampMode?: TimestampMode | undefined | null): TranscriptionResult
+  transcribe(audio: Float32Array, sampleRate: number, channels: number, timestampMode?: TimestampMode | undefined | null): TranscriptionResult
 }
 export type JsParakeetCTC = ParakeetCTC
 
 export declare class ParakeetTDT {
   constructor(modelPath: string, executionProvider?: string | undefined | null)
-  transcribe(audio: Buffer, sampleRate: number, channels: number, timestampMode?: TimestampMode | undefined | null): TranscriptionResult
+  transcribe(audio: Float32Array, sampleRate: number, channels: number, timestampMode?: TimestampMode | undefined | null): TranscriptionResult
 }
 export type JsParakeetTDT = ParakeetTDT
 

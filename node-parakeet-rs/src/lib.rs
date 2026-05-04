@@ -1,4 +1,3 @@
-use napi::bindgen_prelude::Buffer;
 use napi_derive::napi;
 use parakeet_rs::{
   ExecutionConfig, ExecutionProvider as ParakeetEP, Parakeet as ParakeetCTCInner,
@@ -105,17 +104,16 @@ impl JsParakeetTDT {
   #[napi]
   pub fn transcribe(
     &mut self,
-    audio: Buffer,
+    audio: &[f32],
     sample_rate: u32,
     channels: u16,
     timestamp_mode: Option<TimestampMode>,
   ) -> napi::Result<TranscriptionResult> {
-    let audio_f32: Vec<f32> = audio.iter().map(|&x| x as f32).collect();
     let mode = timestamp_mode.map(|m| m.into());
 
     let result = self
       .inner
-      .transcribe_samples(audio_f32, sample_rate, channels, mode)
+      .transcribe_samples(audio.to_vec(), sample_rate, channels, mode)
       .map_err(|e| napi::Error::from_reason(e.to_string()))?;
 
     Ok(convert_result(result))
@@ -143,17 +141,16 @@ impl JsParakeetCTC {
   #[napi]
   pub fn transcribe(
     &mut self,
-    audio: Buffer,
+    audio: &[f32],
     sample_rate: u32,
     channels: u16,
     timestamp_mode: Option<TimestampMode>,
   ) -> napi::Result<TranscriptionResult> {
-    let audio_f32: Vec<f32> = audio.iter().map(|&x| x as f32).collect();
     let mode = timestamp_mode.map(|m| m.into());
 
     let result = self
       .inner
-      .transcribe_samples(audio_f32, sample_rate, channels, mode)
+      .transcribe_samples(audio.to_vec(), sample_rate, channels, mode)
       .map_err(|e| napi::Error::from_reason(e.to_string()))?;
 
     Ok(convert_result(result))
