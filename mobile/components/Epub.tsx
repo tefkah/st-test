@@ -2,7 +2,7 @@ import deepmerge from "deepmerge"
 import Constants from "expo-constants"
 import { useKeepAwake } from "expo-keep-awake"
 import { Tabs } from "expo-router"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { DeviceEventEmitter, StatusBar, View } from "react-native"
 
 import { type Bookmark } from "@/database/bookmarks"
@@ -126,6 +126,51 @@ export function Epub({ book, format, locator }: Props) {
 
     return () => listener.remove()
   }, [])
+
+  const pageTurnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const cancelScheduledPageTurn = useCallback(() => {
+    if (pageTurnTimerRef.current) {
+      clearTimeout(pageTurnTimerRef.current)
+      pageTurnTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isPlaying) {
+      cancelScheduledPageTurn()
+      return
+    }
+
+    const speed = bookPreferences?.audio?.speed ?? 1.0
+
+    const listener = DeviceEventEmitter.addListener(
+      "storyteller:clipStarted",
+      async (event: { fragmentId: string; duration: number }) => {
+        cancelScheduledPageTurn()
+
+        const proportion =
+          await epubViewRef.current?.getFragmentPageProportion(
+            event.fragmentId,
+          )
+
+        if (!proportion?.crossesPage) return
+
+        const delayMs =
+          (proportion.proportionOnCurrentPage * event.duration * 1000) / speed
+
+        pageTurnTimerRef.current = setTimeout(() => {
+          epubViewRef.current?.goForward()
+          pageTurnTimerRef.current = null
+        }, delayMs)
+      },
+    )
+
+    return () => {
+      listener.remove()
+      cancelScheduledPageTurn()
+    }
+  }, [isPlaying, bookPreferences?.audio?.speed, cancelScheduledPageTurn])
 
   if (isLoadingPreferences || isPreferencesUninitialized) {
     return (

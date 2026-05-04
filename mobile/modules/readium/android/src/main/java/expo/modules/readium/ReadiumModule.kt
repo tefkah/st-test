@@ -232,6 +232,52 @@ class ReadiumModule : Module(), Listener {
                 navigator.goBackward(animated = false)
             }
 
+            AsyncFunction("getFragmentPageProportion") Coroutine { view: EpubView, fragmentId: String ->
+                val navigator = view.navigator ?: return@Coroutine null
+
+                val result = navigator.evaluateJavascript("""
+                    (function() {
+                        const element = document.getElementById("$fragmentId");
+                        if (!element) return null;
+
+                        const rects = Array.from(element.getClientRects());
+                        if (rects.length === 0) return null;
+
+                        const width = Android.getViewportWidth();
+                        const pageWidth = width / window.devicePixelRatio;
+                        let visibleWidth = 0;
+                        let totalWidth = 0;
+
+                        for (const rect of rects) {
+                            totalWidth += rect.width;
+
+                            if (rect.left >= 0 && rect.right <= pageWidth) {
+                                visibleWidth += rect.width;
+                            } else if (rect.left < pageWidth && rect.right > 0) {
+                                const visibleLeft = Math.max(rect.left, 0);
+                                const visibleRight = Math.min(rect.right, pageWidth);
+                                visibleWidth += visibleRight - visibleLeft;
+                            }
+                        }
+
+                        if (totalWidth === 0) return null;
+
+                        const proportion = visibleWidth / totalWidth;
+                        return JSON.stringify({ crossesPage: proportion < 0.99, proportionOnCurrentPage: proportion });
+                    })();
+                """.trimIndent()) ?: return@Coroutine null
+
+                try {
+                    val json = JSONObject(result)
+                    return@Coroutine mapOf(
+                        "crossesPage" to json.getBoolean("crossesPage"),
+                        "proportionOnCurrentPage" to json.getDouble("proportionOnCurrentPage")
+                    )
+                } catch (e: Exception) {
+                    return@Coroutine null
+                }
+            }
+
             Prop("locator") { view: EpubView, prop: Map<String, Any>? ->
                 if (prop == null) {
                     view.pendingProps.locator = null

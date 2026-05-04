@@ -183,6 +183,57 @@ public class ReadiumModule: Module {
         View(EPUBView.self) {
             Events("onLocatorChange", "onMiddleTouch", "onSelection", "onDoubleTouch", "onError", "onHighlightTap", "onBookmarksActivate")
 
+            AsyncFunction("goForward") { (view: EPUBView) in
+                await view.navigator?.goForward(options: .animated)
+            }
+
+            AsyncFunction("goBackward") { (view: EPUBView) in
+                await view.navigator?.goBackward(options: .animated)
+            }
+
+            AsyncFunction("getFragmentPageProportion") { (view: EPUBView, fragmentId: String) -> [String: Any]? in
+                guard let navigator = view.navigator else { return nil }
+
+                let result = await navigator.evaluateJavaScript("""
+                    (function() {
+                        const element = document.getElementById("\(fragmentId)");
+                        if (!element) return null;
+
+                        const rects = Array.from(element.getClientRects());
+                        if (rects.length === 0) return null;
+
+                        const viewportWidth = window.innerWidth;
+                        let visibleWidth = 0;
+                        let totalWidth = 0;
+
+                        for (const rect of rects) {
+                            totalWidth += rect.width;
+
+                            if (rect.left >= 0 && rect.right <= viewportWidth) {
+                                visibleWidth += rect.width;
+                            } else if (rect.left < viewportWidth && rect.right > 0) {
+                                const visibleLeft = Math.max(rect.left, 0);
+                                const visibleRight = Math.min(rect.right, viewportWidth);
+                                visibleWidth += visibleRight - visibleLeft;
+                            }
+                        }
+
+                        if (totalWidth === 0) return null;
+
+                        const proportion = visibleWidth / totalWidth;
+                        return { crossesPage: proportion < 0.99, proportionOnCurrentPage: proportion };
+                    })();
+                """)
+
+                switch result {
+                case .success(let value):
+                    guard let dict = value as? [String: Any] else { return nil }
+                    return dict
+                case .failure:
+                    return nil
+                }
+            }
+
             Prop("bookUuid") { (view: EPUBView, prop: String) in
                 view.pendingProps.bookId = prop
             }
