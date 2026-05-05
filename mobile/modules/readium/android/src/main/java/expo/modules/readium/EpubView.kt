@@ -30,6 +30,7 @@ import org.readium.r2.shared.InternalReadiumApi
 import org.readium.r2.shared.extensions.toMap
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.util.AbsoluteUrl
+import org.json.JSONObject
 import kotlin.math.ceil
 
 data class Highlight(val id: String, @ColorInt val color: Int, val locator: Locator)
@@ -338,6 +339,26 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
         navigator!!.go(locator, true)
     }
 
+    suspend fun getFragmentPageProportion(fragmentId: String): Map<String, Any>? {
+        val nav = navigator ?: return null
+
+        val result = nav.evaluateJavascript("""
+            (function() {
+                return storyteller.getFragmentPageProportion("$fragmentId");
+            })();
+        """.trimIndent()) ?: return null
+
+        return try {
+            val json = JSONObject(result)
+            mapOf(
+                "crossesPage" to json.getBoolean("crossesPage"),
+                "proportionOnCurrentPage" to json.getDouble("proportionOnCurrentPage")
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     override fun onDecorationActivated(event: DecorableNavigator.OnActivatedEvent): Boolean {
         val rect = event.rect ?: return false
         val x = ceil(rect.centerX() / this.resources.displayMetrics.density).toInt()
@@ -538,6 +559,35 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 storyteller.fragmentIds.map((id) => document.getElementById(id)).forEach((element) => {
                     storyteller.observer.observe(element)
                 })
+
+                storyteller.getFragmentPageProportion = function getFragmentPageProportion(fragmentId) {
+                    const element = document.getElementById(fragmentId);
+                    if (!element) return null;
+
+                    const rects = Array.from(element.getClientRects());
+                    if (rects.length === 0) return null;
+
+                    const viewportWidth = window.innerWidth;
+                    let visibleWidth = 0;
+                    let totalWidth = 0;
+
+                    for (const rect of rects) {
+                        totalWidth += rect.width;
+
+                        if (rect.left >= 0 && rect.right <= viewportWidth) {
+                            visibleWidth += rect.width;
+                        } else if (rect.left < viewportWidth && rect.right > 0) {
+                            const visibleLeft = Math.max(rect.left, 0);
+                            const visibleRight = Math.min(rect.right, viewportWidth);
+                            visibleWidth += visibleRight - visibleLeft;
+                        }
+                    }
+
+                    if (totalWidth === 0) return null;
+
+                    const proportion = visibleWidth / totalWidth;
+                    return { crossesPage: proportion < 0.99, proportionOnCurrentPage: proportion };
+                };
                 """.trimIndent()
             )
         }

@@ -342,6 +342,25 @@ class EPUBView: ExpoView {
         navigator?.apply(decorations: [], in: "overlay")
     }
 
+    func getFragmentPageProportion(fragmentId: String) async -> [String: Any]? {
+        guard let navigator = navigator else { return nil }
+
+        let result = await navigator.evaluateJavaScript("""
+            (function() {
+                return storyteller.getFragmentPageProportion("\(fragmentId)");
+            })();
+        """)
+
+        switch result {
+        case .success(let value):
+            guard let dict = value as? [String: Any] else { return nil }
+            return dict
+        case .failure(let e):
+            print(e)
+            return nil
+        }
+    }
+
     override func layoutSubviews() {
         guard let navigatorView = self.navigator?.view else {
             print("layoutSubviews called before navigator was instantiated")
@@ -578,6 +597,35 @@ extension EPUBView: EPUBNavigatorDelegate {
             storyteller.fragmentIds.map((id) => document.getElementById(id)).forEach((element) => {
                 storyteller.observer.observe(element)
             })
+
+            storyteller.getFragmentPageProportion = function getFragmentPageProportion(fragmentId) {
+                const element = document.getElementById(fragmentId);
+                if (!element) return null;
+
+                const rects = Array.from(element.getClientRects());
+                if (rects.length === 0) return null;
+
+                const viewportWidth = window.innerWidth;
+                let visibleWidth = 0;
+                let totalWidth = 0;
+
+                for (const rect of rects) {
+                    totalWidth += rect.width;
+
+                    if (rect.left >= 0 && rect.right <= viewportWidth) {
+                        visibleWidth += rect.width;
+                    } else if (rect.left < viewportWidth && rect.right > 0) {
+                        const visibleLeft = Math.max(rect.left, 0);
+                        const visibleRight = Math.min(rect.right, viewportWidth);
+                        visibleWidth += visibleRight - visibleLeft;
+                    }
+                }
+
+                if (totalWidth === 0) return null;
+
+                const proportion = visibleWidth / totalWidth;
+                return { crossesPage: proportion < 0.99, proportionOnCurrentPage: proportion };
+            }
         """
 
         userContentController.addUserScript(WKUserScript(source: scriptSource, injectionTime: .atDocumentEnd, forMainFrameOnly: true))

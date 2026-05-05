@@ -1,5 +1,4 @@
 import { isAnyOf } from "@reduxjs/toolkit"
-import { DeviceEventEmitter } from "react-native"
 
 import { Storyteller, getClip, getFragment } from "@/modules/readium"
 import {
@@ -277,11 +276,6 @@ startAppListening({
           localApi.endpoints.updatePosition.initiate(payload, { track: false }),
         )
         .unwrap()
-
-      DeviceEventEmitter.emit("storyteller:clipStarted", {
-        fragmentId: clip.fragmentId,
-        duration: clip.duration,
-      })
     } finally {
       listenerApi.subscribe()
     }

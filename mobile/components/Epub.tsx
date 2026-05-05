@@ -2,14 +2,14 @@ import deepmerge from "deepmerge"
 import Constants from "expo-constants"
 import { useKeepAwake } from "expo-keep-awake"
 import { Tabs } from "expo-router"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { DeviceEventEmitter, StatusBar, View } from "react-native"
 
 import { type Bookmark } from "@/database/bookmarks"
 import { type BookWithRelations } from "@/database/books"
 import { deepEquals } from "@/deepEquals"
 import { useColorTheme } from "@/hooks/useColorTheme"
-import { EPUBView } from "@/modules/readium"
+import { EPUBView, Storyteller } from "@/modules/readium"
 import {
   type EPUBViewRef,
   type ReadiumLocator,
@@ -129,48 +129,49 @@ export function Epub({ book, format, locator }: Props) {
 
   const pageTurnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const cancelScheduledPageTurn = useCallback(() => {
+  useEffect(() => {
     if (pageTurnTimerRef.current) {
       clearTimeout(pageTurnTimerRef.current)
       pageTurnTimerRef.current = null
     }
-  }, [])
 
-  useEffect(() => {
-    if (!isPlaying) {
-      cancelScheduledPageTurn()
-      return
+    if (!isPlaying) return
+
+    const fragmentId = locator.locations?.fragments?.[0]
+    if (!fragmentId) return
+
+    let cancelled = false
+    const currentFragmentId = fragmentId
+
+    async function schedulePageTurnIfNeeded() {
+      const [proportion, clip] = await Promise.all([
+        epubViewRef.current?.getFragmentPageProportion(currentFragmentId),
+        Storyteller.getCurrentClip(),
+      ])
+
+      if (cancelled || !proportion?.crossesPage || !clip) return
+
+      const speed = bookPreferences?.audio?.speed ?? 1.0
+      const delayMs =
+        (proportion.proportionOnCurrentPage * clip.duration * 1000) / speed
+
+      pageTurnTimerRef.current = setTimeout(() => {
+        epubViewRef.current?.goForward()
+        pageTurnTimerRef.current = null
+      }, delayMs)
     }
 
-    const speed = bookPreferences?.audio?.speed ?? 1.0
-
-    const listener = DeviceEventEmitter.addListener(
-      "storyteller:clipStarted",
-      async (event: { fragmentId: string; duration: number }) => {
-        cancelScheduledPageTurn()
-
-        const proportion =
-          await epubViewRef.current?.getFragmentPageProportion(
-            event.fragmentId,
-          )
-
-        if (!proportion?.crossesPage) return
-
-        const delayMs =
-          (proportion.proportionOnCurrentPage * event.duration * 1000) / speed
-
-        pageTurnTimerRef.current = setTimeout(() => {
-          epubViewRef.current?.goForward()
-          pageTurnTimerRef.current = null
-        }, delayMs)
-      },
-    )
+    schedulePageTurnIfNeeded()
 
     return () => {
-      listener.remove()
-      cancelScheduledPageTurn()
+      cancelled = true
+
+      if (pageTurnTimerRef.current) {
+        clearTimeout(pageTurnTimerRef.current)
+        pageTurnTimerRef.current = null
+      }
     }
-  }, [isPlaying, bookPreferences?.audio?.speed, cancelScheduledPageTurn])
+  }, [locator, isPlaying, bookPreferences?.audio?.speed])
 
   if (isLoadingPreferences || isPreferencesUninitialized) {
     return (
