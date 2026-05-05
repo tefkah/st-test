@@ -391,10 +391,12 @@ class EPUBView: ExpoView {
 
                 Task {
                     let result = await self.getFragmentPageProportion(fragmentId: fragmentId)
+                    // check necessary to avoid going forward again if user manually moved the page
                     let overflowsRight = (result?["crossesPage"] as? Bool) ?? false
 
                     if overflowsRight {
-                        await self.navigator?.goForward(options: .animated)
+                        // not animated
+                        await self.navigator?.goForward()
                     }
                 }
             }

@@ -397,7 +397,8 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                     val overflowsRight = (recheck?.get("crossesPage") as? Boolean) ?: false
 
                     if (overflowsRight) {
-                        navigator?.goForward(animated = true)
+                        // not animated
+                        navigator?.goForward()
                     }
                 }
             }
