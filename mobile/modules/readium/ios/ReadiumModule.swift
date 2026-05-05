@@ -81,7 +81,7 @@ public class ReadiumModule: Module {
         AsyncFunction("setRate") { (rate: Double) in
             await AudiobookPlayerActor.shared.setRate(rate: rate)
         }
-        
+
         AsyncFunction("setAutomaticRewind") { (config: [String:Any]) in
             await AudiobookPlayerActor.shared.setAutomaticRewind(
                 enabled: config["enabled"] as! Bool,
@@ -312,6 +312,8 @@ public class ReadiumModule: Module {
             "duration": overlayPar.end - overlayPar.start,
             "locator": overlayPar.locator.json
         ])
+
+        EPUBView.current?.handleClipChanged(fragmentId: overlayPar.fragmentId)
     }
     
     func onIsPlayingChanged(isPlaying: Bool) {
@@ -325,4 +327,5 @@ public class ReadiumModule: Module {
     func onTrackChanged(track: Track, position: Double, index: Int) {
         sendEvent("trackChanged", ["track": track.toJson(), "position": position, "index": index])
     }
+
 }

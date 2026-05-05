@@ -51,6 +51,8 @@ struct FinalizedProps {
 }
 
 class EPUBView: ExpoView {
+    static weak var current: EPUBView?
+
     private let templates = HTMLDecorationTemplate.defaultTemplates()
     let onLocatorChange = EventDispatcher()
     let onMiddleTouch = EventDispatcher()
@@ -64,6 +66,7 @@ class EPUBView: ExpoView {
 
     public var pendingProps: Props = Props()
     public var props: FinalizedProps?
+
 
     private var changingResource = false
 
@@ -100,6 +103,13 @@ class EPUBView: ExpoView {
 
         if props!.isPlaying, let locator = finalProps.locator {
             highlightFragment(locator: locator)
+
+            let newFragment = locator.locations.fragments.first
+            let oldFragment = oldProps?.locator?.locations.fragments.first
+
+            if let fragmentId = newFragment, fragmentId != oldFragment {
+                handleClipChanged(fragmentId: fragmentId)
+            }
         } else {
             clearHighlightedFragment()
         }
@@ -217,6 +227,8 @@ class EPUBView: ExpoView {
             }
             self?.onHighlightTap(["decoration": event.decoration.id, "x": rect.midX, "y": rect.minY])
         }
+        EPUBView.current = self
+
         Task {
             await emitCurrentLocator()
         }
@@ -224,6 +236,10 @@ class EPUBView: ExpoView {
 
     public func destroyNavigator() {
         self.navigator?.view.removeFromSuperview()
+
+        if EPUBView.current === self {
+            EPUBView.current = nil
+        }
     }
 
     func emitCurrentLocator() async {
@@ -358,6 +374,30 @@ class EPUBView: ExpoView {
         case .failure(let e):
             print(e)
             return nil
+        }
+    }
+
+    func handleClipChanged(fragmentId: String) {
+        Task {
+            guard let result = await getFragmentPageProportion(fragmentId: fragmentId) else { return }
+            guard let crossesPage = result["crossesPage"] as? Bool, crossesPage else { return }
+            guard let proportion = result["proportionOnCurrentPage"] as? Double else { return }
+
+            await AudiobookPlayerActor.shared.scheduleClipEvent(
+                fragmentId: fragmentId,
+                fragmentProgress: proportion
+            ) { [weak self] in
+                guard let self else { return }
+
+                Task {
+                    let result = await self.getFragmentPageProportion(fragmentId: fragmentId)
+                    let overflowsRight = (result?["crossesPage"] as? Bool) ?? false
+
+                    if overflowsRight {
+                        await self.navigator?.goForward(options: .animated)
+                    }
+                }
+            }
         }
     }
 
@@ -608,9 +648,14 @@ extension EPUBView: EPUBNavigatorDelegate {
                 const viewportWidth = window.innerWidth;
                 let visibleWidth = 0;
                 let totalWidth = 0;
+                let overflowsRight = false;
 
                 for (const rect of rects) {
                     totalWidth += rect.width;
+
+                    if (rect.right > viewportWidth) {
+                        overflowsRight = true;
+                    }
 
                     if (rect.left >= 0 && rect.right <= viewportWidth) {
                         visibleWidth += rect.width;
@@ -624,7 +669,7 @@ extension EPUBView: EPUBNavigatorDelegate {
                 if (totalWidth === 0) return null;
 
                 const proportion = visibleWidth / totalWidth;
-                return { crossesPage: proportion < 0.99, proportionOnCurrentPage: proportion };
+                return { crossesPage: overflowsRight, proportionOnCurrentPage: proportion };
             }
         """
 

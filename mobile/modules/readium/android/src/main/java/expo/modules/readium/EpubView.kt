@@ -77,6 +77,10 @@ data class FinalizedProps(
 class EpubView(context: Context, appContext: AppContext) : ExpoView(context, appContext),
     EpubNavigatorFragment.Listener, DecorableNavigator.Listener {
 
+    companion object {
+        var current: EpubView? = null
+    }
+
     // Required for proper layout! Forces Expo to
     // use the Android layout system for this view,
     // rather than React Native's. Without this,
@@ -116,6 +120,7 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
     val onHighlightTap by EventDispatcher()
 
     var navigator: EpubNavigatorFragment? = null
+    var player: AudiobookPlayer? = null
 
     var locationEmitter: Job? = null
 
@@ -180,6 +185,17 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
 
         if (finalProps.isPlaying && finalProps.locator != null) {
             highlightFragment(finalProps.locator!!)
+
+            val newFragment = finalProps.locator?.locations?.fragments?.firstOrNull()
+            val oldFragment = oldProps?.locator?.locations?.fragments?.firstOrNull()
+
+            if (newFragment != null && newFragment != oldFragment) {
+                val p = player
+
+                if (p != null) {
+                    handleClipChanged(newFragment, p)
+                }
+            }
         } else {
             clearHighlightFragment()
         }
@@ -255,6 +271,8 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
             }
             emitCurrentLocator()
         }
+
+        current = this
     }
 
     fun destroyNavigator() {
@@ -268,6 +286,10 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
         removeView(navigator.view)
 
         this.navigator = null
+
+        if (current === this) {
+            current = null
+        }
     }
 
     private suspend fun emitCurrentLocator() {
@@ -356,6 +378,29 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
             )
         } catch (e: Exception) {
             null
+        }
+    }
+
+    fun handleClipChanged(fragmentId: String, player: AudiobookPlayer) {
+        val activity: FragmentActivity? = appContext.currentActivity as FragmentActivity?
+
+        activity?.lifecycleScope?.launch {
+            val result = getFragmentPageProportion(fragmentId) ?: return@launch
+            val crossesPage = result["crossesPage"] as? Boolean ?: return@launch
+            if (!crossesPage) return@launch
+
+            val proportion = result["proportionOnCurrentPage"] as? Double ?: return@launch
+
+            player.scheduleClipEvent(fragmentId, proportion) {
+                activity.lifecycleScope.launch {
+                    val recheck = getFragmentPageProportion(fragmentId)
+                    val overflowsRight = (recheck?.get("crossesPage") as? Boolean) ?: false
+
+                    if (overflowsRight) {
+                        navigator?.goForward(animated = true)
+                    }
+                }
+            }
         }
     }
 
@@ -570,9 +615,14 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                     const viewportWidth = window.innerWidth;
                     let visibleWidth = 0;
                     let totalWidth = 0;
+                    let overflowsRight = false;
 
                     for (const rect of rects) {
                         totalWidth += rect.width;
+
+                        if (rect.right > viewportWidth) {
+                            overflowsRight = true;
+                        }
 
                         if (rect.left >= 0 && rect.right <= viewportWidth) {
                             visibleWidth += rect.width;
@@ -586,7 +636,7 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                     if (totalWidth === 0) return null;
 
                     const proportion = visibleWidth / totalWidth;
-                    return { crossesPage: proportion < 0.99, proportionOnCurrentPage: proportion };
+                    return { crossesPage: overflowsRight, proportionOnCurrentPage: proportion };
                 };
                 """.trimIndent()
             )
