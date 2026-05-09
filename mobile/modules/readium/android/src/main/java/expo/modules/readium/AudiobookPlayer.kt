@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import androidx.annotation.RequiresApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -1162,22 +1163,28 @@ class AudiobookPlayer(
     fun scheduleClipEvent(fragmentId: String, fragmentProgress: Double, handler: () -> Unit) {
         clipEventHandler = handler
 
-        controller?.sendCustomCommand(
-            SessionCommand("SCHEDULE_CLIP_EVENT", Bundle.EMPTY),
-            Bundle().apply {
-                putString("fragmentId", fragmentId)
-                putDouble("fragmentProgress", fragmentProgress)
-            }
-        )
+        val ctrl = controller ?: return
+        Handler(ctrl.applicationLooper).post {
+            ctrl.sendCustomCommand(
+                SessionCommand("SCHEDULE_CLIP_EVENT", Bundle.EMPTY),
+                Bundle().apply {
+                    putString("fragmentId", fragmentId)
+                    putDouble("fragmentProgress", fragmentProgress)
+                }
+            )
+        }
     }
 
     fun cancelScheduledClipEvent() {
         clipEventHandler = null
 
-        controller?.sendCustomCommand(
-            SessionCommand("CANCEL_CLIP_EVENT", Bundle.EMPTY),
-            Bundle.EMPTY
-        )
+        val ctrl = controller ?: return
+        Handler(ctrl.applicationLooper).post {
+            ctrl.sendCustomCommand(
+                SessionCommand("CANCEL_CLIP_EVENT", Bundle.EMPTY),
+                Bundle.EMPTY
+            )
+        }
     }
 
     private fun audioProgress(player: Player) = flow {
