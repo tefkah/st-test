@@ -15428,6 +15428,7 @@ __metadata:
     jsonwebtoken: "npm:^9.0.3"
     kysely: "npm:^0.28.2"
     kysely-codegen: "npm:^0.18.5"
+    kysely-sqlite: "npm:^0.2.0"
     match-sorter: "npm:^6.3.4"
     memoize: "npm:^10.0.0"
     mime-types: "npm:^3.0.1"
@@ -30481,6 +30482,15 @@ __metadata:
   bin:
     kysely: dist/bin.js
   checksum: 10c0/a641aefee05cf415510214ecc527b6512592b8bc3883bacbed6112af5454995f3d5a944ac9da16eea38b3c24afdecd73621629756cd8e29424c867fac4b68116
+  languageName: node
+  linkType: hard
+
+"kysely-sqlite@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "kysely-sqlite@npm:0.2.0"
+  peerDependencies:
+    kysely: "*"
+  checksum: 10c0/7df271b2e8ed722fdc20f430a529158a7af6f91476bc553d4c4604fbf389a157d1d0fe51e13a41cdb082b355454fde8a04ce31e7ae028df3a08cfff425d41f6d
   languageName: node
   linkType: hard
 

@@ -1,14 +1,11 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { cwd } from "node:process"
+import database from "node:sqlite"
+type Database = database.DatabaseSync
 
-import Db, { type Database } from "better-sqlite3"
-import {
-  CamelCasePlugin,
-  Kysely,
-  ParseJSONResultsPlugin,
-  SqliteDialect,
-} from "kysely"
+import { CamelCasePlugin, Kysely, ParseJSONResultsPlugin } from "kysely"
+import { SqliteDialect } from "kysely-sqlite"
 import { PHASE_PRODUCTION_BUILD } from "next/constants.js"
 
 import { DB_DIR } from "@/directories"
@@ -33,8 +30,8 @@ const sqlite: Database =
     : createDatabase()
 
 if (env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) {
-  sqlite.pragma("journal_mode = WAL")
-  sqlite.pragma("busy_timeout = 5000")
+  sqlite.exec("PRAGMA journal_mode = WAL")
+  sqlite.exec("PRAGMA busy_timeout = 5000")
 
   try {
     sqlite.loadExtension(UUID_EXT_PATH)
@@ -87,12 +84,16 @@ export const db = new Kysely<DB>({
 })
 
 function createDatabase() {
-  return new Db(
+  return new database.DatabaseSync(
     DATABASE_URL,
-    env.SQLITE_NATIVE_BINDING
-      ? {
-          nativeBinding: env.SQLITE_NATIVE_BINDING,
-        }
-      : undefined,
+    {
+      allowExtension: true,
+    },
+    // env.SQLITE_NATIVE_BINDING
+    //   ? {
+
+    //       nativeBinding: env.SQLITE_NATIVE_BINDING,
+    //     }
+    //   : undefined,
   )
 }
