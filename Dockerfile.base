@@ -120,26 +120,15 @@ ENV ONEAPI_ROOT=/opt/intel/oneapi
 ENV PATH="${ONEAPI_ROOT}/compiler/latest/bin:${PATH}"
 ENV LD_LIBRARY_PATH="${ONEAPI_ROOT}/compiler/latest/lib:${ONEAPI_ROOT}/mkl/latest/lib:${LD_LIBRARY_PATH:-}"
 
-COPY scripts/install-node.sh .
-
 ARG TARGETARCH
 
-# install node
-# RUN NODE_ARCH=$(if [ "${TARGETARCH}" = "amd64" ]; then echo "x64"; else echo "arm64"; fi) && \
-#   wget https://nodejs.org/dist/v24.8.0/node-v24.8.0-linux-$NODE_ARCH.tar.xz && \
-#   tar -xf node-v24.8.0-linux-$NODE_ARCH.tar.xz && \
-#   rm node-v24.8.0-linux-$NODE_ARCH.tar.xz && \
-#   cp -r node-v24.8.0-linux-$NODE_ARCH/* /usr/ && \
-#   rm -r node-v24.8.0-linux-$NODE_ARCH && \
-#   corepack enable && \
-#   yes | yarn --version
-
-COPY --from=platformatic/node-caged:25 /usr/local/bin/node /usr/local/bin/node
-COPY --from=platformatic/node-caged:25 /usr/local/lib/node_modules/ /usr/local/lib/node_modules/
+# install node from node-caged for smaller mem footprint
+COPY --from=platformatic/node-caged:26 /usr/local/bin/node /usr/local/bin/node
+COPY --from=platformatic/node-caged:26 /usr/local/lib/node_modules/ /usr/local/lib/node_modules/
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-# corepack isn't bundled with node in node 25 anymore
+# corepack isn't bundled with node in node 26 anymore
 
 RUN node --version
 RUN npm install -g corepack
