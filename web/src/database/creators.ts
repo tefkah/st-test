@@ -10,6 +10,15 @@ export type Creator = Selectable<DB["creator"]>
 export type NewCreator = Insertable<DB["creator"]>
 export type CreatorUpdate = Updateable<DB["creator"]>
 
+export async function updateCreator(uuid: UUID, update: CreatorUpdate) {
+  return db
+    .updateTable("creator")
+    .set(update)
+    .where("uuid", "=", uuid)
+    .returningAll()
+    .executeTakeFirstOrThrow()
+}
+
 export async function getCreators(userId?: UUID, role?: Role) {
   return db
     .selectFrom("creator")

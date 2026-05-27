@@ -643,6 +643,20 @@ export const api = createApi({
           id: creator.uuid,
         })) ?? ["Authors"],
     }),
+    updateCreator: build.mutation<
+      Creator,
+      { uuid: UUID; update: { name?: string; fileAs?: string } }
+    >({
+      query: ({ uuid, update }) => ({
+        url: `/creators/${uuid}`,
+        method: "PUT",
+        body: update,
+      }),
+      invalidatesTags: (_result, _error, { uuid }) => [
+        { type: "Creators", id: uuid },
+        { type: "Authors", id: uuid },
+      ],
+    }),
     listSeries: build.query<Series[], void>({
       query: () => "/series",
       providesTags: (series) =>
@@ -906,6 +920,7 @@ export const {
   useResendInviteMutation,
   useUpdateBookMutation,
   useUpdateCollectionMutation,
+  useUpdateCreatorMutation,
   useUpdateReadingStatusMutation,
   useUpdateSeriesMutation,
   useUpdateSettingsMutation,
