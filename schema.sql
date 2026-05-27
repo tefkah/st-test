@@ -409,17 +409,6 @@ CREATE TABLE book_to_collection (
   FOREIGN KEY (collection_uuid) REFERENCES collection (uuid)
 );
 
-CREATE TABLE book_to_creator (
-  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  book_uuid TEXT NOT NULL,
-  creator_uuid TEXT NOT NULL,
-  role TEXT,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (book_uuid) REFERENCES book (uuid),
-  FOREIGN KEY (creator_uuid) REFERENCES "creator" (uuid)
-);
-
 CREATE TABLE book_to_series (
   uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
   series_uuid TEXT NOT NULL,
@@ -451,8 +440,6 @@ CREATE TABLE collection_to_user (
   FOREIGN KEY (collection_uuid) REFERENCES "collection" (uuid),
   FOREIGN KEY (user_id) REFERENCES user (id)
 );
-
-CREATE INDEX idx_book_to_creator_book_role ON book_to_creator (book_uuid, role);
 
 CREATE INDEX idx_book_to_series_book ON book_to_series (book_uuid);
 
@@ -565,3 +552,33 @@ END;
 CREATE INDEX idx_import_rule_book_uuid ON import_rule (book_uuid);
 
 CREATE UNIQUE INDEX idx_book_asset_dir ON book (asset_dir);
+
+CREATE TABLE "book_to_creator" (
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  book_uuid TEXT NOT NULL,
+  creator_uuid TEXT NOT NULL,
+  role TEXT,
+  ebook_uuid TEXT,
+  audiobook_uuid TEXT,
+  readaloud_uuid TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (book_uuid) REFERENCES book (uuid),
+  FOREIGN KEY (creator_uuid) REFERENCES creator (uuid),
+  FOREIGN KEY (ebook_uuid) REFERENCES ebook (uuid),
+  FOREIGN KEY (audiobook_uuid) REFERENCES audiobook (uuid),
+  FOREIGN KEY (readaloud_uuid) REFERENCES readaloud (uuid),
+  CHECK (
+    (ebook_uuid IS NOT NULL) + (audiobook_uuid IS NOT NULL) + (readaloud_uuid IS NOT NULL) <= 1
+  )
+);
+
+CREATE TRIGGER book_to_creator_update_trigger AFTER
+UPDATE ON book_to_creator FOR EACH ROW BEGIN
+UPDATE book_to_creator
+SET
+  updated_at = CURRENT_TIMESTAMP
+WHERE
+  uuid = OLD.uuid;
+
+END;

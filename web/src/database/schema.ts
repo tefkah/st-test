@@ -68,9 +68,12 @@ export interface BookToCollection {
 }
 
 export interface BookToCreator {
+  audiobookUuid: import("@/uuid").UUID | null
   bookUuid: import("@/uuid").UUID
   createdAt: Generated<string>
   creatorUuid: import("@/uuid").UUID
+  ebookUuid: import("@/uuid").UUID | null
+  readaloudUuid: import("@/uuid").UUID | null
   role: import("@/components/books/edit/marcRelators").Role | null
   updatedAt: Generated<string>
   uuid: Generated<import("@/uuid").UUID>

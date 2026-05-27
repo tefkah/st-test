@@ -245,6 +245,9 @@ export async function createBook(
             creatorUuid: existing.uuid,
             bookUuid: uuid,
             role: creator.role,
+            ebookUuid: creator.ebookUuid,
+            audiobookUuid: creator.audiobookUuid,
+            readaloudUuid: creator.readaloudUuid,
           })
           .execute()
       }
@@ -1013,6 +1016,9 @@ export async function updateBook(
             creatorUuid: existing.uuid,
             bookUuid: uuid,
             role: creator.role,
+            ebookUuid: creator.ebookUuid,
+            audiobookUuid: creator.audiobookUuid,
+            readaloudUuid: creator.readaloudUuid,
           })
           .execute()
       }
