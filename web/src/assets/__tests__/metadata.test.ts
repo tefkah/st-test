@@ -16,6 +16,7 @@ function creator(name: string, fileAs?: string): CreatorRow {
   return {
     uuid: "00000000-0000-0000-0000-000000000000" as CreatorRow["uuid"],
     id: 0,
+    role: "aut",
     name,
     fileAs: fileAs ?? name,
     createdAt: "",

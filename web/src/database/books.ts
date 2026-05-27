@@ -1,5 +1,7 @@
 import {
+  type ExpressionBuilder,
   type Insertable,
+  type SelectQueryBuilder,
   type Selectable,
   type Transaction,
   type Updateable,
@@ -20,6 +22,7 @@ import {
   getMetadataFromEpub,
 } from "@/assets/metadata"
 import { getDefaultSuffix, getSafeFilepathSegment } from "@/assets/paths"
+import { type Role } from "@/components/books/edit/marcRelators"
 import { ASSETS_DIR } from "@/directories"
 import { BookEvents, type BookUpdatePayload } from "@/events"
 import { type UUID } from "@/uuid"
@@ -449,73 +452,74 @@ type BooksQueryOptions = {
   includeManifest?: boolean
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters, @typescript-eslint/no-explicit-any
+const creatorsQuery = <EB extends ExpressionBuilder<DB, any>>(
+  eb: EB,
+  roles: Role[],
+  relation?: { ebook?: boolean; audiobook?: boolean; readaloud?: boolean },
+) => {
+  return eb
+    .selectFrom("creator")
+    .distinct()
+    .innerJoin("bookToCreator", "bookToCreator.creatorUuid", "creator.uuid")
+    .select([
+      "creator.uuid",
+      "creator.id",
+      "creator.name",
+      "creator.fileAs",
+      "bookToCreator.role",
+      "creator.createdAt",
+
+      "creator.updatedAt",
+    ])
+    .where((eb) =>
+      eb.and([
+        eb("bookToCreator.bookUuid", "=", eb.ref("book.uuid")),
+        relation?.ebook
+          ? eb("bookToCreator.ebookUuid", "=", eb.ref("ebook.uuid"))
+          : eb("bookToCreator.ebookUuid", "is", null),
+        relation?.audiobook
+          ? eb("bookToCreator.audiobookUuid", "=", eb.ref("audiobook.uuid"))
+          : eb("bookToCreator.audiobookUuid", "is", null),
+        relation?.readaloud
+          ? eb("bookToCreator.readaloudUuid", "=", eb.ref("readaloud.uuid"))
+          : eb("bookToCreator.readaloudUuid", "is", null),
+      ]),
+    )
+    .$if(roles.length > 0, (eb) =>
+      eb.where("bookToCreator.role", "in", roles),
+    ) as // we should consider having an express return type for booksQuery when we introduce zod // need this typecast otherwise `createApi` retuns a "This exceeds the maximum length the compiler will serialize"
+  SelectQueryBuilder<
+    DB,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    any,
+    {
+      uuid: `${string}-${string}-${string}-${string}-${string}`
+      id: number | null
+      name: string
+      fileAs: string
+      role: Role
+      createdAt: string
+      updatedAt: string
+    }
+  >
+}
+
 export function booksQuery(userId?: UUID, options?: BooksQueryOptions) {
   const includeManifest = options?.includeManifest ?? true
   return db
     .selectFrom("book")
     .selectAll("book")
     .select((eb) => [
+      jsonArrayFrom(creatorsQuery(eb, ["aut"])).as("authors"),
+      jsonArrayFrom(creatorsQuery(eb, ["nrt"])).as("narrators"),
       jsonArrayFrom(
-        eb
-          .selectFrom("creator")
-          .distinct()
-          .innerJoin(
-            "bookToCreator",
-            "bookToCreator.creatorUuid",
-            "creator.uuid",
-          )
-          .select([
-            "creator.uuid",
-            "creator.id",
-            "creator.name",
-            "creator.fileAs",
-            "creator.createdAt",
-            "creator.updatedAt",
-          ])
-          .whereRef("bookToCreator.bookUuid", "=", "book.uuid")
-          .where("bookToCreator.role", "=", "aut"),
-      ).as("authors"),
-      jsonArrayFrom(
-        eb
-          .selectFrom("creator")
-          .distinct()
-          .innerJoin(
-            "bookToCreator",
-            "bookToCreator.creatorUuid",
-            "creator.uuid",
-          )
-          .select([
-            "creator.uuid",
-            "creator.id",
-            "creator.name",
-            "creator.fileAs",
-            "creator.createdAt",
-            "creator.updatedAt",
-          ])
-          .whereRef("bookToCreator.bookUuid", "=", "book.uuid")
-          .where("bookToCreator.role", "=", "nrt"),
-      ).as("narrators"),
-      jsonArrayFrom(
-        eb
-          .selectFrom("creator")
-          .distinct()
-          .innerJoin(
-            "bookToCreator",
-            "bookToCreator.creatorUuid",
-            "creator.uuid",
-          )
-          .select([
-            "creator.uuid",
-            "creator.id",
-            "creator.name",
-            "creator.fileAs",
-            "bookToCreator.role",
-            "creator.createdAt",
-            "creator.updatedAt",
-          ])
-          .whereRef("bookToCreator.bookUuid", "=", "book.uuid")
-          .where("bookToCreator.role", "!=", "nrt")
-          .where("bookToCreator.role", "!=", "aut"),
+        creatorsQuery(eb, []).where((eb) =>
+          eb.and([
+            eb("bookToCreator.role", "!=", "nrt"),
+            eb("bookToCreator.role", "!=", "aut"),
+          ]),
+        ),
       ).as("creators"),
       jsonArrayFrom(
         eb
@@ -610,6 +614,20 @@ export function booksQuery(userId?: UUID, options?: BooksQueryOptions) {
             "ebook.fileSize",
           ])
           .$if(includeManifest, (eb) => eb.select(["ebook.manifest"]))
+          .select((eb) => [
+            jsonArrayFrom(creatorsQuery(eb, ["aut"], { ebook: true })).as(
+              "authors",
+            ),
+            // ebook has no narrators
+            jsonArrayFrom(
+              creatorsQuery(eb, [], { ebook: true }).where((eb) =>
+                eb.and([
+                  eb("bookToCreator.role", "!=", "nrt"),
+                  eb("bookToCreator.role", "!=", "aut"),
+                ]),
+              ),
+            ).as("creators"),
+          ])
           .whereRef("ebook.bookUuid", "=", "book.uuid"),
       ).as("ebook"),
       jsonObjectFrom(
@@ -626,6 +644,22 @@ export function booksQuery(userId?: UUID, options?: BooksQueryOptions) {
             "audiobook.fileSize",
           ])
           .$if(includeManifest, (eb) => eb.select(["audiobook.manifest"]))
+          .select((eb) => [
+            jsonArrayFrom(creatorsQuery(eb, ["aut"], { audiobook: true })).as(
+              "authors",
+            ),
+            jsonArrayFrom(creatorsQuery(eb, ["nrt"], { audiobook: true })).as(
+              "narrators",
+            ),
+            jsonArrayFrom(
+              creatorsQuery(eb, [], { audiobook: true }).where((eb) =>
+                eb.and([
+                  eb("bookToCreator.role", "!=", "nrt"),
+                  eb("bookToCreator.role", "!=", "aut"),
+                ]),
+              ),
+            ).as("creators"),
+          ])
           .whereRef("audiobook.bookUuid", "=", "book.uuid"),
       ).as("audiobook"),
       jsonObjectFrom(
@@ -649,6 +683,23 @@ export function booksQuery(userId?: UUID, options?: BooksQueryOptions) {
             "readaloud.fileSize",
           ])
           .$if(includeManifest, (eb) => eb.select(["readaloud.manifest"]))
+
+          .select((eb) => [
+            jsonArrayFrom(creatorsQuery(eb, ["aut"], { readaloud: true })).as(
+              "authors",
+            ),
+            jsonArrayFrom(creatorsQuery(eb, ["nrt"], { readaloud: true })).as(
+              "narrators",
+            ),
+            jsonArrayFrom(
+              creatorsQuery(eb, [], { readaloud: true }).where((eb) =>
+                eb.and([
+                  eb("bookToCreator.role", "!=", "nrt"),
+                  eb("bookToCreator.role", "!=", "aut"),
+                ]),
+              ),
+            ).as("creators"),
+          ])
           .whereRef("readaloud.bookUuid", "=", "book.uuid"),
       ).as("readaloud"),
     ])
