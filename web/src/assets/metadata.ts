@@ -120,7 +120,7 @@ function authorToRelation(c: StoredAuthor, role: Role): CreatorRelation {
 function otherToRelation(c: StoredOtherCreator): CreatorRelation {
   return {
     name: c.name,
-    role: c.role || "oth",
+    role: c.role,
     fileAs: c.fileAs || c.name,
   }
 }
@@ -196,7 +196,7 @@ export function applyFieldOverrides(
     overrides.creators,
     current.creators,
     incomingOtherCreators,
-    (c) => creatorKey(c.name, c.role ?? ""),
+    (c) => creatorKey(c.name, c.role),
     (c) => creatorKey(c.name, c.role ?? ""),
     (c) => otherToRelation(c),
   )
@@ -556,7 +556,8 @@ export async function writeMetadataToEpub(
   for (const creator of book.creators) {
     await epub.addCreator({
       name: creator.name,
-      ...(creator.role && { role: creator.role, scheme: "marc:relator" }),
+      role: creator.role,
+      roleScheme: "marc:relator",
       fileAs: creator.fileAs,
     })
   }
