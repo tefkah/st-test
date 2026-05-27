@@ -488,8 +488,7 @@ const creatorsQuery = <EB extends ExpressionBuilder<DB, any>>(
     )
     .$if(roles.length > 0, (eb) =>
       eb.where("bookToCreator.role", "in", roles),
-    ) as // we should consider having an express return type for booksQuery when we introduce zod // need this typecast otherwise `createApi` retuns a "This exceeds the maximum length the compiler will serialize"
-  SelectQueryBuilder<
+    ) as SelectQueryBuilder< // we should consider having an express return type for booksQuery when we introduce zod // need this typecast otherwise `createApi` retuns a "This exceeds the maximum length the compiler will serialize"
     DB,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     any,
