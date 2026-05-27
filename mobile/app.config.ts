@@ -86,6 +86,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             targetSdkVersion: 35,
             buildToolsVersion: "35.0.0",
             usesCleartextTraffic: true,
+            extraMavenRepos: ["https://repo.boox.com/repository/maven-public/"],
           },
         },
       ],

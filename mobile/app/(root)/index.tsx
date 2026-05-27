@@ -27,6 +27,7 @@ import { type BookWithRelations } from "@/database/books"
 import { type Collection } from "@/database/collections"
 import { useIsFocused } from "@/hooks/useIsFocused"
 import { useListAllServerBooks } from "@/hooks/useListAllServerBooks"
+import { enterFastMode } from "@/modules/epd"
 import { bookImported } from "@/store/actions"
 import { useAppDispatch } from "@/store/appState"
 import {
@@ -73,6 +74,12 @@ export default function Home() {
       staleBooksRef.current = liveBooks
     }
   }, [isFocused, liveBooks])
+
+  useEffect(() => {
+    if (isFocused) {
+      enterFastMode()
+    }
+  }, [isFocused])
 
   const onDevice = useMemo(() => {
     return books

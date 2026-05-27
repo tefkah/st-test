@@ -5,6 +5,11 @@ import { Epub } from "@/components/Epub"
 import { LoadingView } from "@/components/LoadingView"
 import { useIsFocused } from "@/hooks/useIsFocused"
 import { useIsNotBackground } from "@/hooks/useIsNotBackground"
+import {
+  enterFastMode,
+  enterReaderMode,
+  triggerScreenClear,
+} from "@/modules/epd"
 import { useAppDispatch, useAppSelector } from "@/store/appState"
 import { useGetBookQuery } from "@/store/localApi"
 import { bookshelfSlice } from "@/store/slices/bookshelfSlice"
@@ -32,7 +37,24 @@ export default function BookScreen() {
     dispatch(bookshelfSlice.actions.bookOpened({ bookUuid: uuid, format }))
   }, [dispatch, format, uuid])
 
-  return book && locator && isFocused && isNotBackground && !isAudioLoading ? (
+  const isReaderVisible =
+    !!book && !!locator && isFocused && isNotBackground && !isAudioLoading
+
+  useEffect(() => {
+    if (!isReaderVisible) return
+    const timer = setTimeout(() => {
+      enterReaderMode().then(() => triggerScreenClear())
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [isReaderVisible])
+
+  useEffect(() => {
+    return () => {
+      enterFastMode()
+    }
+  }, [])
+
+  return isReaderVisible ? (
     <Epub key={book.uuid} format={format} book={book} locator={locator} />
   ) : (
     <LoadingView />
