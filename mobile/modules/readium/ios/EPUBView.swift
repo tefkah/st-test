@@ -262,7 +262,7 @@ class EPUBView: ExpoView {
             return
         }
         Task {
-            await epubNav.evaluateJavascript("""
+            await epubNav.evaluateJavaScript("""
                 (function() {
                     document.body.style.setProperty('\(name)', '\(value)')
                 })();
