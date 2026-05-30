@@ -257,7 +257,7 @@ class EPUBView: ExpoView {
         }
     }
 
-    func setCssVar(_ name: String, _ value: string) {
+    func setCssVar(_ name: String, _ value: String) {
         guard let epubNav = navigator else {
             return
         }
