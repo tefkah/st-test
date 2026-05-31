@@ -43,33 +43,43 @@ export function addStorytellerEventListeners(store: AppStore) {
     store.dispatch(playerClipChanged({ clip }))
   })
 
+  function syncPlaybackState() {
+    Storyteller.getIsPlaying().then((isPlaying) => {
+      store.dispatch(bookshelfSlice.actions.isPlayingChanged({ isPlaying }))
+
+      // If the audio is currently playing, then do a one-time catch up so that
+      // we can display the correct highlight in the reader.
+      //
+      // If not, then we will have caught up when the player paused/stopped
+      if (isPlaying) {
+        Storyteller.getCurrentClip().then((clip) => {
+          if (!clip) return
+          store.dispatch(playerClipChanged({ clip }))
+        })
+      }
+    })
+
+    Promise.all([
+      Storyteller.getPosition(),
+      Storyteller.getCurrentTrack(),
+      Storyteller.getCurrentTrackIndex(),
+    ]).then(([position, track, index]) => {
+      if (!track) return
+      store.dispatch(
+        bookshelfSlice.actions.audioTrackChanged({ track, position, index }),
+      )
+    })
+  }
+
   AppState.addEventListener("change", (appState) => {
     if (appState === "active") {
-      Storyteller.getIsPlaying().then((isPlaying) => {
-        store.dispatch(bookshelfSlice.actions.isPlayingChanged({ isPlaying }))
-
-        // If the audio is currently playing, then do a one-time catch up so that
-        // we can display the correct highlight in the reader.
-        //
-        // If not, then we will have caught up when the player paused/stopped
-        if (isPlaying) {
-          Storyteller.getCurrentClip().then((clip) => {
-            if (!clip) return
-            store.dispatch(playerClipChanged({ clip }))
-          })
-        }
-      })
-
-      Promise.all([
-        Storyteller.getPosition(),
-        Storyteller.getCurrentTrack(),
-        Storyteller.getCurrentTrackIndex(),
-      ]).then(([position, track, index]) => {
-        if (!track) return
-        store.dispatch(
-          bookshelfSlice.actions.audioTrackChanged({ track, position, index }),
-        )
-      })
+      syncPlaybackState()
     }
   })
+
+  // catch the cold-start case (already active, so no "change" event fires) where
+  // audio is playing in the background but redux still thinks it's stopped
+  if (AppState.currentState === "active") {
+    syncPlaybackState()
+  }
 }

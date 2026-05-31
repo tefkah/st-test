@@ -254,12 +254,32 @@ class EPUBView: ExpoView {
         }
         EPUBView.current = self
 
+        // the webview's JS state (storyteller.zoomerHoldArmed) can be reset while
+        // backgrounded, so re-assert it from current props whenever we come back
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(appDidBecomeActive),
+            name: UIApplication.didBecomeActiveNotification,
+            object: nil
+        )
+
         Task {
             await emitCurrentLocator()
         }
     }
 
+    @objc private func appDidBecomeActive() {
+        guard let props = props else { return }
+        setWebZoomerHoldArmed(props.isPlaying && props.zoomerHoldEnabled)
+    }
+
     public func destroyNavigator() {
+        NotificationCenter.default.removeObserver(
+            self,
+            name: UIApplication.didBecomeActiveNotification,
+            object: nil
+        )
+
         self.navigator?.view.removeFromSuperview()
 
         if EPUBView.current === self {
@@ -560,6 +580,9 @@ extension EPUBView: WKScriptMessageHandler {
                     self.onZoomerHoldStart()
                 case "storytellerZoomerHoldEnd":
                     self.onZoomerHoldEnd()
+                case "storytellerRequestZoomerHoldState":
+                    guard let props = self.props else { return }
+                    self.setWebZoomerHoldArmed(props.isPlaying && props.zoomerHoldEnabled)
                 default:
                     return
             }
@@ -593,6 +616,8 @@ extension EPUBView: EPUBNavigatorDelegate {
             storyteller.doubleClickTimeout = null;
             storyteller.touchMoved = false;
             storyteller.zoomerHoldArmed = \(props!.isPlaying && props!.zoomerHoldEnabled);
+            // reassert user-select here too so it survives a webview reload
+            document.documentElement.style.webkitUserSelect = \(props!.isPlaying && props!.zoomerHoldEnabled ? "'none'" : "'auto'");
             storyteller.zoomerHoldTimer = null;
             storyteller.zoomerHoldFired = false;
             storyteller.ZOOMER_HOLD_MS = 400;
@@ -784,6 +809,9 @@ extension EPUBView: EPUBNavigatorDelegate {
 
             document.body.firstElementChild.style.paddingLeft = "var(--st-padding-left)";
             document.body.firstElementChild.style.paddingRight = "var(--st-padding-right)";
+
+            // unstale the zoomer hold state
+            window.webkit.messageHandlers.storytellerRequestZoomerHoldState.postMessage(null);
         """
 
         userContentController.addUserScript(WKUserScript(source: scriptSource, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
@@ -793,6 +821,7 @@ extension EPUBView: EPUBNavigatorDelegate {
         userContentController.add(self, name: "storytellerMiddleTouch")
         userContentController.add(self, name: "storytellerZoomerHoldStart")
         userContentController.add(self, name: "storytellerZoomerHoldEnd")
+        userContentController.add(self, name: "storytellerRequestZoomerHoldState")
         userContentController.add(self, name: "storytellerSelectionCleared")
 
         setCssVar("--st-padding-left", "\(props!.marginLeft ?? 0)px")

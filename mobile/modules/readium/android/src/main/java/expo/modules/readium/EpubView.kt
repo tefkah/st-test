@@ -10,6 +10,8 @@ import androidx.annotation.ColorInt
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.commitNow
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
@@ -156,6 +158,15 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
     var player: AudiobookPlayer? = null
 
     var locationEmitter: Job? = null
+
+    // the webview's JS state (storyteller.zoomerHoldArmed) can be reset while
+    // backgrounded, so re-assert it from current props whenever we come back
+    private val lifecycleObserver = object : DefaultLifecycleObserver {
+        override fun onResume(owner: LifecycleOwner) {
+            val p = props ?: return
+            setWebZoomerHoldArmed(p.isPlaying && p.zoomerHoldEnabled)
+        }
+    }
 
     private var changingResource = false
 
@@ -324,12 +335,15 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
             emitCurrentLocator()
         }
 
+        activity?.lifecycle?.addObserver(lifecycleObserver)
+
         current = this
     }
 
     fun destroyNavigator() {
         val navigator = this.navigator ?: return
         val activity: FragmentActivity? = appContext.currentActivity as FragmentActivity?
+        activity?.lifecycle?.removeObserver(lifecycleObserver)
         activity?.supportFragmentManager?.commitNow {
             setReorderingAllowed(true)
             remove(navigator.requireParentFragment())
@@ -596,6 +610,10 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 storyteller.doubleClickTimeout = null;
                 storyteller.touchMoved = false;
                 storyteller.zoomerHoldArmed = ${props!!.isPlaying && props!!.zoomerHoldEnabled};
+                // reassert user-select here too so it survives a webview reload (eg
+                // after backgrounding), not only the imperative setWebZoomerHoldArmed
+                document.documentElement.style.webkitUserSelect = '${if (props!!.isPlaying && props!!.zoomerHoldEnabled) "none" else "auto"}';
+                document.documentElement.style.userSelect = '${if (props!!.isPlaying && props!!.zoomerHoldEnabled) "none" else "auto"}';
                 storyteller.zoomerHoldTimer = null;
                 storyteller.zoomerHoldFired = false;
                 storyteller.ZOOMER_HOLD_MS = 400;
@@ -777,6 +795,11 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 
                 document.body.firstElementChild.style.paddingLeft = "var(--st-padding-left)";
                 document.body.firstElementChild.style.paddingRight = "var(--st-padding-right)";
+
+                // the baked zoomerHoldArmed/user-select above can be stale (this runs again
+                // verbatim on every resource load, eg after backgrounding). ask native for the
+                // current state so we converge to the real isPlaying after any (re)load.
+                storytellerAPI.handleRequestZoomerHoldState();
                 """.trimIndent()
             )
 
@@ -813,6 +836,12 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
     @JavascriptInterface
     fun handleZoomerHoldEnd() {
         onZoomerHoldEnd(mapOf())
+    }
+
+    @JavascriptInterface
+    fun handleRequestZoomerHoldState() {
+        val p = props ?: return
+        setWebZoomerHoldArmed(p.isPlaying && p.zoomerHoldEnabled)
     }
 
     private suspend fun onLocatorChanged(locator: Locator) {
