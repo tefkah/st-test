@@ -263,6 +263,10 @@ class ReadiumModule : Module(), Listener {
                 view.pendingProps.isPlaying = isPlaying
             }
 
+            Prop("zoomerHoldEnabled") { view: EpubView, prop: Boolean? ->
+                view.pendingProps.zoomerHoldEnabled = prop ?: true
+            }
+
             Prop("highlights") { view: EpubView, prop: List<Map<String, Any>> ->
                 val highlights =
                     prop.mapNotNull {

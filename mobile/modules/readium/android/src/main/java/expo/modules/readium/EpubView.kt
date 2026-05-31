@@ -42,6 +42,7 @@ data class Props(
     var bookUuid: String?,
     var locator: Locator?,
     var isPlaying: Boolean?,
+    var zoomerHoldEnabled: Boolean?,
     var highlights: List<Highlight>?,
     var bookmarks: List<Locator>?,
     var readaloudColor: Int?,
@@ -62,6 +63,7 @@ data class FinalizedProps(
     var bookUuid: String,
     var locator: Locator?,
     var isPlaying: Boolean,
+    var zoomerHoldEnabled: Boolean,
     var highlights: List<Highlight>,
     var bookmarks: List<Locator>,
     var readaloudColor: Int,
@@ -161,6 +163,7 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
         bookUuid = null,
         locator = null,
         isPlaying = null,
+        zoomerHoldEnabled = null,
         highlights = null,
         bookmarks = null,
         readaloudColor = null,
@@ -185,6 +188,7 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 bookUuid = pendingProps.bookUuid!!,
                 locator = pendingProps.locator,
                 isPlaying = pendingProps.isPlaying ?: oldProps?.isPlaying ?: false,
+                zoomerHoldEnabled = pendingProps.zoomerHoldEnabled ?: oldProps?.zoomerHoldEnabled ?: true,
                 highlights = pendingProps.highlights ?: oldProps?.highlights ?: listOf(),
                 bookmarks = pendingProps.bookmarks ?: oldProps?.bookmarks ?: listOf(),
                 readaloudColor = pendingProps.readaloudColor
@@ -226,8 +230,9 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
             setCssVar("--st-padding-right", "${finalProps.marginRight}px")
         }
 
-        if (finalProps.isPlaying != oldProps?.isPlaying) {
-            setWebIsPlaying(finalProps.isPlaying)
+        if (finalProps.isPlaying != oldProps?.isPlaying
+            || finalProps.zoomerHoldEnabled != oldProps?.zoomerHoldEnabled) {
+            setWebZoomerHoldArmed(finalProps.isPlaying && finalProps.zoomerHoldEnabled)
         }
 
         if (finalProps.isPlaying && finalProps.locator != null) {
@@ -353,17 +358,18 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
         }
     }
 
-    // keeps the in-page hold detector in sync with playback, and suppresses the
-    // webview's own long-press text selection while playing so it can't fight the hold
-    private fun setWebIsPlaying(isPlaying: Boolean) {
+    // arms the in-page hold detector (only while playing and the feature is enabled),
+    // and suppresses the webview's own long-press text selection while armed so it
+    // can't fight the hold. when disarmed, long-press selects text as before.
+    private fun setWebZoomerHoldArmed(armed: Boolean) {
         val activity: FragmentActivity? = appContext.currentActivity as FragmentActivity?
-        val select = if (isPlaying) "none" else "auto"
+        val select = if (armed) "none" else "auto"
 
         activity?.lifecycleScope?.launch {
             navigator?.evaluateJavascript(
                 """
                 (function() {
-                  if (globalThis.storyteller) { storyteller.isPlaying = ${isPlaying}; }
+                  if (globalThis.storyteller) { storyteller.zoomerHoldArmed = ${armed}; }
                   document.documentElement.style.webkitUserSelect = '${select}';
                   document.documentElement.style.userSelect = '${select}';
                 })();
@@ -589,7 +595,7 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 globalThis.storyteller = {};
                 storyteller.doubleClickTimeout = null;
                 storyteller.touchMoved = false;
-                storyteller.isPlaying = ${props!!.isPlaying};
+                storyteller.zoomerHoldArmed = ${props!!.isPlaying && props!!.zoomerHoldEnabled};
                 storyteller.zoomerHoldTimer = null;
                 storyteller.zoomerHoldFired = false;
                 storyteller.ZOOMER_HOLD_MS = 400;
@@ -605,7 +611,7 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                     storyteller.touchMoved = false;
                     storyteller.zoomerHoldFired = false;
                     storyteller.clearZoomerHoldTimer();
-                    if (!storyteller.isPlaying || event.touches.length !== 1) return;
+                    if (!storyteller.zoomerHoldArmed || event.touches.length !== 1) return;
                     storyteller.zoomerHoldTimer = setTimeout(() => {
                         storyteller.zoomerHoldTimer = null;
                         if (storyteller.touchMoved || !document.getSelection().isCollapsed) return;

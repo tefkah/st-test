@@ -281,6 +281,7 @@ export type EPUBViewProps = {
     }>,
   ) => void
   isPlaying?: boolean
+  zoomerHoldEnabled?: boolean
 }
 
 export type FragmentPageProportion = {

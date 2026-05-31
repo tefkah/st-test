@@ -188,35 +188,50 @@ export function ReadingSettings({ bookUuid }: Props) {
             }
           />
         </View>
-        <View className="my-3 w-full flex-row items-center justify-between gap-4">
-          <Text maxFontSizeMultiplier={1} className="text-lg">
-            Hold to speed up
-          </Text>
-          <Slider
-            className="h-2 grow"
-            start={0.1}
-            stop={1}
-            step={0.05}
-            value={
-              preferences.zoomerHoldSpeedIncrease ??
-              defaultPreferences.zoomerHoldSpeedIncrease
-            }
-            onValueChange={(value) => {
+        <View className="my-3 w-full flex-row items-center gap-10">
+          <Text className="text-lg">Hold to speed up</Text>
+          <Switch
+            checked={preferences.zoomerHoldEnabled ?? defaultPreferences.zoomerHoldEnabled}
+            onCheckedChange={(value) =>
               updateGlobalPreference({
-                name: "zoomerHoldSpeedIncrease",
-                value: Math.round(value * 20) / 20,
+                name: "zoomerHoldEnabled",
+                value,
               })
-            }}
+            }
           />
-          <Text maxFontSizeMultiplier={1} className="text-right text-sm">
-            +
-            {Math.round(
-              (preferences.zoomerHoldSpeedIncrease ??
-                defaultPreferences.zoomerHoldSpeedIncrease) * 20,
-            ) / 20}
-            x
-          </Text>
         </View>
+        {(preferences.zoomerHoldEnabled ??
+          defaultPreferences.zoomerHoldEnabled) && (
+          <View className="my-3 w-full flex-row items-center justify-between gap-4">
+            <Text maxFontSizeMultiplier={1} className="text-lg">
+              Speed increase
+            </Text>
+            <Slider
+              className="h-2 grow"
+              start={0.1}
+              stop={1}
+              step={0.05}
+              value={
+                preferences.zoomerHoldSpeedIncrease ??
+                defaultPreferences.zoomerHoldSpeedIncrease
+              }
+              onValueChange={(value) => {
+                updateGlobalPreference({
+                  name: "zoomerHoldSpeedIncrease",
+                  value: Math.round(value * 20) / 20,
+                })
+              }}
+            />
+            <Text maxFontSizeMultiplier={1} className="text-right text-sm">
+              +
+              {Math.round(
+                (preferences.zoomerHoldSpeedIncrease ??
+                  defaultPreferences.zoomerHoldSpeedIncrease) * 20,
+              ) / 20}
+              x
+            </Text>
+          </View>
+        )}
       </View>
       <Text variant="h2" className="mt-4">
         Margins

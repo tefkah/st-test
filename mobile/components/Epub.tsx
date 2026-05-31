@@ -269,6 +269,7 @@ export function Epub({ book, format, locator }: Props) {
             }
           }}
           isPlaying={isPlaying}
+          zoomerHoldEnabled={preferences?.zoomerHoldEnabled ?? true}
         />
       </View>
       <MiniPlayer

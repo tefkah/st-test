@@ -221,6 +221,10 @@ public class ReadiumModule: Module {
                 view.pendingProps.isPlaying = isPlaying
             }
 
+            Prop("zoomerHoldEnabled") { (view: EPUBView, prop: Bool?) in
+                view.pendingProps.zoomerHoldEnabled = prop ?? true
+            }
+
             Prop("highlights") { (view: EPUBView, prop: [[String: Any]]) in
                 let highlights = prop.compactMap { (highlightDict: [String: Any]) -> Highlight? in
                     guard let id = highlightDict["uuid"] as? String else {

@@ -20,6 +20,7 @@ struct Props {
     var bookId: String?
     var locator: Locator?
     var isPlaying: Bool?
+    var zoomerHoldEnabled: Bool?
     var highlights: [Highlight]?
     var bookmarks: [Locator]?
     var readaloudColor: Color?
@@ -39,6 +40,7 @@ struct FinalizedProps {
     var bookId: String
     var locator: Locator?
     var isPlaying: Bool
+    var zoomerHoldEnabled: Bool
     var highlights: [Highlight]
     var bookmarks: [Locator]
     var readaloudColor: Color
@@ -83,6 +85,7 @@ class EPUBView: ExpoView {
             bookId: pendingProps.bookId!,
             locator: pendingProps.locator,
             isPlaying: pendingProps.isPlaying ?? oldProps?.isPlaying ?? false,
+            zoomerHoldEnabled: pendingProps.zoomerHoldEnabled ?? oldProps?.zoomerHoldEnabled ?? true,
             highlights: pendingProps.highlights ?? oldProps?.highlights ?? [],
             bookmarks: pendingProps.bookmarks ?? oldProps?.bookmarks ?? [],
             readaloudColor: pendingProps.readaloudColor ?? oldProps?.readaloudColor ?? Color(color: .yellow)!,
@@ -117,8 +120,9 @@ class EPUBView: ExpoView {
             setCssVar("--st-padding-right", "\(finalProps.marginRight)")
         }
 
-        if finalProps.isPlaying != oldProps?.isPlaying {
-            setWebIsPlaying(finalProps.isPlaying)
+        if finalProps.isPlaying != oldProps?.isPlaying
+            || finalProps.zoomerHoldEnabled != oldProps?.zoomerHoldEnabled {
+            setWebZoomerHoldArmed(finalProps.isPlaying && finalProps.zoomerHoldEnabled)
         }
 
         if props!.isPlaying, let locator = finalProps.locator {
@@ -276,17 +280,18 @@ class EPUBView: ExpoView {
         }
     }
 
-    // keeps the in-page hold detector in sync with playback, and suppresses the
-    // webview's own long-press text selection while playing so it can't fight the hold
-    func setWebIsPlaying(_ isPlaying: Bool) {
+    // arms the in-page hold detector (only while playing and the feature is enabled),
+    // and suppresses the webview's own long-press text selection while armed so it
+    // can't fight the hold. when disarmed, long-press selects text as before.
+    func setWebZoomerHoldArmed(_ armed: Bool) {
         guard let epubNav = navigator else {
             return
         }
         Task {
             await epubNav.evaluateJavaScript("""
                 (function() {
-                    if (globalThis.storyteller) { storyteller.isPlaying = \(isPlaying); }
-                    document.documentElement.style.webkitUserSelect = \(isPlaying ? "'none'" : "'auto'");
+                    if (globalThis.storyteller) { storyteller.zoomerHoldArmed = \(armed); }
+                    document.documentElement.style.webkitUserSelect = \(armed ? "'none'" : "'auto'");
                 })();
             """)
         }
@@ -587,7 +592,7 @@ extension EPUBView: EPUBNavigatorDelegate {
             globalThis.storyteller = {};
             storyteller.doubleClickTimeout = null;
             storyteller.touchMoved = false;
-            storyteller.isPlaying = \(props!.isPlaying);
+            storyteller.zoomerHoldArmed = \(props!.isPlaying && props!.zoomerHoldEnabled);
             storyteller.zoomerHoldTimer = null;
             storyteller.zoomerHoldFired = false;
             storyteller.ZOOMER_HOLD_MS = 400;
@@ -603,7 +608,7 @@ extension EPUBView: EPUBNavigatorDelegate {
                 storyteller.touchMoved = false;
                 storyteller.zoomerHoldFired = false;
                 storyteller.clearZoomerHoldTimer();
-                if (!storyteller.isPlaying || event.touches.length !== 1) return;
+                if (!storyteller.zoomerHoldArmed || event.touches.length !== 1) return;
                 storyteller.zoomerHoldTimer = setTimeout(() => {
                     storyteller.zoomerHoldTimer = null;
                     if (storyteller.touchMoved || !document.getSelection().isCollapsed) return;
