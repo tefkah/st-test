@@ -191,7 +191,10 @@ export function ReadingSettings({ bookUuid }: Props) {
         <View className="my-3 w-full flex-row items-center gap-10">
           <Text className="text-lg">Hold to speed up</Text>
           <Switch
-            checked={preferences.zoomerHoldEnabled ?? defaultPreferences.zoomerHoldEnabled}
+            checked={
+              preferences.zoomerHoldEnabled ??
+              defaultPreferences.zoomerHoldEnabled
+            }
             onCheckedChange={(value) =>
               updateGlobalPreference({
                 name: "zoomerHoldEnabled",

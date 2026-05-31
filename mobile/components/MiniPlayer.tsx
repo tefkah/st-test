@@ -255,24 +255,24 @@ export function MiniPlayer({ book, format, hidden, floatingToolbar }: Props) {
             )}
           </View>
 
-            <TouchableOpacity
-              className="flex-row items-center justify-between gap-3 pr-6 pl-3"
-              onPress={() => {
-                dispatch(bookDetailPressed({ bookUuid: book.uuid, format }))
-              }}
+          <TouchableOpacity
+            className="flex-row items-center justify-between gap-3 pr-6 pl-3"
+            onPress={() => {
+              dispatch(bookDetailPressed({ bookUuid: book.uuid, format }))
+            }}
+          >
+            <View
+              className={cn(
+                "m-auto h-10 overflow-hidden rounded-sm",
+                bookPrefs.detailView?.mode === "audio" ? "w-10" : "w-[26px]",
+              )}
             >
-              <View
-                className={cn(
-                  "m-auto h-10 overflow-hidden rounded-sm",
-                  bookPrefs.detailView?.mode === "audio" ? "w-10" : "w-[26px]",
-                )}
-              >
-                {bookPrefs.detailView?.mode === "audio" ? (
-                  <AudiobookCover book={book} />
-                ) : (
-                  <EbookCover book={book} />
-                )}
-              </View>
+              {bookPrefs.detailView?.mode === "audio" ? (
+                <AudiobookCover book={book} />
+              ) : (
+                <EbookCover book={book} />
+              )}
+            </View>
             <View className="flex-1 flex-col items-stretch">
               <Text
                 maxFontSizeMultiplier={1.25}
@@ -296,8 +296,8 @@ export function MiniPlayer({ book, format, hidden, floatingToolbar }: Props) {
                   %
                 </Text>
               </View>
-</View>
-            </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
         </HideableView>
       </View>
     )

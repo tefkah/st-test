@@ -11,7 +11,7 @@ export async function up(db: Kysely<DB>): Promise<void> {
       name: "zoomerHoldSpeedIncrease",
       value: "0.5",
     })
-    .onConflict(oc=>oc.doNothing())
+    .onConflict((oc) => oc.doNothing())
     .execute()
 
   await db
@@ -21,7 +21,7 @@ export async function up(db: Kysely<DB>): Promise<void> {
       name: "zoomerHoldEnabled",
       value: "true",
     })
-    .onConflict(oc=>oc.doNothing())
+    .onConflict((oc) => oc.doNothing())
     .execute()
 }
 

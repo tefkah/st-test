@@ -16,7 +16,12 @@ import {
   getNextFragment,
   getPreviousFragment,
 } from "@/modules/readium"
-import { nextFragmentPressed, previousFragmentPressed, zoomerHoldEnded, zoomerHoldStarted } from "@/store/actions"
+import {
+  nextFragmentPressed,
+  previousFragmentPressed,
+  zoomerHoldEnded,
+  zoomerHoldStarted,
+} from "@/store/actions"
 import { localApi } from "@/store/localApi"
 import {
   getCurrentlyPlayingBookUuid,
@@ -177,7 +182,6 @@ startAppListening({
     await Storyteller.unload()
   },
 })
-
 
 function triggerZoomerHoldHaptic() {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})

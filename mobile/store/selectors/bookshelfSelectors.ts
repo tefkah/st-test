@@ -104,8 +104,6 @@ export function getEffectivePlaybackRate(state: RootState) {
   return Math.round((rate + getZoomerHoldSpeedIncrease(state)) * 10) / 10
 }
 
-
-
 export const getFormattedPosition = createSelector(
   getPosition,
   getPlaybackRate,

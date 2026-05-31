@@ -65,7 +65,10 @@ export function SpeedItem() {
                 isZoomerHold && "text-primary",
               )}
             >
-              {isZoomerHold ? Math.round((currentSpeed + zoomerHoldSpeedIncrease) * 10) / 10 : currentSpeed}x
+              {isZoomerHold
+                ? Math.round((currentSpeed + zoomerHoldSpeedIncrease) * 10) / 10
+                : currentSpeed}
+              x
             </Text>
           )}
         </Button>
