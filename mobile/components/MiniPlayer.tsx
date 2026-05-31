@@ -255,9 +255,8 @@ export function MiniPlayer({ book, format, hidden, floatingToolbar }: Props) {
             )}
           </View>
 
-          <View className="flex-row items-center justify-between gap-3 pr-6 pl-3">
             <TouchableOpacity
-              className="w-10 p-0"
+              className="flex-row items-center justify-between gap-3 pr-6 pl-3"
               onPress={() => {
                 dispatch(bookDetailPressed({ bookUuid: book.uuid, format }))
               }}
@@ -274,13 +273,7 @@ export function MiniPlayer({ book, format, hidden, floatingToolbar }: Props) {
                   <EbookCover book={book} />
                 )}
               </View>
-            </TouchableOpacity>
-            <TouchableOpacity
-              className="flex-1 flex-col items-stretch"
-              onPress={() => {
-                dispatch(bookDetailPressed({ bookUuid: book.uuid, format }))
-              }}
-            >
+            <View className="flex-1 flex-col items-stretch">
               <Text
                 maxFontSizeMultiplier={1.25}
                 numberOfLines={1}
@@ -303,8 +296,8 @@ export function MiniPlayer({ book, format, hidden, floatingToolbar }: Props) {
                   %
                 </Text>
               </View>
+</View>
             </TouchableOpacity>
-          </View>
         </HideableView>
       </View>
     )

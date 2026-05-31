@@ -48,6 +48,7 @@ export const defaultPreferences: Preferences = {
     animation: true,
   },
   floatingToolbar: false,
+  zoomerHoldSpeedIncrease: 0.5,
   readaloudColor: "yellow",
   customFonts: [],
   automaticRewind: {
@@ -131,4 +132,6 @@ export interface Preferences {
   automaticRewind: AutomaticRewindPreferences
   logLevel: "debug" | "info" | "error"
   floatingToolbar: boolean
+  // amount added to the playback rate while holding to speed up (zoomer-hold)
+  zoomerHoldSpeedIncrease: number
 }
