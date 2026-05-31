@@ -143,6 +143,8 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
 
     val onLocatorChange by EventDispatcher()
     val onMiddleTouch by EventDispatcher()
+    val onZoomerHoldStart by EventDispatcher()
+    val onZoomerHoldEnd by EventDispatcher()
     val onBookmarksActivate by EventDispatcher()
     val onDoubleTouch by EventDispatcher()
     val onSelection by EventDispatcher()
@@ -222,6 +224,10 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
 
         if (finalProps.marginRight != oldProps?.marginRight) {
             setCssVar("--st-padding-right", "${finalProps.marginRight}px")
+        }
+
+        if (finalProps.isPlaying != oldProps?.isPlaying) {
+            setWebIsPlaying(finalProps.isPlaying)
         }
 
         if (finalProps.isPlaying && finalProps.locator != null) {
@@ -341,6 +347,25 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 """
                 (function() {
                   document.body.style.setProperty('${name}', '${value}')
+                })();
+            """.trimIndent()
+            )
+        }
+    }
+
+    // keeps the in-page hold detector in sync with playback, and suppresses the
+    // webview's own long-press text selection while playing so it can't fight the hold
+    private fun setWebIsPlaying(isPlaying: Boolean) {
+        val activity: FragmentActivity? = appContext.currentActivity as FragmentActivity?
+        val select = if (isPlaying) "none" else "auto"
+
+        activity?.lifecycleScope?.launch {
+            navigator?.evaluateJavascript(
+                """
+                (function() {
+                  if (globalThis.storyteller) { storyteller.isPlaying = ${isPlaying}; }
+                  document.documentElement.style.webkitUserSelect = '${select}';
+                  document.documentElement.style.userSelect = '${select}';
                 })();
             """.trimIndent()
             )
@@ -564,6 +589,48 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 globalThis.storyteller = {};
                 storyteller.doubleClickTimeout = null;
                 storyteller.touchMoved = false;
+                storyteller.isPlaying = ${props!!.isPlaying};
+                storyteller.zoomerHoldTimer = null;
+                storyteller.zoomerHoldFired = false;
+                storyteller.ZOOMER_HOLD_MS = 400;
+
+                storyteller.clearZoomerHoldTimer = () => {
+                    if (storyteller.zoomerHoldTimer) {
+                        clearTimeout(storyteller.zoomerHoldTimer);
+                        storyteller.zoomerHoldTimer = null;
+                    }
+                }
+
+                storyteller.zoomerHoldStartHandler = (event) => {
+                    storyteller.touchMoved = false;
+                    storyteller.zoomerHoldFired = false;
+                    storyteller.clearZoomerHoldTimer();
+                    if (!storyteller.isPlaying || event.touches.length !== 1) return;
+                    storyteller.zoomerHoldTimer = setTimeout(() => {
+                        storyteller.zoomerHoldTimer = null;
+                        if (storyteller.touchMoved || !document.getSelection().isCollapsed) return;
+                        storyteller.zoomerHoldFired = true;
+                        storytellerAPI.handleZoomerHoldStart();
+                    }, storyteller.ZOOMER_HOLD_MS);
+                }
+
+                storyteller.zoomerHoldMoveHandler = (event) => {
+                    storyteller.touchMoved = true;
+                    storyteller.clearZoomerHoldTimer();
+                }
+
+                storyteller.zoomerHoldEndHandler = (event) => {
+                    storyteller.clearZoomerHoldTimer();
+                    if (storyteller.zoomerHoldFired) {
+                        storyteller.zoomerHoldFired = false;
+                        storytellerAPI.handleZoomerHoldEnd();
+                    }
+                }
+
+                document.addEventListener('touchstart', storyteller.zoomerHoldStartHandler);
+                document.addEventListener('touchmove', storyteller.zoomerHoldMoveHandler);
+                document.addEventListener('touchend', storyteller.zoomerHoldEndHandler);
+                document.addEventListener('touchcancel', storyteller.zoomerHoldEndHandler);
 
                 storyteller.touchStartHandler = (event) => {
                     storyteller.touchMoved = false;
@@ -574,6 +641,13 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
                 }
 
                 storyteller.touchEndHandler = (event) => {
+                    // need to be sure to clear
+                    storyteller.clearZoomerHoldTimer();
+                    // dont turn page
+                    if (storyteller.zoomerHoldFired) {
+                        event.preventDefault();
+                        return;
+                    }
                     if (storyteller.touchMoved || !document.getSelection().isCollapsed || event.changedTouches.length !== 1) return;
 
                     event.bubbles = true
@@ -723,6 +797,16 @@ class EpubView(context: Context, appContext: AppContext) : ExpoView(context, app
     @JavascriptInterface
     fun handleSelectionCleared() {
         onSelection(mapOf("cleared" to true))
+    }
+
+    @JavascriptInterface
+    fun handleZoomerHoldStart() {
+        onZoomerHoldStart(mapOf())
+    }
+
+    @JavascriptInterface
+    fun handleZoomerHoldEnd() {
+        onZoomerHoldEnd(mapOf())
     }
 
     private suspend fun onLocatorChanged(locator: Locator) {

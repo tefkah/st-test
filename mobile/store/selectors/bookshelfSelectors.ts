@@ -82,6 +82,30 @@ export function getPlaybackRate(state: RootState) {
   return preferences.data?.audio?.speed ?? 1
 }
 
+// zoomer-hold adds this amount to the persisted rate while held; configurable
+// via the global preference, falling back to this default
+export const DEFAULT_ZOOMER_HOLD_SPEED_INCREASE = 0.5
+
+export function getIsZoomerHoldActive(state: RootState) {
+  return state.bookshelf.zoomerHoldActive
+}
+
+export function getZoomerHoldSpeedIncrease(state: RootState) {
+  const preferences = localApi.endpoints.getGlobalPreferences.select()(state)
+  return (
+    preferences.data?.zoomerHoldSpeedIncrease ??
+    DEFAULT_ZOOMER_HOLD_SPEED_INCREASE
+  )
+}
+
+export function getEffectivePlaybackRate(state: RootState) {
+  const rate = getPlaybackRate(state)
+  if (!getIsZoomerHoldActive(state)) return rate
+  return Math.round((rate + getZoomerHoldSpeedIncrease(state)) * 10) / 10
+}
+
+
+
 export const getFormattedPosition = createSelector(
   getPosition,
   getPlaybackRate,

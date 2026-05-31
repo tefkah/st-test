@@ -27,6 +27,7 @@ export type BookshelfState = {
   tracks: StorytellerTrack[]
   position: number
   isPlaying: boolean
+  zoomerHoldActive: boolean
   currentTrack: StorytellerTrack | null
   currentTrackIndex: number
   currentSearchQuery: string | null
@@ -41,6 +42,7 @@ const initialState: BookshelfState = {
   tracks: [],
   position: 0,
   isPlaying: false,
+  zoomerHoldActive: false,
   currentTrack: null,
   currentTrackIndex: 0,
   currentSearchQuery: null,
@@ -158,6 +160,9 @@ export const bookshelfSlice = createSlice({
     },
     searchQueryChanged(state, action: PayloadAction<{ query: string }>) {
       state.currentSearchQuery = action.payload.query
+    },
+    setZoomerHoldActive(state, action: PayloadAction<boolean>) {
+      state.zoomerHoldActive = action.payload
     },
   },
   extraReducers: (builder) => {

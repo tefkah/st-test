@@ -12,15 +12,22 @@ import {
 } from "@/components/ui/popover"
 import { Slider } from "@/components/ui/slider"
 import { Text } from "@/components/ui/text"
+import { cn } from "@/lib/utils"
 import { useAppSelector } from "@/store/appState"
 import {
   useGetBookPreferencesQuery,
   useUpdateBookPreferenceMutation,
 } from "@/store/localApi"
-import { getCurrentlyPlayingBookUuid } from "@/store/selectors/bookshelfSelectors"
+import {
+  getCurrentlyPlayingBookUuid,
+  getIsZoomerHoldActive,
+  getZoomerHoldSpeedIncrease,
+} from "@/store/selectors/bookshelfSelectors"
 
 export function SpeedItem() {
   const bookUuid = useAppSelector(getCurrentlyPlayingBookUuid)
+  const isZoomerHold = useAppSelector(getIsZoomerHoldActive)
+  const zoomerHoldSpeedIncrease = useAppSelector(getZoomerHoldSpeedIncrease)
   const { data: bookPreferences } = useGetBookPreferencesQuery(
     bookUuid
       ? {
@@ -43,15 +50,22 @@ export function SpeedItem() {
           className="h-10 w-12 sm:h-9 sm:w-11"
         >
           {currentSpeed === 1 ? (
-            <Icon as={Gauge} size={24} />
+            <Icon
+              as={Gauge}
+              size={24}
+              className={cn(isZoomerHold && "text-primary")}
+            />
           ) : (
             <Text
               numberOfLines={1}
               minimumFontScale={1}
               maxFontSizeMultiplier={1}
-              className="px-2 text-xs font-bold"
+              className={cn(
+                "px-2 text-xs font-bold",
+                isZoomerHold && "text-primary",
+              )}
             >
-              {currentSpeed}x
+              {isZoomerHold ? Math.round((currentSpeed + zoomerHoldSpeedIncrease) * 10) / 10 : currentSpeed}x
             </Text>
           )}
         </Button>

@@ -260,6 +260,8 @@ export type EPUBViewProps = {
   ) => void
   onLocatorChange?: (event: NativeSyntheticEvent<ReadiumLocator>) => void
   onMiddleTouch?: (event: NativeSyntheticEvent<void>) => void
+  onZoomerHoldStart?: (event: NativeSyntheticEvent<void>) => void
+  onZoomerHoldEnd?: (event: NativeSyntheticEvent<void>) => void
   onSelection?: (
     event: NativeSyntheticEvent<
       | {

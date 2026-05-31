@@ -41,6 +41,10 @@ import {
   down as insertFloatingToolbarsPreferenceDown,
   up as insertFloatingToolbarsPreferenceUp,
 } from "./1779757215000_insert_floating_toolbars_preference"
+import {
+  down as insertZoomerHoldSpeedIncreasePreferenceDown,
+  up as insertZoomerHoldSpeedIncreasePreferenceUp,
+} from "./1780300000000_insert_zoomer_hold_speed_increase_preference"
 
 export const migrations = {
   "1757893743063_init": {
@@ -89,4 +93,9 @@ export const migrations = {
     up: insertFloatingToolbarsPreferenceUp,
     down: insertFloatingToolbarsPreferenceDown,
   },
+  "1780300000000_insert_zoomer_hold_speed_increase_preference": {
+    up: insertZoomerHoldSpeedIncreasePreferenceUp,
+    down: insertZoomerHoldSpeedIncreasePreferenceDown,
+  },
 }
+

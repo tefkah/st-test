@@ -3,6 +3,7 @@ import {
   type UnknownAction,
   isAnyOf,
 } from "@reduxjs/toolkit"
+import * as Haptics from "expo-haptics"
 
 import {
   type BookPreferences,
@@ -15,11 +16,14 @@ import {
   getNextFragment,
   getPreviousFragment,
 } from "@/modules/readium"
-import { nextFragmentPressed, previousFragmentPressed } from "@/store/actions"
+import { nextFragmentPressed, previousFragmentPressed, zoomerHoldEnded, zoomerHoldStarted } from "@/store/actions"
 import { localApi } from "@/store/localApi"
 import {
   getCurrentlyPlayingBookUuid,
   getCurrentlyPlayingFormat,
+  getEffectivePlaybackRate,
+  getIsPlaying,
+  getIsZoomerHoldActive,
 } from "@/store/selectors/bookshelfSelectors"
 import { bookshelfSlice } from "@/store/slices/bookshelfSlice"
 import { type UUID } from "@/uuid"
@@ -171,5 +175,35 @@ startAppListening({
     logger.debug(`Mini player closed, unloading audio player`)
     await Storyteller.pause()
     await Storyteller.unload()
+  },
+})
+
+
+function triggerZoomerHoldHaptic() {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+}
+
+startAppListening({
+  actionCreator: zoomerHoldStarted,
+  effect: async (_action, listenerApi) => {
+    // the webview emits this on any long press; only act on it while playing
+    if (!getIsPlaying(listenerApi.getState())) return
+
+    listenerApi.dispatch(bookshelfSlice.actions.setZoomerHoldActive(true))
+    await Storyteller.setRate(getEffectivePlaybackRate(listenerApi.getState()))
+    triggerZoomerHoldHaptic()
+  },
+})
+
+startAppListening({
+  actionCreator: zoomerHoldEnded,
+  effect: async (_action, listenerApi) => {
+    // ignore the end of a hold we never engaged (e.g. while not playing)
+    if (!getIsZoomerHoldActive(listenerApi.getState())) return
+
+    listenerApi.dispatch(bookshelfSlice.actions.setZoomerHoldActive(false))
+    // restores the persisted base rate, since the hold increase was never persisted
+    await Storyteller.setRate(getEffectivePlaybackRate(listenerApi.getState()))
+    triggerZoomerHoldHaptic()
   },
 })

@@ -220,6 +220,8 @@ class ReadiumModule : Module(), Listener {
             Events(
                 "onLocatorChange",
                 "onMiddleTouch",
+                "onZoomerHoldStart",
+                "onZoomerHoldEnd",
                 "onSelection",
                 "onDoubleTouch",
                 "onError",

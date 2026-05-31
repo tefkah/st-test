@@ -60,6 +60,8 @@ class EPUBView: ExpoView {
     private let templates = HTMLDecorationTemplate.defaultTemplates()
     let onLocatorChange = EventDispatcher()
     let onMiddleTouch = EventDispatcher()
+    let onZoomerHoldStart = EventDispatcher()
+    let onZoomerHoldEnd = EventDispatcher()
     let onDoubleTouch = EventDispatcher()
     let onSelection = EventDispatcher()
     let onError = EventDispatcher()
@@ -113,6 +115,10 @@ class EPUBView: ExpoView {
 
         if finalProps.marginRight != oldProps?.marginRight {
             setCssVar("--st-padding-right", "\(finalProps.marginRight)")
+        }
+
+        if finalProps.isPlaying != oldProps?.isPlaying {
+            setWebIsPlaying(finalProps.isPlaying)
         }
 
         if props!.isPlaying, let locator = finalProps.locator {
@@ -265,6 +271,22 @@ class EPUBView: ExpoView {
             await epubNav.evaluateJavaScript("""
                 (function() {
                     document.body.style.setProperty('\(name)', '\(value)')
+                })();
+            """)
+        }
+    }
+
+    // keeps the in-page hold detector in sync with playback, and suppresses the
+    // webview's own long-press text selection while playing so it can't fight the hold
+    func setWebIsPlaying(_ isPlaying: Bool) {
+        guard let epubNav = navigator else {
+            return
+        }
+        Task {
+            await epubNav.evaluateJavaScript("""
+                (function() {
+                    if (globalThis.storyteller) { storyteller.isPlaying = \(isPlaying); }
+                    document.documentElement.style.webkitUserSelect = \(isPlaying ? "'none'" : "'auto'");
                 })();
             """)
         }
@@ -529,6 +551,10 @@ extension EPUBView: WKScriptMessageHandler {
                     await navigator?.goForward(options: .animated)
                 case "storytellerMiddleTouch":
                     self.onMiddleTouch()
+                case "storytellerZoomerHoldStart":
+                    self.onZoomerHoldStart()
+                case "storytellerZoomerHoldEnd":
+                    self.onZoomerHoldEnd()
                 default:
                     return
             }
@@ -561,6 +587,48 @@ extension EPUBView: EPUBNavigatorDelegate {
             globalThis.storyteller = {};
             storyteller.doubleClickTimeout = null;
             storyteller.touchMoved = false;
+            storyteller.isPlaying = \(props!.isPlaying);
+            storyteller.zoomerHoldTimer = null;
+            storyteller.zoomerHoldFired = false;
+            storyteller.ZOOMER_HOLD_MS = 400;
+
+            storyteller.clearZoomerHoldTimer = () => {
+                if (storyteller.zoomerHoldTimer) {
+                    clearTimeout(storyteller.zoomerHoldTimer);
+                    storyteller.zoomerHoldTimer = null;
+                }
+            }
+
+            storyteller.zoomerHoldStartHandler = (event) => {
+                storyteller.touchMoved = false;
+                storyteller.zoomerHoldFired = false;
+                storyteller.clearZoomerHoldTimer();
+                if (!storyteller.isPlaying || event.touches.length !== 1) return;
+                storyteller.zoomerHoldTimer = setTimeout(() => {
+                    storyteller.zoomerHoldTimer = null;
+                    if (storyteller.touchMoved || !document.getSelection().isCollapsed) return;
+                    storyteller.zoomerHoldFired = true;
+                    window.webkit.messageHandlers.storytellerZoomerHoldStart.postMessage(null);
+                }, storyteller.ZOOMER_HOLD_MS);
+            }
+
+            storyteller.zoomerHoldMoveHandler = (event) => {
+                storyteller.touchMoved = true;
+                storyteller.clearZoomerHoldTimer();
+            }
+
+            storyteller.zoomerHoldEndHandler = (event) => {
+                storyteller.clearZoomerHoldTimer();
+                if (storyteller.zoomerHoldFired) {
+                    storyteller.zoomerHoldFired = false;
+                    window.webkit.messageHandlers.storytellerZoomerHoldEnd.postMessage(null);
+                }
+            }
+
+            document.addEventListener('touchstart', storyteller.zoomerHoldStartHandler);
+            document.addEventListener('touchmove', storyteller.zoomerHoldMoveHandler);
+            document.addEventListener('touchend', storyteller.zoomerHoldEndHandler);
+            document.addEventListener('touchcancel', storyteller.zoomerHoldEndHandler);
 
             storyteller.touchStartHandler = (event) => {
                 storyteller.touchMoved = false;
@@ -571,6 +639,13 @@ extension EPUBView: EPUBNavigatorDelegate {
             }
 
             storyteller.touchEndHandler = (event) => {
+                // need to be sure to clear
+                storyteller.clearZoomerHoldTimer();
+                // dont turn page
+                if (storyteller.zoomerHoldFired) {
+                    event.preventDefault();
+                    return;
+                }
                 if (storyteller.touchMoved || !document.getSelection().isCollapsed || event.changedTouches.length !== 1) return;
 
                 event.bubbles = true
@@ -711,6 +786,8 @@ extension EPUBView: EPUBNavigatorDelegate {
         userContentController.add(self, name: "storytellerNavPrev")
         userContentController.add(self, name: "storytellerNavNext")
         userContentController.add(self, name: "storytellerMiddleTouch")
+        userContentController.add(self, name: "storytellerZoomerHoldStart")
+        userContentController.add(self, name: "storytellerZoomerHoldEnd")
         userContentController.add(self, name: "storytellerSelectionCleared")
 
         setCssVar("--st-padding-left", "\(props!.marginLeft ?? 0)px")

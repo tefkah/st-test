@@ -15,7 +15,12 @@ import {
   type EPUBViewRef,
   type ReadiumLocator,
 } from "@/modules/readium/src/Readium.types"
-import { bookDoubleTapped, bookLocatorChanged } from "@/store/actions"
+import {
+  bookDoubleTapped,
+  bookLocatorChanged,
+  zoomerHoldEnded,
+  zoomerHoldStarted,
+} from "@/store/actions"
 import { useAppDispatch, useAppSelector } from "@/store/appState"
 import {
   useGetBookBookmarksQuery,
@@ -240,6 +245,12 @@ export function Epub({ book, format, locator }: Props) {
               name: "showReaderUi",
               value: !preferences?.showReaderUi,
             })
+          }}
+          onZoomerHoldStart={() => {
+            dispatch(zoomerHoldStarted())
+          }}
+          onZoomerHoldEnd={() => {
+            dispatch(zoomerHoldEnded())
           }}
           onDoubleTouch={(event) => {
             dispatch(
