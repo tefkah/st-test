@@ -16163,6 +16163,7 @@ __metadata:
     "@babel/plugin-transform-template-literals": "npm:^7.23.3"
     "@expo-google-fonts/literata": "npm:^0.2.3"
     "@expo/metro-runtime": "npm:~56.0.14"
+    "@expo/ui": "npm:^56.0.16"
     "@handlewithcare/prosemirror-inputrules": "npm:^0.1.4"
     "@handlewithcare/prosemirror-json": "npm:^0.1.0"
     "@handlewithcare/react-prosemirror": "npm:^2.7.0"

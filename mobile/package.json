@@ -16,6 +16,7 @@
   "dependencies": {
     "@expo-google-fonts/literata": "^0.2.3",
     "@expo/metro-runtime": "~56.0.14",
+    "@expo/ui": "^56.0.16",
     "@handlewithcare/prosemirror-inputrules": "^0.1.4",
     "@handlewithcare/react-prosemirror": "^2.7.0",
     "@op-engineering/op-sqlite": "^15.1.17",

@@ -46,7 +46,16 @@ export async function updateNoteContent(
 }
 
 async function createNote(note: NewNote) {
-  await db.insertInto("note").values(note).execute()
+  await db
+    .insertInto("note")
+    .values({
+      ...note,
+      ...(note.locator && {
+        locator: JSON.stringify(note.locator) as unknown as ReadiumLocator,
+      }),
+      content: JSON.stringify(note.content) as unknown as ProseMirrorJsonNode,
+    })
+    .execute()
 }
 
 export async function createNoteFromHighlight(

@@ -1,3 +1,4 @@
+import { Host, Picker } from "@expo/ui"
 import {
   useEditorEventCallback,
   useEditorState,
@@ -10,18 +11,19 @@ import { type Selection } from "prosemirror-state"
 import { useMemo, useState } from "react"
 
 import { Icon } from "@/components/ui/icon"
-import {
-  Menubar,
-  MenubarCheckboxItem,
-  MenubarContent,
-  MenubarItem,
-  MenubarMenu,
-  MenubarRadioGroup,
-  MenubarRadioItem,
-  MenubarTrigger,
-} from "@/components/ui/menubar"
+// import {
+//   Menubar,
+//   MenubarCheckboxItem,
+//   MenubarContent,
+//   MenubarItem,
+//   MenubarMenu,
+//   MenubarRadioGroup,
+//   MenubarRadioItem,
+//   MenubarTrigger,
+// } from "@/components/ui/menubar"
 import { Text } from "@/components/ui/text"
 import { schema } from "@/database/notes/schema"
+import { View } from "react-native"
 
 const nodeTypeNameMap = {
   paragraph: "Normal",
@@ -30,16 +32,6 @@ const nodeTypeNameMap = {
 
 export function NoteEditorToolbar() {
   const editorState = useEditorState()
-
-  const [value, setValue] = useState<string | undefined>()
-
-  function onValueChange(val: string | undefined) {
-    if (typeof val === "string") {
-      setValue(val)
-      return
-    }
-    setValue(undefined)
-  }
 
   const onTextblockChange = useEditorEventCallback((view, value: string) => {
     const [nodeType, levelString] = value.split(" ")
@@ -147,32 +139,17 @@ export function NoteEditorToolbar() {
   })
 
   return (
-    <Menubar value={value} onValueChange={onValueChange}>
-      <MenubarMenu value="textblock">
-        <MenubarTrigger>
-          <Text>{name}</Text>
-        </MenubarTrigger>
-        <MenubarContent>
-          <MenubarRadioGroup value={name} onValueChange={onTextblockChange}>
-            <MenubarRadioItem value="Normal">
-              <Text>Normal</Text>
-            </MenubarRadioItem>
-            <MenubarRadioItem value="Heading 1">
-              <Text>Heading 1</Text>
-            </MenubarRadioItem>
-            <MenubarRadioItem value="Heading 2">
-              <Text>Heading 2</Text>
-            </MenubarRadioItem>
-            <MenubarRadioItem value="Heading 3">
-              <Text>Heading 3</Text>
-            </MenubarRadioItem>
-            <MenubarRadioItem value="Blockquote">
-              <Text>Blockquote</Text>
-            </MenubarRadioItem>
-          </MenubarRadioGroup>
-        </MenubarContent>
-      </MenubarMenu>
-      <MenubarMenu value="lists">
+    <View className="flex-row items-center gap-1 px-2 py-1">
+      <Host className="h-9 min-w-25">
+        <Picker selectedValue={name} onValueChange={onTextblockChange}>
+          <Picker.Item value="Normal" label="Normal" />
+          <Picker.Item value="Heading 1" label="Heading 1" />
+          <Picker.Item value="Heading 2" label="Heading 2" />
+          <Picker.Item value="Heading 3" label="Heading 3" />
+          <Picker.Item value="Blockquote" label="Blockquote" />
+        </Picker>
+      </Host>
+      {/*      <MenubarMenu value="lists">
         <MenubarTrigger>
           <Text>Lists</Text>
         </MenubarTrigger>
@@ -226,6 +203,7 @@ export function NoteEditorToolbar() {
           </MenubarCheckboxItem>
         </MenubarContent>
       </MenubarMenu>
-    </Menubar>
+*/}{" "}
+    </View>
   )
 }

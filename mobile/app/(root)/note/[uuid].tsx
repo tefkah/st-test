@@ -1,12 +1,12 @@
+import { skipToken } from "@reduxjs/toolkit/query"
 import deepmerge from "deepmerge"
 import { useLocalSearchParams, useRouter } from "expo-router"
-import { ChevronDown } from "lucide-react-native"
-import { View } from "react-native"
+import { ChevronDown, ExternalLink } from "lucide-react-native"
+import { TouchableOpacity, View } from "react-native"
 
 import { highlightTints, highlightUnderlines } from "@/colors"
 import { LoadingView } from "@/components/LoadingView"
 import NoteEditor from "@/components/notes/NoteEditor"
-import { Button } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { LiterataFontName } from "@/fonts"
@@ -16,7 +16,9 @@ import { type ReadiumLocator } from "@/modules/readium/src/Readium.types"
 import { bookmarkPressed } from "@/store/actions"
 import { useAppDispatch, useAppSelector } from "@/store/appState"
 import {
+  useGetBookPositionsQuery,
   useGetBookPreferencesQuery,
+  localApi,
   useGetBookQuery,
   useGetGlobalPreferencesQuery,
   useGetHighlightQuery,
@@ -42,15 +44,13 @@ export default function NoteScreen() {
   return (
     <View className="android:pt-safe pb-safe relative flex-1 gap-4 px-4">
       <View className="mb-2 -ml-2 w-full flex-row items-center pt-3">
-        <Button
-          variant="ghost"
-          size="icon"
+        <TouchableOpacity
           onPress={() => {
             router.back()
           }}
         >
           <Icon as={ChevronDown} size={24} />
-        </Button>
+        </TouchableOpacity>
         <Text variant="h3">Edit note</Text>
       </View>
       <TouchableOpacity
@@ -115,7 +115,10 @@ function Highlight({ uuid, bookUuid }: { uuid: UUID; bookUuid: UUID }) {
   const title =
     toc && highlight && getHrefChapterTitle(highlight.locator.href, toc)
 
-  const positions = (book?.readaloud ?? book?.ebook)?.positions
+  const { data: positions } = useGetBookPositionsQuery(book ? {
+    bookUuid: book.uuid,
+    format: book.readaloud ? 'readaloud' : 'ebook',
+  } : skipToken)
 
   const chapterPositions = positions?.filter(
     (position) => position.href === highlight?.locator.href,
@@ -179,7 +182,10 @@ function Locator({
   const toc = (book?.readaloud?.epubManifest ?? book?.ebook?.manifest)?.toc
   const title = toc && getHrefChapterTitle(locator.href, toc)
 
-  const positions = (book?.readaloud ?? book?.ebook)?.positions
+  const { data: positions } = useGetBookPositionsQuery(book ? {
+    bookUuid: book.uuid,
+    format: book.readaloud ? 'readaloud' : 'ebook',
+  } : skipToken)
 
   const { data: bookPreferences } = useGetBookPreferencesQuery({
     uuid: bookUuid,

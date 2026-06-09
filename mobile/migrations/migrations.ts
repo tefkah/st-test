@@ -14,10 +14,6 @@ import {
   up as addCrispWhiteUp,
 } from "./1767276420645_add_crisp_white_theme"
 import {
-  down as addNotesDown,
-  up as addNotesUp,
-} from "./1767587419181_add_notes"
-import {
   down as insertLogLevelDown,
   up as insertLogLevelUp,
 } from "./1770082660466_insert_log_level"
@@ -45,6 +41,10 @@ import {
   down as insertFloatingToolbarsPreferenceDown,
   up as insertFloatingToolbarsPreferenceUp,
 } from "./1779757215000_insert_floating_toolbars_preference"
+import {
+  down as addNotesDown,
+  up as addNotesUp,
+} from "./1781030403727_add_notes"
 
 export const migrations = {
   "1757893743063_init": {
@@ -61,7 +61,7 @@ export const migrations = {
   },
   "1766770316988_server_cascade_delete": { up: serverCascadeDeleteUp },
   "1766772044082_timestamp_real": { up: timestampRealUp },
-  "1767587419181_add_notes": { up: addNotesUp, down: addNotesDown },
+  "1781030403727_add_notes": { up: addNotesUp, down: addNotesDown },
   "1767276420645_add_crisp_white_theme": {
     up: addCrispWhiteUp,
     down: addCrispWhiteDown,
