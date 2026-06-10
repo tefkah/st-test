@@ -53,6 +53,48 @@ export function buildAudiobookLocator(
   }
 }
 
+function clampProgression(value: number): number {
+  return Math.min(Math.max(value, 0), 1)
+}
+
+export function buildAudiobookLocatorFromReadingOrder(
+  readingOrder: ReadiumLink[],
+  relativeUri: string,
+  position: number,
+): ReadiumLocator | null {
+  const track = readingOrder.find((link) => link.href === relativeUri)
+  if (!track) return null
+
+  let prevDuration = 0
+  let totalDuration = 0
+  let foundCurrent = false
+  for (const link of readingOrder) {
+    if (link.href === relativeUri) {
+      foundCurrent = true
+    } else if (!foundCurrent) {
+      prevDuration += link.duration ?? 0
+    }
+    totalDuration += link.duration ?? 0
+  }
+
+  const trackDuration = track.duration ?? 0
+
+  return {
+    href: track.href,
+    ...(track.title !== undefined ? { title: track.title } : {}),
+    type: track.type ?? "",
+    locations: {
+      fragments: [`t=${position}`],
+      progression: trackDuration
+        ? clampProgression(position / trackDuration)
+        : 0,
+      totalProgression: totalDuration
+        ? clampProgression((prevDuration + position) / totalDuration)
+        : 0,
+    },
+  }
+}
+
 export function getAudiobookLocatorPosition(
   locator: ReadiumLocator,
   readingOrder: ReadiumLink[] = [],

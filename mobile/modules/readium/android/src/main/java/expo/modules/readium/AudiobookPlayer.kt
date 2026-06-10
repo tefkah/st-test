@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -48,6 +49,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -153,12 +155,31 @@ class PlaybackService : MediaLibraryService() {
 
         // mediaId format for playable book placeholders: "book:{uuid}:{format}"
         const val BOOK_ID_PREFIX = "book:"
+
+        const val BACKGROUND_PROGRESS_TASK = "StorytellerBackgroundProgress"
+
+        private const val PROGRESS_PERSIST_INTERVAL_MS = 60_000L
     }
 
     private var mediaSession: MediaLibrarySession? = null
     private var player: ExoPlayer? = null
+    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var mediaIdToClips = mapOf<String, List<OverlayPar>>()
     private var clipEventMessage: PlayerMessage? = null
+
+    @Volatile
+    private var appControllerCount = 0
+
+    private val hasAppController: Boolean
+        get() = appControllerCount > 0
+
+    private val progressHandler = Handler(Looper.getMainLooper())
+    private val periodicProgressRunnable = object : Runnable {
+        override fun run() {
+            fireProgressPersist()
+            progressHandler.postDelayed(this, PROGRESS_PERSIST_INTERVAL_MS)
+        }
+    }
     private var root = MediaItem.Builder()
         .setMediaId(ROOT_ID)
         .setMediaMetadata(
@@ -239,6 +260,31 @@ class PlaybackService : MediaLibraryService() {
             }
         })
 
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) {
+                    startPeriodicProgressPersist()
+                } else {
+                    stopPeriodicProgressPersist()
+                    fireProgressPersist()
+                }
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                fireProgressPersist()
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int
+            ) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                    fireProgressPersist()
+                }
+            }
+        })
+
         mediaSession =
             with(
                 MediaLibrarySession.Builder(this, player, getCallback())
@@ -295,6 +341,68 @@ class PlaybackService : MediaLibraryService() {
         this.player = player
     }
 
+    private fun startPeriodicProgressPersist() {
+        progressHandler.removeCallbacks(periodicProgressRunnable)
+        progressHandler.postDelayed(periodicProgressRunnable, PROGRESS_PERSIST_INTERVAL_MS)
+    }
+
+    private fun stopPeriodicProgressPersist() {
+        progressHandler.removeCallbacks(periodicProgressRunnable)
+    }
+
+    private fun fireProgressPersist() {
+        if (hasAppController) return
+        val player = player ?: return
+        val item = player.currentMediaItem ?: return
+        val extras = item.mediaMetadata.extras
+        val format = extras?.getString("format") ?: return
+        val bookUuid = extras.getString("bookUuid") ?: return
+        val positionMs = player.currentPosition
+        if (positionMs < 0) return
+
+        val data = Bundle().apply {
+            putString("bookUuid", bookUuid)
+            putString("relativeUri", item.mediaId)
+            putDouble("position", positionMs / 1000.0)
+            putDouble("timestamp", System.currentTimeMillis().toDouble())
+            putString("format", format)
+        }
+
+        serviceScope.launch {
+            if (format == "readaloud") {
+                val currentClip = searchForClip(
+                    mediaIdToClips[item.mediaId] ?: return@launch,
+                    positionMs / 1000.0
+                ) ?: return@launch
+                val locator = buildReadaloudLocatorJson(bookUuid, currentClip) ?: return@launch
+                data.putString("locator", locator)
+            }
+
+            try {
+                HeadlessJsBridge.run(this@PlaybackService, BACKGROUND_PROGRESS_TASK, data)
+            } catch (e: Exception) {
+                Log.w("StorytellerPlayback", "Failed to start Android Auto progress task", e)
+            }
+        }
+    }
+
+    private suspend fun buildReadaloudLocatorJson(bookUuid: String, clip: OverlayPar): String? {
+        val href = Url.fromEpubHref(clip.textResource) ?: return null
+
+        return runCatching {
+            BookService.buildFragmentLocator(bookUuid, href, clip.fragmentId).toJSON().toString()
+        }.getOrElse {
+            JSONObject().apply {
+                put("href", clip.textResource)
+                put("type", "application/xhtml+xml")
+                put("locations", JSONObject().apply {
+                    put("fragments", JSONArray().put(clip.fragmentId))
+                    put("cssSelector", "#${clip.fragmentId}")
+                })
+            }.toString()
+        }
+    }
+
     /** Called when swiping the activity away from recents. */
     override fun onTaskRemoved(rootIntent: Intent?) {
         // If the player is playing, trigger a pause so that the
@@ -314,9 +422,11 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         super.onDestroy()
         release()
+        serviceScope.cancel()
     }
 
     private fun release() {
+        stopPeriodicProgressPersist()
         mediaSession?.run {
             player.release()
             release()
@@ -329,6 +439,10 @@ class PlaybackService : MediaLibraryService() {
 
     private fun sortClips(bookUuid: String) {
         val clips = BookService.getOverlayClips(bookUuid)
+        setMediaIdToClips(clips)
+    }
+
+    private fun setMediaIdToClips(clips: List<OverlayPar>) {
         val mediaIdToClipsMutable =
             mutableMapOf<String, MutableList<OverlayPar>>().withDefault { mutableListOf() }
         for (clip in clips) {
@@ -337,6 +451,14 @@ class PlaybackService : MediaLibraryService() {
             mediaIdToClipsMutable[clip.audioResource] = trackClips
         }
         mediaIdToClips = mediaIdToClipsMutable
+    }
+
+    private fun seedReadaloudClips(bookUuid: String) {
+        val clips = dbHelper.getReadaloudClips(bookUuid)?.let { parseStoredClips(it) } ?: return
+        if (clips.isEmpty()) return
+
+        BookService.setClips(bookUuid, clips)
+        setMediaIdToClips(clips)
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
@@ -457,6 +579,10 @@ class PlaybackService : MediaLibraryService() {
             val (bookUuid, format) = parts
             val entry = dbHelper.getBook(bookUuid, format) ?: continue
 
+            if (format == "readaloud") {
+                seedReadaloudClips(bookUuid)
+            }
+
             val tracks = tracksFromManifest(entry)
             if (tracks.isEmpty()) continue
 
@@ -527,7 +653,10 @@ class PlaybackService : MediaLibraryService() {
                 .setMediaType(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER)
                 .apply {
                     entry.author?.let { setArtist(it) }
-                    setExtras(Bundle().apply { putString("bookUuid", entry.uuid) })
+                    setExtras(Bundle().apply {
+                        putString("bookUuid", entry.uuid)
+                        putString("format", entry.format)
+                    })
                 }
                 .build()
 
@@ -782,6 +911,12 @@ class PlaybackService : MediaLibraryService() {
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo
             ): MediaSession.ConnectionResult {
+                if (controller.packageName == this@PlaybackService.packageName &&
+                    !session.isMediaNotificationController(controller)
+                ) {
+                    appControllerCount++
+                }
+
                 val isAutomotiveController = session.isAutomotiveController(controller)
                 val isAutoCompanionController =
                     session.isAutoCompanionController(controller)
@@ -819,6 +954,11 @@ class PlaybackService : MediaLibraryService() {
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo
             ) {
+                if (controller.packageName == this@PlaybackService.packageName &&
+                    !session.isMediaNotificationController(controller)
+                ) {
+                    appControllerCount = (appControllerCount - 1).coerceAtLeast(0)
+                }
                 automotiveControllers.remove(controller.packageName)
                 super.onDisconnected(session, controller)
             }

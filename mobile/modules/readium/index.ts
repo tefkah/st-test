@@ -18,6 +18,7 @@ export { default as ReadiumView } from "./src/ReadiumView"
 export {
   AUDIOBOOK_TOC_LOOKAHEAD_SECONDS,
   buildAudiobookLocator,
+  buildAudiobookLocatorFromReadingOrder,
   getAudiobookLocatorDetails,
   getAudiobookLocatorPosition,
   getAudiobookTocItemAtPosition,
