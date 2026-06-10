@@ -1,5 +1,3 @@
-import { AppRegistry } from "react-native"
-
 import { logger } from "@/logger"
 import { syncPositions } from "@/store/listeners/positionSyncListener"
 import { persistAudioProgress } from "@/store/persistence/audioProgress"
@@ -17,7 +15,7 @@ type BackgroundAudioProgressData = {
   locator?: unknown
 }
 
-async function backgroundAudioProgressTask(
+export async function backgroundAudioProgressTask(
   data: BackgroundAudioProgressData,
 ): Promise<void> {
   try {
@@ -55,8 +53,3 @@ async function backgroundAudioProgressTask(
     logger.error(`backgroundAudioProgressTask failed: ${String(e)}`)
   }
 }
-
-AppRegistry.registerHeadlessTask(
-  BACKGROUND_AUDIO_PROGRESS_TASK,
-  () => backgroundAudioProgressTask,
-)

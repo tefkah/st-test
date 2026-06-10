@@ -1,3 +1,3 @@
-import "./tasks/backgroundAudioProgressTask"
+import "./tasks/headlessTasks"
 
 import "expo-router/entry"
