@@ -350,15 +350,15 @@ class PlaybackService : MediaLibraryService() {
         progressHandler.removeCallbacks(periodicProgressRunnable)
     }
 
-    private fun fireProgressPersist(): Job? {
-        if (hasAppController) return null
-        val player = player ?: return null
-        val item = player.currentMediaItem ?: return null
+    private fun fireProgressPersist() {
+        if (hasAppController) return
+        val player = player ?: return
+        val item = player.currentMediaItem ?: return
         val extras = item.mediaMetadata.extras
-        val format = extras?.getString("format") ?: return null
-        val bookUuid = extras.getString("bookUuid") ?: return null
+        val format = extras?.getString("format") ?: return
+        val bookUuid = extras.getString("bookUuid") ?: return
         val positionMs = player.currentPosition
-        if (positionMs < 0) return null
+        if (positionMs < 0) return
 
         val data = Bundle().apply {
             putString("bookUuid", bookUuid)
@@ -370,10 +370,10 @@ class PlaybackService : MediaLibraryService() {
 
         if (format != "readaloud") {
             dispatchProgressPersist(data)
-            return null
+            return
         }
 
-        return serviceScope.launch {
+        serviceScope.launch {
             if (format == "readaloud") {
                 val currentClip = searchForClip(
                     mediaIdToClips[item.mediaId] ?: return@launch,
