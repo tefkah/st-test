@@ -42,14 +42,14 @@ export default function NoteScreen() {
   if (!note) return <LoadingView />
 
   return (
-    <View className="android:pt-safe pb-safe relative flex-1 gap-4 px-4">
+    <View className="pb-safe relative flex-1 gap-4 px-4">
       <View className="mb-2 -ml-2 w-full flex-row items-center pt-3">
         <TouchableOpacity
           onPress={() => {
             router.back()
           }}
         >
-          <Icon as={ChevronDown} size={24} />
+    <View className="android:pt-safe pb-safe relative flex-1 gap-4 px-4">
         </TouchableOpacity>
         <Text variant="h3">Edit note</Text>
       </View>
@@ -115,10 +115,14 @@ function Highlight({ uuid, bookUuid }: { uuid: UUID; bookUuid: UUID }) {
   const title =
     toc && highlight && getHrefChapterTitle(highlight.locator.href, toc)
 
-  const { data: positions } = useGetBookPositionsQuery(book ? {
-    bookUuid: book.uuid,
-    format: book.readaloud ? 'readaloud' : 'ebook',
-  } : skipToken)
+  const { data: positions } = useGetBookPositionsQuery(
+    book
+      ? {
+          bookUuid: book.uuid,
+          format: book.readaloud ? "readaloud" : "ebook",
+        }
+      : skipToken,
+  )
 
   const chapterPositions = positions?.filter(
     (position) => position.href === highlight?.locator.href,
@@ -182,10 +186,14 @@ function Locator({
   const toc = (book?.readaloud?.epubManifest ?? book?.ebook?.manifest)?.toc
   const title = toc && getHrefChapterTitle(locator.href, toc)
 
-  const { data: positions } = useGetBookPositionsQuery(book ? {
-    bookUuid: book.uuid,
-    format: book.readaloud ? 'readaloud' : 'ebook',
-  } : skipToken)
+  const { data: positions } = useGetBookPositionsQuery(
+    book
+      ? {
+          bookUuid: book.uuid,
+          format: book.readaloud ? "readaloud" : "ebook",
+        }
+      : skipToken,
+  )
 
   const { data: bookPreferences } = useGetBookPreferencesQuery({
     uuid: bookUuid,

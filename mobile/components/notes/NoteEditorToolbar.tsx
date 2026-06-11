@@ -3,27 +3,17 @@ import {
   useEditorEventCallback,
   useEditorState,
 } from "@handlewithcare/react-prosemirror"
-import { ListIcon, ListOrderedIcon } from "lucide-react-native"
 import { lift, setBlockType, toggleMark, wrapIn } from "prosemirror-commands"
 import { type Attrs, type NodeType } from "prosemirror-model"
 import { wrapInList } from "prosemirror-schema-list"
 import { type Selection } from "prosemirror-state"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
+import { Platform, View } from "react-native"
 
-import { Icon } from "@/components/ui/icon"
-// import {
-//   Menubar,
-//   MenubarCheckboxItem,
-//   MenubarContent,
-//   MenubarItem,
-//   MenubarMenu,
-//   MenubarRadioGroup,
-//   MenubarRadioItem,
-//   MenubarTrigger,
-// } from "@/components/ui/menubar"
 import { Text } from "@/components/ui/text"
 import { schema } from "@/database/notes/schema"
-import { View } from "react-native"
+
+import { ToolbarMenu } from "./ToolbarMenu"
 
 const nodeTypeNameMap = {
   paragraph: "Normal",
@@ -139,8 +129,8 @@ export function NoteEditorToolbar() {
   })
 
   return (
-    <View className="flex-row items-center gap-1 px-2 py-1">
-      <Host className="h-9 min-w-25">
+    <View className="border-foreground/50 flex-row items-center gap-1 rounded-md border px-2 py-1">
+      <Host className="min-w-25" style={{ paddingVertical: 0 }}>
         <Picker selectedValue={name} onValueChange={onTextblockChange}>
           <Picker.Item value="Normal" label="Normal" />
           <Picker.Item value="Heading 1" label="Heading 1" />
@@ -149,61 +139,72 @@ export function NoteEditorToolbar() {
           <Picker.Item value="Blockquote" label="Blockquote" />
         </Picker>
       </Host>
-      {/*      <MenubarMenu value="lists">
-        <MenubarTrigger>
-          <Text>Lists</Text>
-        </MenubarTrigger>
-        <MenubarContent>
-          <MenubarItem
-            onPress={() => {
-              onWrapInList(schema.nodes.bulletList)
-            }}
-          >
-            <Icon as={ListIcon} size={16} />
-            <Text>Bullet list</Text>
-          </MenubarItem>
-          <MenubarItem
-            onPress={() => {
-              onWrapInList(schema.nodes.orderedList)
-            }}
-          >
-            <Icon as={ListOrderedIcon} size={16} />
-            <Text>Numbered list</Text>
-          </MenubarItem>
-        </MenubarContent>
-      </MenubarMenu>
-      <MenubarMenu value="format">
-        <MenubarTrigger>
-          <Text>Format</Text>
-        </MenubarTrigger>
-        <MenubarContent>
-          <MenubarCheckboxItem
-            disabled={!canBold}
-            onCheckedChange={toggleBold}
-            checked={!!hasBold}
-            closeOnPress
-          >
-            <Text>Bold</Text>
-          </MenubarCheckboxItem>
-          <MenubarCheckboxItem
-            disabled={!canItalic}
-            onCheckedChange={toggleItalic}
-            checked={!!hasItalic}
-            closeOnPress
-          >
-            <Text>Italic</Text>
-          </MenubarCheckboxItem>
-          <MenubarCheckboxItem
-            disabled={!canBlockquote}
-            onCheckedChange={toggleBlockQuote}
-            checked={!!isInBlockquote}
-            closeOnPress
-          >
-            <Text>Blockquote</Text>
-          </MenubarCheckboxItem>
-        </MenubarContent>
-      </MenubarMenu>
-*/}{" "}
+      <ToolbarMenu
+        title="Lists"
+        actions={[
+          {
+            id: "bulletList",
+            title: "Bullet list",
+            ...Platform.select({
+              ios: {
+                image: "list.bullet",
+              },
+              android: {},
+            }),
+          },
+          {
+            id: "orderedList",
+            title: "Numbered list",
+            ...Platform.select({
+              ios: {
+                image: "list.number",
+              },
+              android: {},
+            }),
+          },
+        ]}
+        onPressAction={({ nativeEvent: { event } }) => {
+          if (event === "bulletList") onWrapInList(schema.nodes.bulletList)
+          else if (event === "orderedList")
+            onWrapInList(schema.nodes.orderedList)
+        }}
+      >
+        <View className="min-h-9 items-center justify-center rounded-md border px-2.5 py-1.5">
+          <Text className="text-sm">Lists</Text>
+        </View>
+      </ToolbarMenu>
+      <ToolbarMenu
+        title="Format"
+        actions={[
+          {
+            id: "bold",
+            title: "Bold",
+            state: hasBold ? "on" : "off",
+            attributes: { disabled: !canBold },
+          },
+          {
+            id: "italic",
+            title: "Italic",
+            state: hasItalic ? "on" : "off",
+            attributes: { disabled: !canItalic },
+          },
+          {
+            id: "blockquote",
+            title: "Blockquote",
+            state: isInBlockquote ? "on" : "off",
+            attributes: { disabled: !canBlockquote },
+          },
+        ]}
+        onPressAction={({ nativeEvent: { event } }) => {
+          if (event === "bold") toggleBold()
+          else if (event === "italic") toggleItalic()
+          else if (event === "blockquote") toggleBlockQuote()
+        }}
+      >
+        <View className="min-h-9 items-center justify-center rounded-md border px-2.5 py-1.5">
+          <Text className="text-sm">Format</Text>
+        </View>
+      </ToolbarMenu>
     </View>
   )
 }

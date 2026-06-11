@@ -3,7 +3,6 @@ import { useEffect } from "react"
 
 import { Epub } from "@/components/Epub"
 import { LoadingView } from "@/components/LoadingView"
-import { useFocusedRoute } from "@/hooks/useFocusedRoute"
 import { useIsFocused } from "@/hooks/useIsFocused"
 import { useIsNotBackground } from "@/hooks/useIsNotBackground"
 import { useAppDispatch, useAppSelector } from "@/store/appState"
@@ -22,14 +21,13 @@ export default function BookScreen() {
   const { data: book } = useGetBookQuery({ uuid })
   const locator = book?.position?.locator
 
-  const focusedRoute = useFocusedRoute()
   const isFocused = useIsFocused()
   const segments = useSegments()
   const isReaderSheetOpen =
     segments.includes("navigation-menu") ||
     segments.includes("speed-menu") ||
     segments.includes("reading-settings")
-    segments.includes('note')
+  segments.includes("note")
   const isNotBackground = useIsNotBackground()
 
   const isAudioLoading = useAppSelector(

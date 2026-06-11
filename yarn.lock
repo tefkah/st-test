@@ -8560,19 +8560,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@handlewithcare/react-prosemirror@npm:^2.7.0":
-  version: 2.7.0
-  resolution: "@handlewithcare/react-prosemirror@npm:2.7.0"
+"@handlewithcare/react-prosemirror@npm:^3.1.6":
+  version: 3.1.6
+  resolution: "@handlewithcare/react-prosemirror@npm:3.1.6"
   dependencies:
-    classnames: "npm:^2.3.2"
+    classnames: "npm:^2.5.1"
   peerDependencies:
+    "@tiptap/core": ^3.15.3
+    "@tiptap/pm": ^3.15.3
+    "@tiptap/react": ^3.15.3
     prosemirror-model: ^1.0.0
     prosemirror-state: ^1.0.0
-    prosemirror-view: 1.39.2
+    prosemirror-view: 1.41.7
     react: ">=17 <20"
     react-dom: ">=17 <20"
     react-reconciler: ">=0.26.1 <=0.33.0"
-  checksum: 10c0/c3136d40b0a76fef76be287d1aff43f96664c99ed82641d26fb086f179c2943efacc7eb38550df8c36cc41ae9f54a0c1a0adedf609018e54d23be9f16ad7a70a
+  peerDependenciesMeta:
+    "@tiptap/core":
+      optional: true
+    "@tiptap/pm":
+      optional: true
+    "@tiptap/react":
+      optional: true
+  checksum: 10c0/70352671d4b9c74f86ea66a44c1ceff0600187acab3429421fea7df7bb0262d2fae43a1f8907ee90fbefe9512aa63a1a1be6875f498d2d84e35c9fa07668c125
   languageName: node
   linkType: hard
 
@@ -16166,7 +16176,7 @@ __metadata:
     "@expo/ui": "npm:^56.0.16"
     "@handlewithcare/prosemirror-inputrules": "npm:^0.1.4"
     "@handlewithcare/prosemirror-json": "npm:^0.1.0"
-    "@handlewithcare/react-prosemirror": "npm:^2.7.0"
+    "@handlewithcare/react-prosemirror": "npm:^3.1.6"
     "@op-engineering/op-sqlite": "npm:^15.1.17"
     "@react-native-async-storage/async-storage": "npm:2.2.0"
     "@react-native-clipboard/clipboard": "npm:^1.16.3"
@@ -16257,10 +16267,10 @@ __metadata:
     prettier-plugin-tailwindcss: "npm:^0.6.9"
     prosemirror-commands: "npm:^1.7.1"
     prosemirror-keymap: "npm:^1.2.3"
-    prosemirror-model: "npm:^1.25.4"
+    prosemirror-model: "npm:^1.25.8"
     prosemirror-schema-list: "npm:^1.5.1"
     prosemirror-state: "npm:^1.4.4"
-    prosemirror-view: "npm:1.39.2"
+    prosemirror-view: "npm:1.41.7"
     react: "npm:19.2.3"
     react-dom: "npm:19.2.3"
     react-native: "npm:0.85.3"
@@ -22214,7 +22224,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"classnames@npm:^2.2.6, classnames@npm:^2.3.2, classnames@npm:^2.5.1":
+"classnames@npm:^2.2.6, classnames@npm:^2.5.1":
   version: 2.5.1
   resolution: "classnames@npm:2.5.1"
   checksum: 10c0/afff4f77e62cea2d79c39962980bf316bacb0d7c49e13a21adaadb9221e1c6b9d3cdb829d8bb1b23c406f4e740507f37e1dcf506f7e3b7113d17c5bab787aa69
@@ -38256,12 +38266,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prosemirror-model@npm:^1.0.0, prosemirror-model@npm:^1.20.0, prosemirror-model@npm:^1.21.0, prosemirror-model@npm:^1.25.4":
-  version: 1.25.4
-  resolution: "prosemirror-model@npm:1.25.4"
+"prosemirror-model@npm:^1.0.0, prosemirror-model@npm:^1.20.0, prosemirror-model@npm:^1.21.0, prosemirror-model@npm:^1.25.8":
+  version: 1.25.8
+  resolution: "prosemirror-model@npm:1.25.8"
   dependencies:
     orderedmap: "npm:^2.0.0"
-  checksum: 10c0/5ba99a235497df3452c0e2dfb71ee05d898fb9cb539c2a92583524fc4f337d8abab5c6b49b3af242c86327ea27cce41c7169a1e0c7bb4f7ef1502b311bd00cfc
+  checksum: 10c0/6a96c6f4e1cf10ce40e9e244c02fb9a4025490f1aba97c72420bb5ac748c30a457c8cd11c1a777e782e5089d129580c792f3c2c0ac5c28049af15415d05d7759
   languageName: node
   linkType: hard
 
@@ -38296,25 +38306,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prosemirror-view@npm:1.39.2":
-  version: 1.39.2
-  resolution: "prosemirror-view@npm:1.39.2"
+"prosemirror-view@npm:1.41.7, prosemirror-view@npm:^1.27.0, prosemirror-view@npm:^1.31.0":
+  version: 1.41.7
+  resolution: "prosemirror-view@npm:1.41.7"
   dependencies:
     prosemirror-model: "npm:^1.20.0"
     prosemirror-state: "npm:^1.0.0"
     prosemirror-transform: "npm:^1.1.0"
-  checksum: 10c0/b175284082a3ab1be223ba1860931d094f996c0eabf046a78271fc8136c4e9b63de2c9a51c09a1fe73a9618d269402e30a611d260f153fba595fe465f0a94cee
-  languageName: node
-  linkType: hard
-
-"prosemirror-view@npm:^1.27.0, prosemirror-view@npm:^1.31.0":
-  version: 1.41.4
-  resolution: "prosemirror-view@npm:1.41.4"
-  dependencies:
-    prosemirror-model: "npm:^1.20.0"
-    prosemirror-state: "npm:^1.0.0"
-    prosemirror-transform: "npm:^1.1.0"
-  checksum: 10c0/613e36cb27757c115ab301d3f7674e979450c928064b95fe26666765a2fc3efa80402ca8f6e4b8484e5d2f6945a14d842e1ff2900c86e4deea73613be0f42d5a
+  checksum: 10c0/e4291023c2bc9a600754015ff5a1c781abf8a4e7598e68fd4f5efd3d3550846408137225ade759d4e7caa4fb65c06cf3b71df522321a0fe07ac23c0413c06950
   languageName: node
   linkType: hard
 

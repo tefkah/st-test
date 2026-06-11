@@ -11,6 +11,8 @@ import {
   sinkListItem,
   splitListItem,
 } from "prosemirror-schema-list"
+import { Plugin } from "prosemirror-state"
+import { Decoration, DecorationSet } from "prosemirror-view"
 
 import { schema } from "./schema"
 
@@ -53,6 +55,31 @@ const rules = [
   markTypeInputRule(/(?<prefix>^|\s)_(?<content>.+)_$/d, schema.marks.italic),
 ]
 
+const placeholderPlugin = new Plugin({
+  props: {
+    decorations(state) {
+      if (state.doc.textContent) return DecorationSet.empty
+      let firstTextblockBefore = -1
+      let firstTextblockAfter = -1
+      state.doc.descendants((node, pos) => {
+        if (firstTextblockBefore >= 0) return false
+
+        if (!node.isTextblock) return true
+
+        firstTextblockBefore = pos
+        firstTextblockAfter = pos + node.nodeSize
+        return false
+      })
+
+      return DecorationSet.create(state.doc, [
+        Decoration.node(firstTextblockBefore, firstTextblockAfter, {
+          class: "pm-placeholder",
+        }),
+      ])
+    },
+  },
+})
+
 export const plugins = [
   keymap({
     ...baseKeymap,
@@ -66,4 +93,5 @@ export const plugins = [
     "Mod-I": toggleMark(schema.marks.italic),
   }),
   inputRules({ rules }),
+  placeholderPlugin,
 ]

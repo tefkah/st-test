@@ -48,6 +48,12 @@ export default function NoteEditor({
         display: flex;
         flex-direction: column;
       }
+
+      .pm-placeholder::before {
+        content: "Start typing…";
+        opacity: 50%;
+        position: absolute;
+      }
     `}</style>
       <div className="bg-background flex w-full flex-1 flex-col">
         <div className="mt-4 grow overflow-y-auto">
