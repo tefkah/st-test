@@ -350,15 +350,15 @@ class PlaybackService : MediaLibraryService() {
         progressHandler.removeCallbacks(periodicProgressRunnable)
     }
 
-    private fun fireProgressPersist() {
-        if (hasAppController) return
-        val player = player ?: return
-        val item = player.currentMediaItem ?: return
+    private fun fireProgressPersist(): Job? {
+        if (hasAppController) return null
+        val player = player ?: return null
+        val item = player.currentMediaItem ?: return null
         val extras = item.mediaMetadata.extras
-        val format = extras?.getString("format") ?: return
-        val bookUuid = extras.getString("bookUuid") ?: return
+        val format = extras?.getString("format") ?: return null
+        val bookUuid = extras.getString("bookUuid") ?: return null
         val positionMs = player.currentPosition
-        if (positionMs < 0) return
+        if (positionMs < 0) return null
 
         val data = Bundle().apply {
             putString("bookUuid", bookUuid)
@@ -368,7 +368,12 @@ class PlaybackService : MediaLibraryService() {
             putString("format", format)
         }
 
-        serviceScope.launch {
+        if (format != "readaloud") {
+            dispatchProgressPersist(data)
+            return null
+        }
+
+        return serviceScope.launch {
             if (format == "readaloud") {
                 val currentClip = searchForClip(
                     mediaIdToClips[item.mediaId] ?: return@launch,
@@ -378,11 +383,15 @@ class PlaybackService : MediaLibraryService() {
                 data.putString("locator", locator)
             }
 
-            try {
-                HeadlessJsBridge.run(this@PlaybackService, BACKGROUND_PROGRESS_TASK, data)
-            } catch (e: Exception) {
-                Log.w("StorytellerPlayback", "Failed to start Android Auto progress task", e)
-            }
+            dispatchProgressPersist(data)
+        }
+    }
+
+    private fun dispatchProgressPersist(data: Bundle) {
+        try {
+            HeadlessJsBridge.run(this@PlaybackService, BACKGROUND_PROGRESS_TASK, data)
+        } catch (e: Exception) {
+            Log.w("StorytellerPlayback", "Failed to start Android Auto progress task", e)
         }
     }
 
@@ -422,10 +431,14 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         super.onDestroy()
         release()
-        serviceScope.cancel()
+        serviceScope.launch {
+            delay(2_000)
+            serviceScope.cancel()
+        }
     }
 
     private fun release() {
+        fireProgressPersist()
         stopPeriodicProgressPersist()
         mediaSession?.run {
             player.release()
