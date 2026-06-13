@@ -1,12 +1,14 @@
+import { Button as BaseNativeButton, Host, Row as BaseRow } from "@expo/ui"
 import { skipToken } from "@reduxjs/toolkit/query"
 import deepmerge from "deepmerge"
-import { Link } from "expo-router"
+import { Link, useRouter } from "expo-router"
 import { Trash2 } from "lucide-react-native"
 import { Node } from "prosemirror-model"
 import { useMemo } from "react"
 import { Pressable } from "react-native"
 import { ScrollView } from "react-native-gesture-handler"
 import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable"
+import { withUniwind } from "uniwind"
 
 import { highlightTints, highlightUnderlines } from "@/colors"
 import { useReaderFormSheetScrollPaddingBottom } from "@/components/toolbarItems/readerFormSheetLayout"
@@ -20,21 +22,44 @@ import { useColorTheme } from "@/hooks/useColorTheme"
 import { cn } from "@/lib/utils"
 import { positionToPageCount } from "@/links"
 import {
+  useCreateDetachedNoteMutation,
+  useCreateNoteFromLocatorMutation,
   useDeleteNoteMutation,
   useGetBookNotesQuery,
   useGetBookPreferencesQuery,
+  useGetBookQuery,
   useGetGlobalPreferencesQuery,
 } from "@/store/localApi"
-import { type UUID } from "@/uuid"
+import { type UUID, randomUUID } from "@/uuid"
+
+const NativeButton = withUniwind(BaseNativeButton)
+const Row = withUniwind(BaseRow, {
+  spacing: {
+    fromClassName: "className",
+    styleProperty: "gap",
+  },
+  alignment: {
+    fromClassName: "className",
+    styleProperty: "alignItems",
+  },
+  style: {
+    fromClassName: "className",
+  },
+})
 
 interface Props {
   bookUuid?: UUID | undefined
 }
 
 export function Notes({ bookUuid }: Props) {
+  const router = useRouter()
+
   const paddingBottom = useReaderFormSheetScrollPaddingBottom()
   const { data: notes } = useGetBookNotesQuery(
     bookUuid ? { bookUuid } : skipToken,
+  )
+  const { data: book } = useGetBookQuery(
+    bookUuid ? { uuid: bookUuid } : skipToken,
   )
 
   const { data: bookPreferences } = useGetBookPreferencesQuery(
@@ -53,8 +78,10 @@ export function Notes({ bookUuid }: Props) {
   )
 
   const [deleteNote] = useDeleteNoteMutation()
+  const [createNoteFromLocator] = useCreateNoteFromLocatorMutation()
+  const [createDetachedNote] = useCreateDetachedNoteMutation()
 
-  if (!notes || !bookUuid) return null
+  if (!book || !notes || !bookUuid) return null
 
   if (!notes.length) {
     return (
@@ -73,6 +100,38 @@ export function Notes({ bookUuid }: Props) {
       contentContainerClassName="px-2 pt-2"
       contentContainerStyle={{ paddingBottom }}
     >
+      <Host>
+        {/* TODO: How to center button content/button? */}
+        <NativeButton
+          className="w-24 py-2"
+          variant="text"
+          onPress={async () => {
+            const noteUuid = randomUUID()
+            const locator = book.position?.locator
+            if (!locator) {
+              await createDetachedNote({
+                uuid: noteUuid,
+                bookUuid,
+              })
+            } else {
+              await createNoteFromLocator({
+                uuid: noteUuid,
+                bookUuid,
+                locator,
+              })
+            }
+
+            router.push({
+              pathname: "note/[uuid]",
+              params: { uuid: noteUuid },
+            })
+          }}
+        >
+          <Row className="items-center gap-2">
+            <Text>Create note</Text>
+          </Row>
+        </NativeButton>
+      </Host>
       {notes.map((note) => {
         const locator = note.locator ?? note.highlight?.locator
         return (

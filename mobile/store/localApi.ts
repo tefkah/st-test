@@ -464,6 +464,7 @@ export const localApi = createApi({
         })
         return { data: null }
       },
+      invalidatesTags: ["Notes"],
     }),
     createNoteFromLocator: build.mutation<
       null,
@@ -478,6 +479,7 @@ export const localApi = createApi({
         })
         return { data: null }
       },
+      invalidatesTags: ["Notes"],
     }),
     createDetachedNote: build.mutation<null, { uuid: UUID; bookUuid: UUID }>({
       async queryFn({ uuid, bookUuid }) {
@@ -488,6 +490,7 @@ export const localApi = createApi({
         })
         return { data: null }
       },
+      invalidatesTags: ["Notes"],
     }),
     updateNoteContent: build.mutation<
       null,

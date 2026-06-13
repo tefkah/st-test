@@ -10,15 +10,11 @@ type NavigationMenuParams = {
 }
 
 export default function HighlightsScreen() {
-  const { uuid, format } = useGlobalSearchParams<NavigationMenuParams>()
+  const { uuid } = useGlobalSearchParams<NavigationMenuParams>()
 
   return (
     <View className="bg-background flex-1">
-      <Highlights
-        bookUuid={uuid}
-        format={format}
-        onClose={() => router.dismiss()}
-      />
+      <Highlights bookUuid={uuid} onClose={() => router.dismiss()} />
     </View>
   )
 }
