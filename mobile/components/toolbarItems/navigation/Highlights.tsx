@@ -150,7 +150,7 @@ export function Highlights({
             )}
             {highlight.locator.text?.highlight && (
               <Text
-                className="text-justify text-sm underline decoration-solid"
+                className="text-sm underline decoration-solid"
                 style={{
                   fontFamily:
                     preferences?.typography.fontFamily === "Literata"

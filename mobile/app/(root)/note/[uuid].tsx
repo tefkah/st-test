@@ -16,9 +16,9 @@ import { type ReadiumLocator } from "@/modules/readium/src/Readium.types"
 import { bookmarkPressed } from "@/store/actions"
 import { useAppDispatch, useAppSelector } from "@/store/appState"
 import {
+  localApi,
   useGetBookPositionsQuery,
   useGetBookPreferencesQuery,
-  localApi,
   useGetBookQuery,
   useGetGlobalPreferencesQuery,
   useGetHighlightQuery,
@@ -42,14 +42,14 @@ export default function NoteScreen() {
   if (!note) return <LoadingView />
 
   return (
-    <View className="pb-safe relative flex-1 gap-4 px-4">
+    <View className="android:pt-safe pb-safe relative flex-1 gap-4 px-4">
       <View className="mb-2 -ml-2 w-full flex-row items-center pt-3">
         <TouchableOpacity
           onPress={() => {
             router.back()
           }}
         >
-    <View className="android:pt-safe pb-safe relative flex-1 gap-4 px-4">
+          <Icon as={ChevronDown} size={24} />
         </TouchableOpacity>
         <Text variant="h3">Edit note</Text>
       </View>

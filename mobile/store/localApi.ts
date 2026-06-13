@@ -398,6 +398,15 @@ export const localApi = createApi({
       },
       providesTags: () => ["Highlights"],
     }),
+    getBookNotes: build.query<Note[], { bookUuid: UUID }>({
+      async queryFn({ bookUuid }) {
+        const notes = await getBookNotes(bookUuid)
+        return {
+          data: notes.sort((a, b) => compareLocators(a.locator, b.locator)),
+        }
+      },
+      providesTags: () => ["Notes"],
+    }),
     getBookBookmarks: build.query<Bookmark[], { bookUuid: UUID }>({
       async queryFn({ bookUuid }) {
         const bookmarks = await getBookBookmarks(bookUuid)
@@ -679,10 +688,12 @@ export const {
   useDeleteBookMutation,
   useDeleteBookmarksMutation,
   useDeleteHighlightMutation,
+  useDeleteNoteMutation,
   useDeleteServerMutation,
   useDownloadBookMutation,
   useGetBookBookmarksQuery,
   useGetBookHighlightsQuery,
+  useGetBookNotesQuery,
   useGetBookPositionsQuery,
   useGetBookQuery,
   useGetBookPreferencesQuery,
