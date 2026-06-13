@@ -164,8 +164,8 @@ interface Note {
   uuid: UUID
   bookUuid: UUID
   content: ProseMirrorJsonNode
-  highlightUuid: Generated<UUID>
-  locator: Generated<ReadiumLocator>
+  highlightUuid: UUID | null
+  locator: ReadiumLocator | null
   createdAt: Generated<string>
   updatedAt: Generated<string>
 }

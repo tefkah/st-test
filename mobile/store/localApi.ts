@@ -402,7 +402,12 @@ export const localApi = createApi({
       async queryFn({ bookUuid }) {
         const notes = await getBookNotes(bookUuid)
         return {
-          data: notes.sort((a, b) => compareLocators(a.locator, b.locator)),
+          data: notes.sort((a, b) =>
+            compareLocators(
+              a.locator ?? a.highlight?.locator,
+              b.locator ?? b.highlight?.locator,
+            ),
+          ),
         }
       },
       providesTags: () => ["Notes"],
@@ -719,11 +724,14 @@ export const {
   useUpdateStatusMutation,
 } = localApi
 
-function compareLocators(a: ReadiumLocator, b: ReadiumLocator) {
-  if (a.locations?.totalProgression === undefined) {
+function compareLocators(
+  a: ReadiumLocator | null | undefined,
+  b: ReadiumLocator | null | undefined,
+) {
+  if (a?.locations?.totalProgression === undefined) {
     return -1
   }
-  if (b.locations?.totalProgression === undefined) {
+  if (b?.locations?.totalProgression === undefined) {
     return 1
   }
   const totalComp = a.locations.totalProgression - b.locations.totalProgression

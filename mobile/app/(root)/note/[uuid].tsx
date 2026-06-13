@@ -1,4 +1,3 @@
-import { skipToken } from "@reduxjs/toolkit/query"
 import deepmerge from "deepmerge"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { ChevronDown, ExternalLink } from "lucide-react-native"
@@ -9,19 +8,18 @@ import { LoadingView } from "@/components/LoadingView"
 import NoteEditor from "@/components/notes/NoteEditor"
 import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
+import { type Note } from "@/database/notes"
 import { LiterataFontName } from "@/fonts"
 import { useColorTheme } from "@/hooks/useColorTheme"
-import { getHrefChapterTitle, positionToPageCount } from "@/links"
+import { positionToPageCount } from "@/links"
 import { type ReadiumLocator } from "@/modules/readium/src/Readium.types"
 import { bookmarkPressed } from "@/store/actions"
 import { useAppDispatch, useAppSelector } from "@/store/appState"
 import {
   localApi,
-  useGetBookPositionsQuery,
   useGetBookPreferencesQuery,
   useGetBookQuery,
   useGetGlobalPreferencesQuery,
-  useGetHighlightQuery,
   useGetNoteQuery,
   useUpdateNoteContentMutation,
 } from "@/store/localApi"
@@ -41,6 +39,8 @@ export default function NoteScreen() {
 
   if (!note) return <LoadingView />
 
+  const locator = note.locator ?? note.highlight?.locator
+
   return (
     <View className="android:pt-safe pb-safe relative flex-1 gap-4 px-4">
       <View className="mb-2 -ml-2 w-full flex-row items-center pt-3">
@@ -56,7 +56,7 @@ export default function NoteScreen() {
       <TouchableOpacity
         className="bg-secondary relative mx-2 my-2 rounded-lg p-4"
         onPress={async () => {
-          if (currentBook !== note.bookUuid) return
+          if (!locator || currentBook !== note.bookUuid) return
 
           router.dismiss()
 
@@ -70,7 +70,7 @@ export default function NoteScreen() {
           dispatch(
             bookmarkPressed({
               bookUuid: note.bookUuid,
-              locator: note.locator,
+              locator,
               timestamp: Date.now(),
               currentLocator: book?.position?.locator,
             }),
@@ -78,7 +78,7 @@ export default function NoteScreen() {
         }}
       >
         {note.highlightUuid && (
-          <Highlight uuid={note.highlightUuid} bookUuid={note.bookUuid} />
+          <Highlight highlight={note.highlight} bookUuid={note.bookUuid} />
         )}
         {note.locator && (
           <Locator locator={note.locator} bookUuid={note.bookUuid} />
@@ -105,36 +105,20 @@ export default function NoteScreen() {
   )
 }
 
-function Highlight({ uuid, bookUuid }: { uuid: UUID; bookUuid: UUID }) {
+function Highlight({
+  highlight,
+  bookUuid,
+}: {
+  highlight: Note["highlight"]
+  bookUuid: UUID
+}) {
   const { dark } = useColorTheme()
-  const { data: highlight } = useGetHighlightQuery({ uuid })
 
   const { data: book } = useGetBookQuery({ uuid: bookUuid })
 
-  const toc = (book?.readaloud?.epubManifest ?? book?.ebook?.manifest)?.toc
-  const title =
-    toc && highlight && getHrefChapterTitle(highlight.locator.href, toc)
-
-  const { data: positions } = useGetBookPositionsQuery(
-    book
-      ? {
-          bookUuid: book.uuid,
-          format: book.readaloud ? "readaloud" : "ebook",
-        }
-      : skipToken,
-  )
-
-  const chapterPositions = positions?.filter(
-    (position) => position.href === highlight?.locator.href,
-  )
-  const highlightPosition =
-    (chapterPositions?.findIndex(
-      (position) =>
-        (position.locations?.progression ?? 0) >=
-        (highlight?.locator.locations?.progression ?? 0),
-    ) ?? 0) + 1
-
-  const page = positionToPageCount(highlightPosition)
+  const page =
+    highlight?.locator.locations?.position &&
+    positionToPageCount(highlight.locator.locations.position)
 
   const { data: bookPreferences } = useGetBookPreferencesQuery({
     uuid: bookUuid,
@@ -150,7 +134,9 @@ function Highlight({ uuid, bookUuid }: { uuid: UUID; bookUuid: UUID }) {
 
   return (
     <>
-      <Text className="grow-0 font-bold">{title}</Text>
+      <Text className="grow-0 font-bold">
+        {highlight.locator?.title ?? book?.title}
+      </Text>
       {page !== undefined && (
         <Text className="my-2 grow-0 text-sm">Page {page}</Text>
       )}
@@ -183,18 +169,6 @@ function Locator({
 }) {
   const { data: book } = useGetBookQuery({ uuid: bookUuid })
 
-  const toc = (book?.readaloud?.epubManifest ?? book?.ebook?.manifest)?.toc
-  const title = toc && getHrefChapterTitle(locator.href, toc)
-
-  const { data: positions } = useGetBookPositionsQuery(
-    book
-      ? {
-          bookUuid: book.uuid,
-          format: book.readaloud ? "readaloud" : "ebook",
-        }
-      : skipToken,
-  )
-
   const { data: bookPreferences } = useGetBookPreferencesQuery({
     uuid: bookUuid,
   })
@@ -205,23 +179,14 @@ function Locator({
     ? globalPreferences && deepmerge(globalPreferences, bookPreferences)
     : globalPreferences
 
-  const chapterPositions = positions?.filter(
-    (position) => position.href === locator.href,
-  )
-
-  const position =
-    (chapterPositions?.findIndex(
-      (position) =>
-        (position.locations?.progression ?? 0) >=
-        (locator.locations?.progression ?? 0),
-    ) ?? 0) + 1
-
-  const page = positionToPageCount(position)
+  const page =
+    locator.locations?.position &&
+    positionToPageCount(locator.locations.position)
 
   return (
     <>
       <Text className="text-foreground grow-0 font-sans text-sm font-bold">
-        {title}
+        {locator.title ?? book?.title}
       </Text>
       {page !== undefined && (
         <Text className="text-foreground my-2 grow-0 font-sans text-xs">

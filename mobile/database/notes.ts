@@ -1,5 +1,6 @@
 import { type ProseMirrorJsonNode } from "@handlewithcare/prosemirror-json"
-import { type Insertable, type Selectable } from "kysely"
+import { type Insertable } from "kysely"
+import { jsonObjectFrom } from "kysely/helpers/sqlite"
 
 import { type ReadiumLocator } from "@/modules/readium/src/Readium.types"
 import { type UUID } from "@/uuid"
@@ -8,19 +9,18 @@ import { db } from "./db"
 import { type DB } from "./schema"
 
 export type NewNote = Insertable<DB["note"]>
-export type Note = Selectable<DB["note"]>
 
-export async function getBookNotes(bookUuid: UUID): Promise<Note[]> {
+export async function getBookNotes(bookUuid: UUID) {
   return await db
     .selectFrom("note")
-    .select([
-      "uuid",
-      "highlightUuid",
-      "locator",
-      "createdAt",
-      "updatedAt",
-      "bookUuid",
-      "content",
+    .selectAll("note")
+    .select((eb) => [
+      jsonObjectFrom(
+        eb
+          .selectFrom("highlight")
+          .select(["highlight.uuid", "highlight.locator", "highlight.color"])
+          .whereRef("note.highlightUuid", "=", "highlight.uuid"),
+      ).as("highlight"),
     ])
     .where("bookUuid", "=", bookUuid)
     .execute()
@@ -29,10 +29,20 @@ export async function getBookNotes(bookUuid: UUID): Promise<Note[]> {
 export async function getNote(uuid: UUID) {
   return await db
     .selectFrom("note")
-    .selectAll()
+    .selectAll("note")
+    .select((eb) => [
+      jsonObjectFrom(
+        eb
+          .selectFrom("highlight")
+          .select(["highlight.uuid", "highlight.locator", "highlight.color"])
+          .whereRef("note.highlightUuid", "=", "highlight.uuid"),
+      ).as("highlight"),
+    ])
     .where("uuid", "=", uuid)
     .executeTakeFirstOrThrow()
 }
+
+export type Note = Awaited<ReturnType<typeof getNote>>
 
 export async function updateNoteContent(
   uuid: UUID,

@@ -10,11 +10,11 @@ type NavigationMenuParams = {
 }
 
 export default function NotesScreen() {
-  const { uuid, format } = useGlobalSearchParams<NavigationMenuParams>()
+  const { uuid } = useGlobalSearchParams<NavigationMenuParams>()
 
   return (
     <View className="bg-background flex-1">
-      <Notes bookUuid={uuid} format={format} />
+      <Notes bookUuid={uuid} />
     </View>
   )
 }

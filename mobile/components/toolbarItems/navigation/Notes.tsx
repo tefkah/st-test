@@ -8,6 +8,7 @@ import { Pressable } from "react-native"
 import { ScrollView } from "react-native-gesture-handler"
 import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable"
 
+import { highlightTints, highlightUnderlines } from "@/colors"
 import { useReaderFormSheetScrollPaddingBottom } from "@/components/toolbarItems/readerFormSheetLayout"
 import { Stack } from "@/components/ui/Stack"
 import { Button } from "@/components/ui/button"
@@ -15,79 +16,31 @@ import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { schema } from "@/database/notes/schema"
 import { LiterataFontName } from "@/fonts"
-import { getHrefChapterTitle, positionToPageCount } from "@/links"
+import { useColorTheme } from "@/hooks/useColorTheme"
+import { cn } from "@/lib/utils"
+import { positionToPageCount } from "@/links"
 import {
   useDeleteNoteMutation,
   useGetBookNotesQuery,
-  useGetBookPositionsQuery,
   useGetBookPreferencesQuery,
-  useGetBookQuery,
   useGetGlobalPreferencesQuery,
 } from "@/store/localApi"
 import { type UUID } from "@/uuid"
 
 interface Props {
   bookUuid?: UUID | undefined
-  format?: "readaloud" | "ebook" | "audiobook" | undefined
 }
 
-export function Notes({ bookUuid, format }: Props) {
+export function Notes({ bookUuid }: Props) {
   const paddingBottom = useReaderFormSheetScrollPaddingBottom()
   const { data: notes } = useGetBookNotesQuery(
     bookUuid ? { bookUuid } : skipToken,
   )
-  const { data: book } = useGetBookQuery(
-    bookUuid ? { uuid: bookUuid } : skipToken,
-  )
-  const toc =
-    format === "readaloud"
-      ? book?.readaloud?.epubManifest?.toc
-      : format === "ebook"
-        ? book?.ebook?.manifest?.toc
-        : undefined
-
-  const noteTitles = useMemo(() => {
-    return (
-      notes?.map((note) => {
-        return (
-          (toc ? getHrefChapterTitle(note.locator.href, toc) : null) ??
-          note.locator.title ??
-          "Untitled chapter"
-        )
-      }) ?? []
-    )
-  }, [notes, toc])
-
-  const { data: positions } = useGetBookPositionsQuery(
-    bookUuid && (format === "readaloud" || format === "ebook")
-      ? { bookUuid, format }
-      : skipToken,
-  )
-
-  const notePages = useMemo(() => {
-    if (!positions) return []
-
-    return (
-      notes?.map((note) => {
-        const chapterPositions = positions.filter(
-          (position) => position.href === note.locator.href,
-        )
-        const notePosition =
-          (chapterPositions.findIndex(
-            (position) =>
-              (position.locations?.progression ?? 0) >=
-              (note.locator.locations?.progression ?? 0),
-          ) ?? 0) + 1
-
-        const notePage = positionToPageCount(notePosition)
-        return notePage
-      }) ?? []
-    )
-  }, [notes, positions])
 
   const { data: bookPreferences } = useGetBookPreferencesQuery(
     bookUuid ? { uuid: bookUuid } : skipToken,
   )
+  const { dark } = useColorTheme()
 
   const { data: globalPreferences } = useGetGlobalPreferencesQuery()
 
@@ -120,55 +73,75 @@ export function Notes({ bookUuid, format }: Props) {
       contentContainerClassName="px-2 pt-2"
       contentContainerStyle={{ paddingBottom }}
     >
-      {notes.map((note, index) => (
-        <Swipeable
-          key={note.uuid}
-          renderRightActions={() => (
-            <Button
-              className="align-center h-full w-20 justify-center bg-red-500 sm:h-full sm:w-20"
-              variant="destructive"
-              onPress={() => {
-                deleteNote({
-                  uuid: note.uuid,
-                })
-              }}
-            >
-              <Icon as={Trash2} size={24} className="text-white" />
-            </Button>
-          )}
-        >
-          <Link
+      {notes.map((note) => {
+        const locator = note.locator ?? note.highlight?.locator
+        return (
+          <Swipeable
             key={note.uuid}
-            href={{ pathname: "note/[uuid]", params: { uuid: note.uuid } }}
-            replace
-            asChild
+            renderRightActions={() => (
+              <Button
+                className="align-center h-full w-20 justify-center bg-red-500 sm:h-full sm:w-20"
+                variant="destructive"
+                onPress={() => {
+                  deleteNote({
+                    uuid: note.uuid,
+                  })
+                }}
+              >
+                <Icon as={Trash2} size={24} className="text-white" />
+              </Button>
+            )}
           >
-            <Pressable className="h-auto flex-col items-start gap-2 rounded-md border border-transparent px-3 py-3">
-              <Text className="text-sm font-bold">{noteTitles[index]}</Text>
-              {note.locator.locations?.position != null && (
-                <Text className="text-xs">Page {notePages[index]}</Text>
-              )}
-              {note.locator.text?.highlight && (
-                <Text
-                  className="text-sm"
-                  style={{
-                    fontFamily:
-                      preferences?.typography.fontFamily === "Literata"
-                        ? LiterataFontName
-                        : preferences?.typography.fontFamily ??
-                          LiterataFontName,
-                  }}
-                >
-                  {note.locator.text.highlight}
+            <Link
+              key={note.uuid}
+              href={{ pathname: "note/[uuid]", params: { uuid: note.uuid } }}
+              replace
+              asChild
+            >
+              <Pressable className="h-auto flex-col items-start gap-2 rounded-md border border-transparent px-3 py-3">
+                {locator?.title && (
+                  <Text className="text-sm font-bold">{locator?.title}</Text>
+                )}
+                {locator?.locations?.position != null && (
+                  <Text className="text-xs">
+                    Page {positionToPageCount(locator.locations.position)}
+                  </Text>
+                )}
+                {locator?.text?.highlight && (
+                  <Text
+                    className={cn(
+                      "text-sm",
+                      note.highlight && "underline decoration-solid",
+                    )}
+                    style={{
+                      fontFamily:
+                        preferences?.typography.fontFamily === "Literata"
+                          ? LiterataFontName
+                          : preferences?.typography.fontFamily ??
+                            LiterataFontName,
+                      ...(note.highlight && {
+                        backgroundColor:
+                          highlightTints[dark ? "dark" : "light"][
+                            note.highlight.color
+                          ],
+                        textDecorationColor:
+                          highlightUnderlines[dark ? "dark" : "light"][
+                            note.highlight.color
+                          ],
+                      }),
+                    }}
+                  >
+                    {locator.text.highlight}
+                  </Text>
+                )}
+                <Text className="text-sm" numberOfLines={2}>
+                  {Node.fromJSON(schema, note.content).textContent}
                 </Text>
-              )}
-              <Text className="text-sm" numberOfLines={2}>
-                {Node.fromJSON(schema, note.content).textContent}
-              </Text>
-            </Pressable>
-          </Link>
-        </Swipeable>
-      ))}
+              </Pressable>
+            </Link>
+          </Swipeable>
+        )
+      })}
     </ScrollView>
   )
 }
