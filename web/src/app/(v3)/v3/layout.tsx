@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next"
+import  { type Metadata, type Viewport } from "next"
 import localFont from "next/font/local"
 import Script from "next/script"
 import { NextIntlClientProvider } from "next-intl"

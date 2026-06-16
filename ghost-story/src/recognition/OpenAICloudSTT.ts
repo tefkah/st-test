@@ -1,6 +1,6 @@
 import { createReadStream } from "node:fs"
 
-import type { TranscriptionCreateParamsNonStreaming } from "openai/resources/audio/transcriptions.mjs"
+import  { type TranscriptionCreateParamsNonStreaming } from "openai/resources/audio/transcriptions.mjs"
 
 import {
   type AudioFormat,
@@ -12,8 +12,8 @@ import {
   toFilePath,
 } from "../audio/index.ts"
 import { extendDeep } from "../utilities/ObjectUtilities.ts"
-import type { Timeline, TimelineEntry } from "../utilities/Timeline.ts"
-import type { Timing } from "../utilities/Timing.ts"
+import  { type Timeline, type TimelineEntry } from "../utilities/Timeline.ts"
+import  { type Timing } from "../utilities/Timing.ts"
 
 const SERVICE_ID = "openai-cloud"
 

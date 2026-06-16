@@ -50,7 +50,7 @@ export async function markup(
   for (let index = 0; index < spine.length; index++) {
     options.onProgress?.(index / spine.length)
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const spineItem = spine[index]!
 
     options.logger?.info(
@@ -95,10 +95,10 @@ export async function markupChapter(
 
   clearBodyElement(chapterXml)
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   const taggedHtml = Epub.findXmlChildByName("html", chapterXml)!
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   const taggedBody = Epub.findXmlChildByName("body", taggedHtml["html"])!
 
   const original = parseDom(Epub.getXmlChildren(body))

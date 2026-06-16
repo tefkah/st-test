@@ -61,7 +61,7 @@ function buildGapRanges(
   if (n1 > 0) {
     for (let i = 0; i < n1; i++) {
       result.push({
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         ...slots[i]!,
         audiofile: left.audiofile,
         start: left.time + (leftAvail * i) / n1,
@@ -73,7 +73,7 @@ function buildGapRanges(
   if (n2 > 0) {
     for (let i = 0; i < n2; i++) {
       result.push({
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         ...slots[n1 + i]!,
         audiofile: right.audiofile,
         start: (rightAvail * i) / n2,
@@ -110,7 +110,7 @@ export function interpolateSentenceRanges(
   const result: SentenceRange[] = []
 
   // Sentences before the very first known sentence in its chapter.
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   const first = sentenceRanges[0]!
   if (first.id > 0) {
     const slots: Slot[] = Array.from({ length: first.id }, (_, i) => ({
@@ -125,9 +125,9 @@ export function interpolateSentenceRanges(
   result.push(first)
 
   for (let idx = 1; idx < sentenceRanges.length; idx++) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const prev = sentenceRanges[idx - 1]!
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const curr = sentenceRanges[idx]!
 
     const left: Anchor = { time: prev.end, audiofile: prev.audiofile }
@@ -159,7 +159,7 @@ export function interpolateSentenceRanges(
   }
 
   // Sentences missing from the end of the last known sentence's chapter.
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   const last = sentenceRanges[sentenceRanges.length - 1]!
   const lastTotal = chapterSentenceCounts[last.chapterId] ?? last.id + 1
 

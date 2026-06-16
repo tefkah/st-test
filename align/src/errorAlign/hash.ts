@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 /**
  * TypeScript implementation of Python's built-in hash() function.
  *
@@ -167,7 +167,7 @@ function siphash13(bytes: Uint8Array, k0 = 0n, k1 = 0n): bigint {
 // targets the (overwhelmingly common) little-endian case.
 
 function encodeString(s: string): Uint8Array {
-  // eslint-disable-next-line @typescript-eslint/no-misused-spread
+  // oxlint-disable-next-line @typescript-eslint/no-misused-spread
   const codePoints = [...s].map((c) => c.codePointAt(0)!) // handles surrogates
   const maxCp = codePoints.reduce((m, cp) => (cp > m ? cp : m), 0)
 

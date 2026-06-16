@@ -68,7 +68,7 @@ async function getFilepath(
 
   if (audioFiles.length === 1 && !rpf) {
     // We just confirmed there was one of these
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     return join(filepath, audioFiles[0]!)
   }
 
@@ -79,7 +79,7 @@ async function getFilepath(
   )
   await mkdir(dirname(zipFilepath), { recursive: true })
 
-  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+  // oxlint-disable-next-line @typescript-eslint/no-invalid-void-type
   const { promise, resolve } = Promise.withResolvers<void>()
   const zipfile = new ZipFile()
   const writeStream = createWriteStream(zipFilepath)
@@ -270,7 +270,7 @@ export const GET = withHasPermission<Params>("bookRead", {
 
   if (partialResponse) {
     // We already ensured that rangeStrings has a length of 1
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const firstRangeString = rangeStrings[0]!
 
     const [startString, endString] = firstRangeString.trim().split("-") as [

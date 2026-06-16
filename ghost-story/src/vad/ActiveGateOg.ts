@@ -1,12 +1,12 @@
-/* eslint-disable no-constant-condition */
-/* eslint-disable @typescript-eslint/no-unnecessary-condition */
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable no-constant-condition */
+/* oxlint-disable @typescript-eslint/no-unnecessary-condition */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 import { type FileHandle, open, stat } from "node:fs/promises"
 
 import { fileToWav } from "../convert.ts"
 import { decodeAscii } from "../encodings/Ascii.ts"
 import { extendDeep } from "../utilities/ObjectUtilities.ts"
-import type { Timeline } from "../utilities/Timeline.ts"
+import  { type Timeline } from "../utilities/Timeline.ts"
 
 export async function detectVoiceActivity(
   filepath: string,

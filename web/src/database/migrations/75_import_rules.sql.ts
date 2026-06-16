@@ -1,7 +1,7 @@
 import { sql } from "kysely"
 
 import { db } from "@/database/connection"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 type ImportPathEntry = { path: string; importMode?: string | null }
 type SettingsRow = { value: string }

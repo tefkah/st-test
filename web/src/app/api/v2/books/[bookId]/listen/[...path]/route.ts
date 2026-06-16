@@ -18,7 +18,7 @@ import {
   getChapterFilename,
   getChapterIdFromFilename,
 } from "@/utils/audioManifest"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 type Params = Promise<{
   bookId: UUID

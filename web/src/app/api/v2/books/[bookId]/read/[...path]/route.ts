@@ -12,11 +12,11 @@ import {
   markFormatMissing,
 } from "@/database/books"
 import { getSettings } from "@/database/settings"
-import type { UserWithPermissions } from "@/database/users"
+import  { type UserWithPermissions } from "@/database/users"
 import { logger } from "@/logging"
 import { getReadiumService } from "@/services/readiumService"
 import { getContentTimestamp } from "@/utils/cacheBustingFetch"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 import { getCurrentVersion } from "@/versions"
 
 type Params = {
@@ -334,7 +334,7 @@ export const GET = async (
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-constant-condition
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-constant-condition
         while (true) {
           const { done, value } = await reader.read()
           if (done) break

@@ -68,7 +68,7 @@ export function AddBooksToSeriesItem({ selected }: Props) {
       })),
     )
     // Form isn't a stable reference, but form.setFieldValue is, I guess?
-  }, [selectedBooks]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedBooks]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   const { series: newSeries, relations } = form.values
 
@@ -87,9 +87,9 @@ export function AddBooksToSeriesItem({ selected }: Props) {
         ...relations.map((r, i) => ({
           type: "relation" as const,
           ...r,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           title: books.find((b) => b.uuid === r.bookUuid)!.title,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           updatedAt: books.find((b) => b.uuid === r.bookUuid)!.updatedAt,
           index: i,
         })),
@@ -98,9 +98,9 @@ export function AddBooksToSeriesItem({ selected }: Props) {
           bookUuid: b.uuid,
           title: b.title,
           updatedAt: b.updatedAt,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           position: b.series.find((s) => s.uuid === newSeries!.uuid)!.position,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           featured: b.series.find((s) => s.uuid === newSeries!.uuid)!.featured,
         })),
       ].sort(

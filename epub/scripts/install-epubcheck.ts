@@ -1,5 +1,5 @@
 // installs the epubcheck jar used by upgrade.test.ts
-/* eslint-disable no-console, @typescript-eslint/no-unsafe-assignment */
+/* oxlint-disable no-console, @typescript-eslint/no-unsafe-assignment */
 
 import fs from "node:fs"
 import path from "node:path"

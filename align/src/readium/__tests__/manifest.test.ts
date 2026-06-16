@@ -81,7 +81,7 @@ void describe("generateReadiumManifest", () => {
     const cliTime = endCli - startCli
 
     if (process.env["EPUB_PERF"]) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(
         `Epub.using(MemoryAdapter) + generateReadiumManifest took ${epubTime}ms; ` +
           `readium cli took ${cliTime}ms`,

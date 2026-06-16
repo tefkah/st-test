@@ -15,7 +15,7 @@
     "dist/"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsgo",
     "readme:toc": "markdown-toc --maxdepth=5 --append='\n- [API Docs](#api-docs)' --bullets='-' -i readme-stub.md",
     "readme:api": "typedoc",
     "readme": "yarn readme:api && yarn readme:toc && cat readme-stub.md > README.md && tail -n +2 gen/README.md >> README.md",
@@ -25,22 +25,18 @@
     "prepack": "yarn build"
   },
   "devDependencies": {
-    "@storyteller-platform/eslint": "workspace:*",
-    "@storyteller-platform/tsup": "workspace:^",
     "@tsconfig/strictest": "^2.0.5",
     "@types/mime-types": "^2",
     "@types/node": "^24.0.0",
     "@types/yauzl-promise": "^4",
     "@types/yazl": "^3",
-    "eslint": "^8.0.0",
     "markdown-toc": "^1.2.0",
     "remark-toc": "^9.0.0",
-    "tsup": "^8.5.0",
     "tsx": "^4.19.2",
     "typedoc": "^0.28.13",
     "typedoc-plugin-markdown": "^4.6.3",
     "typedoc-plugin-remark": "^1.2.0",
-    "typescript": "^5.9.2"
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "@readium/shared": "^2.2.0",
@@ -58,13 +54,9 @@
   "publishConfig": {
     "access": "public",
     "exports": {
-      "import": {
+      ".": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
+        "import": "./dist/index.js"
       }
     }
   }

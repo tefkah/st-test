@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 import assert from "node:assert"
 
 import { type Path } from "./beamSearch.ts"
@@ -102,7 +102,7 @@ export function getAlignments(path: Path) {
   let startHyp = 0
   let startRef = 0
 
-  // eslint-disable-next-line prefer-const
+  // oxlint-disable-next-line prefer-const
   for (let [endHyp, endRef, score] of segmentationIndices) {
     endHyp += 1
     endRef += 1

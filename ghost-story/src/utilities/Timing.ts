@@ -278,7 +278,7 @@ export class TimingAggregator {
   }
 
   print(title?: string): void {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(this.formatReport(title))
   }
 }
@@ -334,6 +334,6 @@ export function printSingleReport(
   summary: TimingSummary,
   title?: string,
 ): void {
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.log(formatSingleReport(summary, title))
 }

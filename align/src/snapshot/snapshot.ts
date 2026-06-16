@@ -55,7 +55,7 @@ export async function createAlignmentSnapshot(
   const mediaOverlayItems = Object.values(manifest)
     .map((item) => item.mediaOverlay)
     .filter((mediaOverlayId): mediaOverlayId is string => !!mediaOverlayId)
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     .map((id) => manifest[id]!)
 
   const mediaOverlays: ParsedXml[] = []
@@ -193,7 +193,7 @@ function getTextSentenceIndexByTextFragment(
     ? decodeURIComponent(textFragmentParts[0]).slice(0, -1)
     : ""
   const textFragmentStart = decodeURIComponent(
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     textFragmentPrefix ? textFragmentParts[1]! : textFragmentParts[0]!,
   )
 
@@ -223,7 +223,7 @@ function getTextSentenceIndexByIdFragment(textSrc: string) {
   const match = textSrc.match(/#.*s([0-9]+)$/)
   if (!match) return null
   const [fragment, sentenceId] = match
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   return { fragment, sentenceId: parseInt(sentenceId!, 10) }
 }
 

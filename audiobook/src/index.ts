@@ -118,7 +118,7 @@ export class Audiobook {
   ): Promise<T | null> {
     for (const entry of this.entries) {
       const value = await getter(entry)
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (value) return value
     }
 
@@ -285,7 +285,7 @@ export class Audiobook {
 
     const resources: AudiobookResource[] = []
     for (let i = 0; i < this.entries.length; i++) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const entry = this.entries[i]!
       const resource = await entry.getResource()
       if (!resource.title) {
@@ -311,7 +311,7 @@ export class Audiobook {
       )
 
       const [first] = this.inputs
-      // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+      // oxlint-disable-next-line @typescript-eslint/no-invalid-void-type
       const { promise, resolve } = Promise.withResolvers<void>()
       const zipfile = new ZipFile()
       const writeStream = createWriteStream(tmpArchivePath)

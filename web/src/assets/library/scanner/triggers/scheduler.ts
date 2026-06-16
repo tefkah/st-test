@@ -55,7 +55,7 @@ export class Scheduler {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var schedulerInstance: Scheduler | undefined
 }
 

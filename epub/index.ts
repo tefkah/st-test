@@ -13,11 +13,11 @@ import {
   resolve,
 } from "@storyteller-platform/path"
 
-import type {
-  AdapterOptions,
-  EpubStorageAdapter,
-  EpubStorageAdapterClass,
-  EpubStorageKind,
+import  {
+  type AdapterOptions,
+  type EpubStorageAdapter,
+  type EpubStorageAdapterClass,
+  type EpubStorageKind,
 } from "./adapters/interface.ts"
 import { TmpFsAdapter } from "./adapters/tmpfs.ts"
 import * as Upgrade from "./upgrade.ts"
@@ -40,7 +40,7 @@ export { TmpFsAdapter } from "./adapters/tmpfs.ts"
  * accessor instead.
  */
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
+  // oxlint-disable-next-line @typescript-eslint/no-namespace
   namespace Intl {
     interface Locale {
       textInfo: { direction: "rtl" | "ltr" }
@@ -290,7 +290,7 @@ export class Epub {
         //
         // Also attrs is undefined if there are no attrs;
         // the types are wrong.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
         if (attrs && "@_/" in attrs) {
           delete attrs["@_/"]
         }
@@ -332,7 +332,7 @@ export class Epub {
     const [seconds, millis] = secondsAndMillis.toFixed(2).split(".")
     // It's not actually possible for .split() to return fewer than one
     // item, so it's safe to assert that seconds is a defined string
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds!.padStart(2, "0")}.${millis ?? "0"}`
   }
 
@@ -541,7 +541,7 @@ export class Epub {
       this.readXhtmlItemContents.bind(this),
       // This isn't unnecessary, the generic here just isn't handling the
       // overloaded method type correctly
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       { cacheKey: ([id, as]) => `${id}:${as ?? "xhtml"}` },
     )
   }
@@ -1322,7 +1322,7 @@ export class Epub {
       const subject =
         typeof subjects[index] === "string"
           ? { value: subjects[index], authority: undefined, term: undefined }
-          : // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          : // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             subjects[index]!
 
       subject[entry.properties["property"]] = entry.value
@@ -1448,7 +1448,7 @@ export class Epub {
           ),
       )
       .sort((a, b) => {
-        /* eslint-disable @typescript-eslint/no-non-null-assertion */
+        /* oxlint-disable @typescript-eslint/no-non-null-assertion */
         const refinementA = titleRefinements.find(
           (entry) =>
             entry.properties["property"] === "display-seq" &&
@@ -1461,7 +1461,7 @@ export class Epub {
         )!
         const sortA = parseInt(refinementA.value!, 10)
         const sortB = parseInt(refinementB.value!, 10)
-        /* eslint-enable @typescript-eslint/no-non-null-assertion */
+        /* oxlint-enable @typescript-eslint/no-non-null-assertion */
         return sortA - sortB
       })
 
@@ -1474,7 +1474,7 @@ export class Epub {
           refinement.properties["property"] === "title-type",
       )
       return {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         title: entry.value!,
         type: titleType?.value ?? null,
       }
@@ -1606,7 +1606,7 @@ export class Epub {
 
       const metadataEntries = Epub.getXmlChildren(metadata)
       for (let i = metadataEntries.length - 1; i >= 0; i--) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         const meta = metadataEntries[i]!
         if (Epub.isXmlTextNode(meta)) continue
         if (
@@ -1619,7 +1619,7 @@ export class Epub {
       }
 
       for (let i = 0; i < entries.length; i++) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         const entry = entries[i]!
         const id = nanoid()
 
@@ -2505,7 +2505,7 @@ export class Epub {
       throw new Error(`Could not find item with id "${id}" in manifest`)
 
     // readXhtmlItemContents is already explicitly bound in the constructor
-    // eslint-disable-next-line @typescript-eslint/unbound-method
+    // oxlint-disable-next-line @typescript-eslint/unbound-method
     memoize.clear(this.readXhtmlItemContents)
     const href = this.resolveInternalHref(rootfile, manifestItem.href)
     if (encoding === "utf-8") {
@@ -2797,7 +2797,7 @@ export class Epub {
 
       const metadataEntries = Epub.getXmlChildren(metadataElement)
       for (let i = metadataEntries.length - 1; i >= 0; i--) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         const meta = metadataEntries[i]!
         const item = Epub.parseMetadataItem(meta)
         if (!item) continue

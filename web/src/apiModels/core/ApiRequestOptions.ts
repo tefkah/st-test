@@ -1,6 +1,6 @@
 /* istanbul ignore file */
 /* tslint:disable */
-/* eslint-disable */
+/* oxlint-disable */
 export type ApiRequestOptions = {
   readonly method:
     | "GET"

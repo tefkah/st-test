@@ -259,7 +259,7 @@ export async function align(
       `storyteller-platform-epub-${randomUUID()}`,
     )
 
-    // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+    // oxlint-disable-next-line @typescript-eslint/no-invalid-void-type
     const { promise, resolve } = Promise.withResolvers<void>()
     const zipfile = new ZipFile()
 
@@ -390,7 +390,7 @@ export class Aligner {
 
     const wordIdToFragment = new Map<number, Map<number, string>>(
       wordRanges.map((ranges) => [
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         ranges[0]!.sentenceId,
         new Map(
           ranges.map((range) => [
@@ -401,7 +401,7 @@ export class Aligner {
       ]),
     )
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const wordRangeMap = new Map(wordRanges.map((w) => [w[0]!.sentenceId, w]))
 
     if (this.textRef === "text-fragment") {
@@ -447,7 +447,7 @@ export class Aligner {
         if (this.granularity === "word") {
           const allWords: string[] = []
           for (const range of blockRanges) {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             const sentence = sentences[range.id]!
             const words: string[] = []
             for (const w of sentence.words.entries) {
@@ -627,14 +627,14 @@ export class Aligner {
       firstMatchedSentenceId: startSentence,
       firstMatchedSentenceContext: {
         prevSentence: chapterSentences[startSentence - 1]?.text ?? null,
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         matchedSentence: chapterSentences[startSentence]!.text,
         nextSentence: chapterSentences[startSentence + 1]?.text ?? null,
       },
       lastMatchedSentenceId: endSentence,
       lastMatchedSentenceContext: {
         prevSentence: chapterSentences[endSentence - 1]?.text ?? null,
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         matchedSentence: chapterSentences[endSentence]!.text,
         nextSentence: chapterSentences[endSentence + 1]?.text ?? null,
       },
@@ -758,7 +758,7 @@ export class Aligner {
 
     const withinBoundary: [number, number][] = []
     for (let i = 0; i < available.length - 1; i += 2) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const [start, end] = [available[i]!, available[i + 1]!]
       if (
         (boundary.start <= start && boundary.end >= start) ||
@@ -803,7 +803,7 @@ export class Aligner {
     for (let index = 0; index < spine.length; index++) {
       onProgress?.(index / spine.length)
 
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const spineItem = spine[index]!
 
       this.logger?.info(
@@ -835,7 +835,7 @@ export class Aligner {
       }
       if (
         chapterSentences.length < 2 &&
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         chapterSentences[0]!.words.length < 4
       ) {
         this.logger?.info(
@@ -1054,7 +1054,7 @@ function createTextRangeLargeSequences(
     const blockEnd =
       index === blockStarts.length - 1
         ? sentenceRanges.length - 1
-        : // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        : // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           blockStarts[index + 1]![0]
 
     const sentences = sentenceRanges.slice(sentenceId, blockEnd)
@@ -1106,9 +1106,9 @@ function createTextRangeSmallSequences(
       )
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const words = wordRanges.get(sentenceRange.id)!
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const wordToFragment = wordIdToFragment.get(sentenceRange.id)!
 
     return Epub.createXmlElement(
@@ -1156,7 +1156,7 @@ export function concatTranscriptions(
             (entry.startOffsetUtf16 ?? 0) + acc.transcript.length + 1,
           endOffsetUtf16:
             (entry.endOffsetUtf16 ?? 0) + acc.transcript.length + 1,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           audiofile: audiofiles[index]!,
         })),
       ],

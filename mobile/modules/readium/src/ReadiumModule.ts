@@ -11,7 +11,7 @@ import {
   type StorytellerTrack,
 } from "./Readium.types"
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line @typescript-eslint/no-explicit-any
 export type EventsMap = Record<string, (...args: any[]) => void>
 
 interface ReadiumEvents extends EventsMap {

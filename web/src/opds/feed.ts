@@ -10,7 +10,7 @@ import { db } from "@/database/connection"
 import { type Series, getSeries } from "@/database/series"
 import { type Tag, getTags } from "@/database/tags"
 import { getCoverUrl } from "@/store/api"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 export interface OPDSOptions {
   userId?: UUID

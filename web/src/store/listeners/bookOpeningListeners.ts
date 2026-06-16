@@ -15,7 +15,7 @@ import {
   translateLocator,
   traverseToc,
 } from "@/components/reader/BookService"
-import type { BookWithRelations } from "@/database/books"
+import  { type BookWithRelations } from "@/database/books"
 import { AudioPlayer, type AudioTrack } from "@/services/AudioPlayerService"
 import { syncPosition } from "@/store/actions"
 import { api, getCoverUrl } from "@/store/api"
@@ -40,7 +40,7 @@ import {
   selectReadingMode,
 } from "@/store/slices/readingSessionSlice"
 import { createCacheBustingFetch } from "@/utils/cacheBustingFetch"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 import { startAppListening } from "./listenerMiddleware"
 
@@ -634,10 +634,10 @@ startAppListening({
         }
       }
 
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
     } catch (error) {
       if (error instanceof Error && error.message.includes("cancelled")) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log("Book opening cancelled (user opened another book)")
       } else if (error instanceof PublicationLoadError) {
         console.error("Failed to load book:", error)

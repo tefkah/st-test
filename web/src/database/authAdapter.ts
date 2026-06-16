@@ -110,7 +110,7 @@ export function KyselyAdapter(
           .execute()
         return id
       })
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       return (await getUser(userId))!
     },
     async getUser(id) {
@@ -131,7 +131,7 @@ export function KyselyAdapter(
         })
         .where("id", "=", id as UUID)
         .execute()
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       return (await getUser(id as UUID))!
     },
     async deleteUser(userId) {

@@ -97,7 +97,7 @@ function Details({
         ? IconHeadphonesFilled
         : IconReadaloud
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion
   const isEpub2 = Boolean("isEpub2" in fmt && fmt.isEpub2)
 
   async function handleConfirmRemove() {

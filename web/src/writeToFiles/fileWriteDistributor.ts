@@ -11,11 +11,11 @@ import {
 import { getBook, updateBook } from "@/database/books"
 import { env } from "@/env"
 import { logger } from "@/logging"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
-import type {
-  FileWriteWorkerMessage,
-  WriteMetadataToFilesInput,
+import  {
+  type FileWriteWorkerMessage,
+  type WriteMetadataToFilesInput,
 } from "./fileWriteWorker"
 
 /**
@@ -29,10 +29,10 @@ import type {
  */
 declare global {
   // variables declared with const/let cannot be added to the global scope
-  /* eslint-disable no-var */
+  /* oxlint-disable no-var */
   var fileWriteQueue: UUID[] | undefined
   var fileWritePiscina: Piscina | undefined
-  /* eslint-enable no-var */
+  /* oxlint-enable no-var */
 }
 
 let fileWriteQueue: UUID[]

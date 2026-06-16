@@ -1,4 +1,4 @@
-import type { LucideIcon, LucideProps } from "lucide-react-native"
+import  { type LucideIcon, type LucideProps } from "lucide-react-native"
 import { withUniwind } from "uniwind"
 
 import { cn } from "@/lib/utils"

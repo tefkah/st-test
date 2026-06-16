@@ -55,7 +55,7 @@ export function InlineBookSearch({ onValueChange, booksToExclude }: Props) {
       store={combobox}
       // withinPortal={false}
       onOptionSubmit={(submitted) => {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         onValueChange(books!.find((book) => book.uuid === submitted)!)
         combobox.closeDropdown()
       }}

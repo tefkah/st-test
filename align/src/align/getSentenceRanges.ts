@@ -38,7 +38,7 @@ export type WordRange = {
   audiofile: string
 }
 
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 function findStartTimestamp(matchStartIndex: number, timeline: MappedTimeline) {
   const entry = timeline.find(
     (entry) => entry.mappedEndOffsetUtf16 > matchStartIndex,
@@ -73,7 +73,7 @@ function getAlignmentsForSentence(sentence: string, alignments: Alignment[]) {
   for (const alignment of alignments) {
     if (sentenceIndex === sentence.length) break
     if (alignment.opType !== "INSERT") {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       sentenceIndex += alignment.ref!.length + (sentenceIndex === 0 ? 0 : 1)
     }
     if (
@@ -290,7 +290,7 @@ export async function getSentenceRanges(
 
       const sentenceLengthInSlugifiedTranscript = sentenceAlignments
         .filter((a) => a.opType !== "DELETE")
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         .map((a) => a.hyp!)
         .join("-").length
 
@@ -499,7 +499,7 @@ export function getChapterDuration(sentenceRanges: SentenceRange[]) {
   let start = 0
   let end = 0
   while (i < sentenceRanges.length) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const sentenceRange = sentenceRanges[i]!
     if (sentenceRange.audiofile !== audiofile) {
       duration += end - start

@@ -33,7 +33,7 @@ const SpeedControl = () => {
           value: playbackSpeed,
           globalValue: globalPlaybackSpeed,
         }}
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         scope={currentBook!.uuid}
       >
         <div className="grid w-full grid-cols-5 gap-2 px-8">

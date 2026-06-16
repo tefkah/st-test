@@ -77,7 +77,7 @@ export function RemoveTagsFromBooksItem({ selected }: Props) {
             placeholder="Remove tags"
             data={tags.map((t) => ({
               label: t.name,
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               value: t.uuid!,
             }))}
             {...form.getInputProps("tags")}

@@ -25,7 +25,7 @@ export class ResolvedPos {
       const rem = parentOffset - offset
       path.push(node, index, start + offset)
       if (!rem) break
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       node = node.children[index]!
       if (node instanceof TextNode) break
       parentOffset = rem - 1
@@ -51,9 +51,9 @@ export class ResolvedPos {
     const index = this.index(this.depth)
     if (index === parent.children.length) return null
     const dOff = this.pos - (this.path.at(-1) as number)
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const child = parent.children[index]!
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     return dOff ? parent.children[index]!.cut(dOff) : child
   }
 

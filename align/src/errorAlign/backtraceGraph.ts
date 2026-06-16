@@ -102,7 +102,7 @@ export class BacktraceGraph {
 
   constructor(public backtrackMatrix: number[][]) {
     this.hypDim = backtrackMatrix.length
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     this.refDim = backtrackMatrix[0]!.length
     this.hypMaxIndex = this.hypDim - 1
     this.refMaxIndex = this.refDim - 1
@@ -169,10 +169,10 @@ export class BacktraceGraph {
     while (!node.isTerminal) {
       const opType: OpType = sample
         ? choose(Array.from(node.children.keys()))
-        : // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        : // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           node.children.keys().next().value!
 
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       node = node.children.get(opType)!
 
       path.push([opType, node])
@@ -243,7 +243,7 @@ export class BacktraceGraph {
       let _refIndex = refIndex + 1
       let _hypIndex = hypIndex + 1
 
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-constant-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-constant-condition
       while (true) {
         const _index: Index = [_hypIndex, _refIndex]
 
@@ -288,7 +288,7 @@ export class BacktraceGraph {
     if (!nodes.has(parentIndex)) {
       nodes.set(parentIndex, new Node(...parentIndex))
     }
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     return nodes.get(parentIndex)!
   }
 
@@ -320,9 +320,9 @@ export class BacktraceGraph {
       `Node at index ${index.toString()} does not exist in the graph.`,
     )
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const opTypeComboCode = this.backtrackMatrix[node.hypIndex]![node.refIndex]!
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const opTypeCombo = OP_TYPE_COMBO_MAP[opTypeComboCode]!
 
     for (const opType of opTypeCombo) {

@@ -1,11 +1,11 @@
-import type { Insertable, Selectable, Updateable } from "kysely"
+import  { type Insertable, type Selectable, type Updateable } from "kysely"
 
 import { BookEvents } from "@/events"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 import { type NewBookToSeries, getBooks } from "./books"
 import { db } from "./connection"
-import type { BookToSeries, DB } from "./schema"
+import  { type BookToSeries, type DB } from "./schema"
 
 export type Series = Selectable<DB["series"]>
 export type NewSeries = Insertable<DB["series"]>
@@ -38,7 +38,7 @@ export function seriesQuery(userId?: UUID) {
           eb.or([
             // The $if condition ensures that this only runs when userId
             // is not null
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
             eb("collection.public", "is", null),
@@ -90,7 +90,7 @@ export async function addBooksToSeries(
           "bookToSeries.bookUuid",
           "in",
           // uuid is filtered for above
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           withNewFeatured.map(({ uuid }) => uuid!),
         )
         .execute()

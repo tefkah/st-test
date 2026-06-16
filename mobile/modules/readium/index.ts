@@ -218,16 +218,16 @@ export function parseLocalizedString(
   }
 
   if (locale in localizedString) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     return localizedString[locale]!
   }
 
   const firstLocale =
     // Localized strings all have at least one locale
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     Object.keys(localizedString)[0]!
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   return localizedString[firstLocale]!
 }
 

@@ -644,7 +644,7 @@ export function booksQuery(userId?: UUID, options?: BooksQueryOptions) {
           eb.or([
             // The $if condition ensures that this only runs when userId
             // is not null
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
             eb("collection.public", "is", null),
@@ -704,7 +704,7 @@ export async function getBooks(
   options?: BooksQueryOptions,
 ) {
   const books = await booksQuery(userId, options)
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     .$if(!!bookUuids, (qb) => qb.where("book.uuid", "in", bookUuids!))
     .execute()
 

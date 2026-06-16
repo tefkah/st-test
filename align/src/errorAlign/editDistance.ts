@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 import { range } from "itertools"
 
 import { DELIMITERS, type OpType, getOpTypeComboIndex } from "./utils.ts"

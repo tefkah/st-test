@@ -1,6 +1,6 @@
 /* istanbul ignore file */
 /* tslint:disable */
-/* eslint-disable */
+/* oxlint-disable */
 import { ApiError } from "./ApiError"
 import type { ApiRequestOptions } from "./ApiRequestOptions"
 import type { ApiResult } from "./ApiResult"

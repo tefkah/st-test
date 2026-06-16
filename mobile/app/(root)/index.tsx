@@ -130,7 +130,7 @@ export default function Home() {
           }}
         >
           <Image
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            // oxlint-disable-next-line @typescript-eslint/no-require-imports
             source={require("../../assets/Storyteller_Logo.png")}
             className="h-12 w-12"
           />

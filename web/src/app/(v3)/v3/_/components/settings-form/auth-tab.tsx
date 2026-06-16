@@ -12,7 +12,7 @@ import {
 import { Providers } from "@/auth/providers"
 import { cn } from "@/cn"
 import { FallbackIcon, ProviderIcons } from "@/components/icons/ProviderIcons"
-import type { UserPermissionSet } from "@/database/users"
+import  { type UserPermissionSet } from "@/database/users"
 
 import { Button } from "@v3/_/components/ui/button"
 import {

@@ -61,7 +61,7 @@ export class Root {
       throw new RangeError(`Position ${pos} outside of fragment`)
     }
     for (let i = 0, curPos = 0; ; i++) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const cur = this.children[i]!
       const end = curPos + cur.nodeSize
       if (end >= pos) {
@@ -86,7 +86,7 @@ export class Root {
       } else {
         children.push(child)
       }
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       pos += children.at(-1)!.nodeSize
     }
     return this.copy({ children })
@@ -212,7 +212,7 @@ export class Node {
       } else {
         children.push(child)
       }
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       pos += children.at(-1)!.nodeSize
     }
     return this.copy({ children })
@@ -241,7 +241,7 @@ export class Node {
       throw new RangeError(`Position ${pos} outside of fragment`)
     }
     for (let i = 0, curPos = 0; ; i++) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const cur = this.children[i]!
       const end = curPos + cur.nodeSize
       if (end >= pos) {

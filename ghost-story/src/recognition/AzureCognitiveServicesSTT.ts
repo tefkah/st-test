@@ -9,8 +9,8 @@ import {
   prepareWavForService,
   toReadStream,
 } from "../audio/index.ts"
-import type { Timeline } from "../utilities/Timeline.ts"
-import type { Timing } from "../utilities/Timing.ts"
+import  { type Timeline } from "../utilities/Timeline.ts"
+import  { type Timing } from "../utilities/Timing.ts"
 
 export interface AzureSTTOptions {
   subscriptionKey: string

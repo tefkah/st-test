@@ -114,7 +114,6 @@
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^1.44.1",
-    "@storyteller-platform/eslint": "workspace:*",
     "@tailwindcss/postcss": "^4.1.18",
     "@tsconfig/strictest": "^2.0.5",
     "@types/better-sqlite3": "^7.6.11",
@@ -133,15 +132,13 @@
     "@types/yazl": "^3",
     "babel-plugin-react-compiler": "^19.1.0-rc.3",
     "esbuild": "^0.28.0",
-    "eslint": "^8.0.0",
-    "eslint-plugin-react-compiler": "^19.1.0-rc.2",
     "kysely-codegen": "^0.18.5",
     "next-openapi-gen": "^0.1.2",
     "postcss": "^8.4.49",
     "postcss-preset-mantine": "^1.17.0",
     "postcss-simple-vars": "^7.0.1",
     "tailwindcss": "^4.1.18",
-    "typescript": "^5.9.2",
+    "typescript": "^6.0.3",
     "typescript-plugin-css-modules": "^5.0.1"
   }
 }

@@ -57,7 +57,7 @@ import {
   useUpdateStatusMutation,
 } from "@/store/localApi"
 import { useLazyGetBookQuery as useLazyGetServerBookQuery } from "@/store/serverApi"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 export default function BookDetailsScreen() {
   const router = useRouter()

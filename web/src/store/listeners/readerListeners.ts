@@ -25,7 +25,7 @@ import {
   textNavigatedFromAudio,
   userRequestedTextNavigation,
 } from "@/store/actions"
-import type { AppDispatch, RootState } from "@/store/appState"
+import  { type AppDispatch, type RootState } from "@/store/appState"
 import {
   getNavigator,
   getPositions,

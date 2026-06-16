@@ -47,7 +47,7 @@ async function getBooks() {
           .whereRef("audiobook.bookUuid", "=", "book.uuid"),
       ).as("audiobook"),
       jsonObjectFrom(
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call
         eb
           // @ts-expect-error This is the name for this table during this migration
           .selectFrom("alignedBook")
@@ -59,7 +59,7 @@ async function getBooks() {
             "alignedBook.createdAt",
             "alignedBook.updatedAt",
           ])
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
           .whereRef("alignedBook.bookUuid", "=", "book.uuid"),
       ).as("alignedBook"),
     ])
@@ -213,7 +213,7 @@ export default async function migrate() {
       const newAlignedDir = paths.getInternalReadaloudFilepath(book)
       renameSync(legacyAlignedDir, newAlignedDir)
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+      // oxlint-disable-next-line @typescript-eslint/no-unsafe-call
       await db
         // @ts-expect-error This was briefly named aligned_book
         .updateTable("alignedBook")
@@ -222,9 +222,9 @@ export default async function migrate() {
           status: "ALIGNED",
           filepath: newAlignedDir,
         })
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
         .where("bookUuid", "=", book.uuid)
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
         .execute()
 
       if (book.alignedBook) {
@@ -236,14 +236,14 @@ export default async function migrate() {
     } catch (e) {
       if (e instanceof Error && "code" in e && e.code === "ENOENT") {
         logger.info("Skipped aligned ebook (missing)")
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-call
         await db
           // @ts-expect-error This was briefly named aligned_book
           .deleteFrom("alignedBook")
           // @ts-expect-error This was briefly named aligned_book
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
           .where("bookUuid", "=", book.uuid)
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
           .execute()
       } else {
         logger.error(`Failed to migrate aligned ebook`)
@@ -275,7 +275,7 @@ export default async function migrate() {
         if (book.alignedBook?.filepath) {
           const ext = extname(epubCoverName)
           // @ts-expect-error This is what the table was called briefly
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument
           using epub = await Epub.from(book.alignedBook.filepath)
           const prevCoverItem = await epub.getCoverImageItem()
           await epub.setCoverImage(
@@ -283,7 +283,7 @@ export default async function migrate() {
             await readFile(newEpubCoverPath),
           )
           // @ts-expect-error This is what the table was called briefly
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument
           await epub.saveAndClose(book.alignedBook.filepath)
         }
       }

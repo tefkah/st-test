@@ -28,11 +28,11 @@ export class TextFragmentFactory {
   findMinimalFragment(spanIndex: number): string {
     const span = this.spans[spanIndex]
     if (!span) throw new RangeError(`Span index ${spanIndex} out of bounds`)
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const startPos = this.spanStarts[spanIndex]!
 
     const chars = runes(span)
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const firstChar = chars[0]!
     const candidates =
       this.charPositions.get(firstChar)?.filter((pos) => pos < startPos) ?? []
@@ -43,7 +43,7 @@ export class TextFragmentFactory {
 
       const char = chars[i]
       for (let j = 0; j < candidates.length; j++) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         const candidate = candidates[j]!
         if (this.runes[candidate + i] !== char) {
           toRemove.push(j)
@@ -100,7 +100,7 @@ export class TextFragmentFactory {
         const toRemove: number[] = []
         const char = this.runes[startPos - p]
         for (let j = 0; j < candidates.length; j++) {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           const candidate = candidates[j]!
           if (this.runes[candidate - p] !== char) {
             toRemove.push(j)

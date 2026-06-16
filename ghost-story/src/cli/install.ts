@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 
 import {
   createReadStream,
@@ -109,7 +109,7 @@ export async function downloadFile(options: DownloadOptions): Promise<void> {
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-constant-condition
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-constant-condition
     while (true) {
       const { done, value } = await reader.read()
 

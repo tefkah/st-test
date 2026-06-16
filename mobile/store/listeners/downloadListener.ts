@@ -16,9 +16,9 @@ import {
   getPositions,
   openPublication,
 } from "@/modules/readium"
-import type {
-  ReadiumClip,
-  ReadiumLocator,
+import  {
+  type ReadiumClip,
+  type ReadiumLocator,
 } from "@/modules/readium/src/Readium.types"
 import { localApi } from "@/store/localApi"
 import {

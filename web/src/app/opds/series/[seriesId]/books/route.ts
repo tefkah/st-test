@@ -9,7 +9,7 @@ import {
   getOPDSConfig,
   opdsPaginationOptions,
 } from "@/opds/utils"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 export const dynamic = "force-dynamic"
 

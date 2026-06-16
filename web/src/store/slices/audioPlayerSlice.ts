@@ -2,7 +2,7 @@ import { type PayloadAction, createSlice } from "@reduxjs/toolkit"
 
 // There is obviously no "empty line within import group" here, as there's only
 // one line. Seems like a bug.
-// eslint-disable-next-line import/order
+// oxlint-disable-next-line import/order
 import {
   type AudioState,
   type AudioTrack,

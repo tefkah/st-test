@@ -1,4 +1,4 @@
-import type { Database } from "better-sqlite3"
+import  { type Database } from "better-sqlite3"
 import {
   CamelCasePlugin,
   Kysely,
@@ -11,7 +11,7 @@ import { logger } from "@/logging"
 
 import { BooleanPlugin } from "./plugins/booleanPlugin"
 import { DatePlugin } from "./plugins/datePlugin"
-import type { DB } from "./schema"
+import  { type DB } from "./schema"
 
 export function createKyselyDb(sqlite: Database): Kysely<DB> {
   return new Kysely<DB>({

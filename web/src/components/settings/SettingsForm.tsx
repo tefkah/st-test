@@ -34,7 +34,7 @@ import {
 } from "@tabler/icons-react"
 import { useMemo, useRef, useState } from "react"
 
-import type { Settings } from "@/apiModels"
+import  { type Settings } from "@/apiModels"
 import { MP3_CBR_BITRATE_OPTIONS } from "@/assets/audio/mp3Bitrates"
 import {
   cronExpressionToMinutes,

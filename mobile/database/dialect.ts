@@ -1,7 +1,7 @@
-import type {
-  DB as OpSqliteDatabase,
-  PreparedStatement,
-  Scalar,
+import  {
+  type DB as OpSqliteDatabase,
+  type PreparedStatement,
+  type Scalar,
 } from "@op-engineering/op-sqlite"
 import {
   CompiledQuery,

@@ -14,7 +14,7 @@ function getCurrencySymbols(locale: Intl.Locale) {
   const demoNumber = 123456.789
   const currencyFormat = new Intl.NumberFormat(locale, {
     style: "currency",
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     currency: region ? getCurrency(locale.maximize().region!)! : "USD",
   })
 

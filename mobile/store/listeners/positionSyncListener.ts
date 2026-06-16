@@ -129,7 +129,7 @@ startAppListening({
     listenerApi.unsubscribe()
 
     const { result } = listenerApi.fork(async (forkApi) => {
-      // eslint-disable-next-line no-constant-condition
+      // oxlint-disable-next-line no-constant-condition
       while (true) {
         if (AppState.currentState === "active") {
           await syncPositions(listenerApi.dispatch)

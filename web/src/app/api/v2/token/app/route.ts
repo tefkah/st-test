@@ -34,7 +34,7 @@ export const GET: ReturnType<typeof nextAuth.auth> = await (nextAuth.auth(
   async (request) => {
     if (request.auth) {
       const token = await createAccessToken(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         { sub: request.auth.user.username! },
         addMinutes(new Date(), 5),
       )

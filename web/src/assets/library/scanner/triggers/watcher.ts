@@ -387,7 +387,7 @@ export class Watcher {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var libraryWatcherInstance: Watcher | undefined
 }
 

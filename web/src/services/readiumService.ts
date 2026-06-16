@@ -219,7 +219,7 @@ export class ReadiumService {
 
       const isHealthy = await this.checkHealth()
       // it might have changed since the last check
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (!isHealthy && !this.isShuttingDown) {
         logger.warn("Readium service health check failed, attempting restart")
         this.stop()
@@ -410,10 +410,10 @@ export class ReadiumService {
 // routes and instrumentation
 declare global {
   // need to use var for globalThis
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var readiumServiceInstance: ReadiumService | null
   // need to use var for globalThis
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var readiumServiceShutdownHandlersAttached: boolean | undefined
 }
 

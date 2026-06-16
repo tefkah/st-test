@@ -1,6 +1,6 @@
 /* istanbul ignore file */
 /* tslint:disable */
-/* eslint-disable */
+/* oxlint-disable */
 import type { Body_login_token_post } from "../models/Body_login_token_post"
 import type { Body_upload_audio_books__book_id__audio_post } from "../models/Body_upload_audio_books__book_id__audio_post"
 import type { Body_upload_epub_books_epub_post } from "../models/Body_upload_epub_books_epub_post"

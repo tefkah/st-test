@@ -4,13 +4,13 @@ import { join } from "node:path"
 import { cwd } from "node:process"
 
 import Db, { type Database } from "better-sqlite3"
-import type { Kysely } from "kysely"
+import  { type Kysely } from "kysely"
 
 import { getSafeFilepathSegment } from "@/assets/paths"
 import { replaceDatabase } from "@/database/connection"
 import { createKyselyDb } from "@/database/factory"
-import type { DB } from "@/database/schema"
-import type { Settings } from "@/database/settingsTypes"
+import  { type DB } from "@/database/schema"
+import  { type Settings } from "@/database/settingsTypes"
 
 const SCHEMA_PATH = join(cwd(), "..", "schema.sql")
 

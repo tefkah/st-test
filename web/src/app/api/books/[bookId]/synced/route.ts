@@ -74,7 +74,7 @@ export const GET = withHasPermission<Params>("bookDownload")(async (
 
   if (partialResponse) {
     // We already ensured that rangeStrings has a length of 1
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const firstRangeString = rangeStrings[0]!
 
     const [startString, endString] = firstRangeString.trim().split("-") as [

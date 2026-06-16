@@ -1,5 +1,5 @@
-/* eslint-disable prefer-const */
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable prefer-const */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 
 /*
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others

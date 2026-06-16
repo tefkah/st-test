@@ -105,9 +105,9 @@ function* combinations<T>(iterable: Iterable<T>, r: number) {
   }
   const indices = Array.from(range(r))
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   yield indices.map((i) => pool[i]!)
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
   while (true) {
     let i
     find: {
@@ -118,13 +118,13 @@ function* combinations<T>(iterable: Iterable<T>, r: number) {
       }
       return
     }
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     indices[i]! += 1
     for (const j of range(i + 1, r)) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       indices[j] = indices[j - 1]! + 1
     }
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     yield indices.map((i) => pool[i]!)
   }
 }
@@ -145,7 +145,7 @@ export const OP_TYPE_COMBO_MAP = Array.from(enumerate(opTypePowerset())).reduce<
   Record<number, OpType[]>
 >((acc, [i, opTypes]) => ({ ...acc, [i]: opTypes }), {})
 export function getOpTypeComboIndex(ops: OpType[]): number {
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   return find(
     enumerate(opTypePowerset()),
     ([_i, set]) =>
@@ -246,7 +246,7 @@ export function unpackRegexMatch<Args extends unknown[]>(
     ...args: Args
   ): [string, [number, number]][] {
     const matches = tokenizer(text, ...args)
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     return matches.map((match) => [match[1]!, match.indices![1]!])
   }
 }
@@ -266,7 +266,7 @@ export function translateSlice(
   if (sliceIndices.length === 0) {
     return null
   }
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   return [sliceIndices[0]!, sliceIndices.at(-1)! + 1] as const
 }
 

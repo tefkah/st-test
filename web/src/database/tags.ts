@@ -1,11 +1,11 @@
-import type { Selectable } from "kysely"
+import  { type Selectable } from "kysely"
 
 import { BookEvents } from "@/events"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 import { getBooks } from "./books"
 import { db } from "./connection"
-import type { DB } from "./schema"
+import  { type DB } from "./schema"
 
 export type Tag = Selectable<DB["tag"]>
 
@@ -34,7 +34,7 @@ export async function getTags(userId?: UUID) {
           eb.or([
             // The $if condition ensures that this only runs when userId
             // is not null
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
             eb("collection.public", "is", null),
@@ -70,7 +70,7 @@ export async function getTagByUuid(tagUuid: UUID, userId?: UUID) {
         )
         .where((eb) =>
           eb.or([
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
             eb("collection.public", "is", null),

@@ -8,7 +8,7 @@ type Entry = {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var writeIntentPending: Map<string, Entry> | undefined
 }
 

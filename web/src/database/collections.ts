@@ -45,7 +45,7 @@ export async function getCollection(
         )
         .where((eb) =>
           eb.or([
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
           ]),
@@ -79,7 +79,7 @@ export async function getCollections(userId?: UUID) {
         )
         .where((eb) =>
           eb.or([
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
           ]),

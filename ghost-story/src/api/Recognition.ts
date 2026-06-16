@@ -1,5 +1,5 @@
-import type { ReadStream } from "node:fs"
-import type { Readable } from "node:stream"
+import  { type ReadStream } from "node:fs"
+import  { type Readable } from "node:stream"
 
 import {
   type AudioFormat,
@@ -10,9 +10,9 @@ import {
 } from "../audio/index.ts"
 import { type ConversionMode, getConversionMode } from "../config.ts"
 import { type Language, type RecognitionEngine } from "../constants.ts"
-import type { OpenAICloudSTTOptions } from "../recognition/OpenAICloudSTT.ts"
-import type { WhisperCppOptions } from "../recognition/WhisperCppSTT.ts"
-import type { WhisperServerOptions } from "../recognition/WhisperServerSTT.ts"
+import  { type OpenAICloudSTTOptions } from "../recognition/OpenAICloudSTT.ts"
+import  { type WhisperCppOptions } from "../recognition/WhisperCppSTT.ts"
+import  { type WhisperServerOptions } from "../recognition/WhisperServerSTT.ts"
 import { getShortLanguageCode } from "../utilities/Locale.ts"
 import { extendDeep } from "../utilities/ObjectUtilities.ts"
 import {

@@ -1,5 +1,5 @@
-import type { FrameManager } from "@readium/navigator"
-import type { Locator } from "@readium/shared"
+import  { type FrameManager } from "@readium/navigator"
+import  { type Locator } from "@readium/shared"
 import {
   type PayloadAction,
   createSelector,
@@ -7,8 +7,8 @@ import {
 } from "@reduxjs/toolkit"
 
 import { isSameLocator } from "@/components/reader/locators"
-import type { BookWithRelations } from "@/database/books"
-import type { RootState } from "@/store/appState"
+import  { type BookWithRelations } from "@/database/books"
+import  { type RootState } from "@/store/appState"
 import {
   getPublication,
   getTocItems,

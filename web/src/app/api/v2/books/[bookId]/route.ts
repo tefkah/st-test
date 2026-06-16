@@ -20,7 +20,7 @@ function isIso8601(dateString: string) {
 }
 
 // This is just a convenience to avoid type casting at the call site
-/* eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters */
+/* oxlint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters */
 function getField<Value>(formData: FormData, field: string) {
   const stringified = formData.get(field)?.valueOf() as string | undefined
   if (stringified === undefined) return stringified
@@ -168,7 +168,7 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
     {
       // We already confirmed that these are non-null above, if they're in
       // the fields array
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       ...(fields.has("title") && { title: title! }),
       ...(fields.has("subtitle") && { subtitle: subtitle }),
       ...(fields.has("language") && { language }),
@@ -183,7 +183,7 @@ export const PUT = withHasPermission<Params>("bookUpdate")(async (
       ...(fields.has("collections") && { collections }),
       ...(fields.has("tags") && { tags }),
       ...(fields.has("status") && {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         status: { statusUuid: status!, userId: request.auth.user.id },
       }),
       ...(fields.has("rating") && {

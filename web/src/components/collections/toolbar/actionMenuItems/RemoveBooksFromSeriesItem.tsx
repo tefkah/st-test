@@ -77,7 +77,7 @@ export function RemoveBooksFromSeriesItem({ selected }: Props) {
             placeholder="Remove from series"
             data={series.map((s) => ({
               label: s.name,
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               value: s.uuid!,
             }))}
             {...form.getInputProps("series")}

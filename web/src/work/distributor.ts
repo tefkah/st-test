@@ -24,7 +24,7 @@ import {
 import { getSettings } from "@/database/settings"
 import { env } from "@/env"
 import { logger } from "@/logging"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 import { STAGE_ORDER } from "./stages"
 import type processBook from "./worker"
@@ -42,10 +42,10 @@ export type RestartMode = false | "full" | "transcription" | "sync"
  */
 declare global {
   // variables declared with const/let cannot be added to the global scope
-  /* eslint-disable no-var */
+  /* oxlint-disable no-var */
   var controllers: Map<UUID, AbortController> | undefined
   var alignmentPiscina: Piscina | undefined
-  /* eslint-enable no-var */
+  /* oxlint-enable no-var */
 }
 
 let controllers: Map<UUID, AbortController>
@@ -121,7 +121,7 @@ export async function startProcessing(bookUuid: UUID, restart: RestartMode) {
     mutex.unlock()
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!book || !abortController) {
     logger.error("Failed to enqueue book for processing")
     return

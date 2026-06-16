@@ -96,7 +96,7 @@ export const POST = withHasPermission("bookCreate")(async (request) => {
     }
 
     const audioDirectory =
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       audio.length === 1 ? dirname(audio[0]!) : longestPrefix(audio)
 
     candidates.push({
@@ -104,7 +104,7 @@ export const POST = withHasPermission("bookCreate")(async (request) => {
       bookUuidHint: newBookUuid,
       format: "audiobook",
       filepath: audioDirectory,
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       titleHint: basename(audio[0]!, extname(audio[0]!)),
       ...(collection && { collections: [collection] }),
       importMode,

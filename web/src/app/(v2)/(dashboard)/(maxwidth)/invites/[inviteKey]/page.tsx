@@ -74,7 +74,7 @@ export default async function InvitePage(props: Props) {
     await nextAuth.signIn(providerId, { redirectTo: "/" })
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // oxlint-disable-next-line @typescript-eslint/no-unused-vars
   const { credentials: _, ...providers } =
     await fetchApiRoute<Record<string, PublicProvider>>("/auth/providers")
 

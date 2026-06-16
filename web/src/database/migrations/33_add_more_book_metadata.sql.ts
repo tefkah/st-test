@@ -22,7 +22,7 @@ export default async function migrate() {
     const syncedFilepath = getEpubAlignedFilepath(book.uuid)
     try {
       epub = await Epub.from(syncedFilepath)
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       createdAt = (await stat(syncedFilepath)).mtime
         .toISOString()
         .replaceAll("T", " ")
@@ -33,7 +33,7 @@ export default async function migrate() {
       const originalFilepath = getEpubFilepath(book.uuid)
       try {
         epub = await Epub.from(originalFilepath)
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         createdAt = (await stat(originalFilepath)).mtime
           .toISOString()
           .replaceAll("T", " ")

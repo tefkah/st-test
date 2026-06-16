@@ -143,7 +143,7 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
         ebook?.series ??
         audiobook?.series ??
         ([] as SeriesRelation[]),
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       statusUuid: (readaloud?.status?.uuid ??
         ebook?.status?.uuid ??
         audiobook?.status?.uuid)!,
@@ -167,7 +167,7 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
     },
   })
 
-  // v to make the eslint-disable-line comment stay in the correct place
+  // v to make the oxlint-disable-line comment stay in the correct place
   // prettier-ignore
   useEffect(() => {
     form.setValues({
@@ -190,7 +190,7 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
         ebook?.series ??
         audiobook?.series ??
         ([] as SeriesRelation[]),
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       statusUuid: (readaloud?.status?.uuid ??
         ebook?.status?.uuid ??
         audiobook?.status?.uuid)!,
@@ -212,7 +212,7 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
       ).map((narrator) => narrator.name),
       tags: initialTags,
     })
-  }, [ // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ // oxlint-disable-line react-hooks/exhaustive-deps
     // Form isn't a stable reference, but form.setValues is, I guess?
     audiobook?.authors,
     audiobook?.creators,
@@ -422,7 +422,7 @@ export function MergeBooksItem({ selected, onCommit }: Props) {
                       onClick={() => {
                         form.setFieldValue(
                           "publicationDate",
-                          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
                           new Date(book.publicationDate!),
                         )
                       }}

@@ -120,7 +120,7 @@ function booksQuery(userId?: UUID) {
           .whereRef("bookToCollection.bookUuid", "=", "book.uuid"),
       ).as("collections"),
       jsonObjectFrom(
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call
         eb
           // @ts-expect-error Table has been dropped
           .selectFrom("processingTask")
@@ -133,11 +133,11 @@ function booksQuery(userId?: UUID) {
             "processingTask.createdAt",
             "processingTask.updatedAt",
           ])
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
           .whereRef("processingTask.bookUuid", "=", "book.uuid")
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
           .orderBy("processingTask.updatedAt", "desc")
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access
           .limit(1),
       ).as("processingTask"),
       ...(userId
@@ -231,7 +231,7 @@ function booksQuery(userId?: UUID) {
           eb.or([
             // The $if condition ensures that this only runs when userId
             // is not null
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
             eb("collection.public", "is", null),

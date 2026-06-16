@@ -45,7 +45,7 @@ type ConfigFileCache = {
 
 // globalThis to survive Next.js module re-imports (see distributor.ts)
 declare global {
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var configFileCache: ConfigFileCache | undefined
 }
 

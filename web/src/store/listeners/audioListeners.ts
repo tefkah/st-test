@@ -91,7 +91,7 @@ startAppListening({
 
         let acc = 0
         for (let i = 0; i < tracks.length; i++) {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           const track = tracks[i]!
           acc += track.duration ?? 0
           if (acc > progress) break

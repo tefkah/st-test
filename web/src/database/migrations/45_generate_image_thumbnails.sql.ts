@@ -1,4 +1,4 @@
-import type { Stats } from "node:fs"
+import  { type Stats } from "node:fs"
 
 import { jsonObjectFrom } from "kysely/helpers/sqlite"
 

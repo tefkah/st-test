@@ -141,11 +141,11 @@ export async function upsertPosition(
     }
 
     const statuses = await tr.selectFrom("status").selectAll().execute()
-    /* eslint-disable @typescript-eslint/no-non-null-assertion */
+    /* oxlint-disable @typescript-eslint/no-non-null-assertion */
     const toRead = statuses.find((status) => status.name === "To read")!
     const reading = statuses.find((status) => status.name === "Reading")!
     const read = statuses.find((status) => status.name === "Read")!
-    /* eslint-enable @typescript-eslint/no-non-null-assertion */
+    /* oxlint-enable @typescript-eslint/no-non-null-assertion */
 
     if (
       statusUuid === toRead.uuid &&

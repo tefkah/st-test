@@ -1,4 +1,4 @@
-import type { PublicProvider } from "@auth/core/types"
+import  { type PublicProvider } from "@auth/core/types"
 import {
   Anchor,
   Button,
@@ -7,12 +7,12 @@ import {
   TextInput,
   Title,
 } from "@mantine/core"
-import type { Metadata } from "next"
+import  { type Metadata } from "next"
 import { revalidatePath } from "next/cache"
 import { forbidden } from "next/navigation"
 import { AuthError } from "next-auth"
 
-import type { User } from "@/apiModels"
+import  { type User } from "@/apiModels"
 import { fetchApiRoute } from "@/app/fetchApiRoute"
 import { createConfig, hashPassword, nextAuth } from "@/auth/auth"
 import { getSettings } from "@/database/settings"

@@ -68,7 +68,7 @@ export function StorytellerProvider({ children }: { children: ReactNode }) {
           const failed = allMigrations[failedIndex]!
           const migration = migrations[failed.name as keyof typeof migrations]
           if ("down" in migration) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // oxlint-disable-next-line @typescript-eslint/no-explicit-any
             await migration.down(db as any)
           }
         }

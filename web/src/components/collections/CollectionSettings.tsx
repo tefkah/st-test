@@ -102,7 +102,7 @@ export function CollectionSettings({ uuid }: Props) {
       users: collection.users.map((user) => user.id),
       description: collection.description,
     })
-  }, [collection]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [collection]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   const router = useRouter()
 

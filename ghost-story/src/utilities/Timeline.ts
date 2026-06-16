@@ -136,7 +136,7 @@ export function buildTranscriptFromTimeline(timeline: Timeline): string {
 
   function collectWords(entries: Timeline) {
     for (let i = 0; i < entries.length; i++) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const entry = entries[i]!
 
       if (entry.timeline) {

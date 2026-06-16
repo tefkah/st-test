@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
@@ -12,7 +12,7 @@ import {
   getVadModelPath,
 } from "../cli/config.ts"
 import { installBinary, installVadModel } from "../cli/install.ts"
-import type { Timeline } from "../utilities/Timeline.ts"
+import  { type Timeline } from "../utilities/Timeline.ts"
 
 export interface SileroOptions {
   modelDir?: string

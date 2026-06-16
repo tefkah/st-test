@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 
 import { execSync } from "node:child_process"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -8,7 +8,7 @@ import { join } from "node:path"
 
 import { z } from "zod"
 
-// eslint-disable-next-line @dword-design/import-alias/prefer-alias
+// oxlint-disable-next-line @dword-design/import-alias/prefer-alias
 import { documentedServerEnvVars } from "../src/envSchema"
 
 const START_MARKER = "<!-- AUTO-GENERATED-ENV-VARS-START -->"

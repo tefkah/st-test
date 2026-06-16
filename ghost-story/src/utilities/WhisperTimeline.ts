@@ -1,5 +1,5 @@
 import { startsWithSpacelessScript } from "./SpacelessScripts.ts"
-import type { Timeline, TimelineEntry } from "./Timeline.ts"
+import  { type Timeline, type TimelineEntry } from "./Timeline.ts"
 
 // 16k sample rate
 const WHISPER_SAMPLE_RATE = 16000

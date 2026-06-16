@@ -35,13 +35,13 @@ export type BookEvent = BookWithRelationsMessage
  */
 declare global {
   // variables declared with const/let cannot be added to the global scope
-  /* eslint-disable no-var */
+  /* oxlint-disable no-var */
   var BookEvents:
     | EventEmitter<{
         message: [BookEvent]
       }>
     | undefined
-  /* eslint-enable no-var */
+  /* oxlint-enable no-var */
 }
 
 export let BookEvents: EventEmitter<{

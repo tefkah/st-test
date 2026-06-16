@@ -137,7 +137,7 @@ async function materializeCandidates(
   if (request.kind === "folders") {
     const all: Candidate[] = []
     for (const folder of request.folders) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (ctx.signal.aborted) break
       const candidates = await listBookCandidates(
         {
@@ -165,12 +165,12 @@ async function materializeCandidates(
     const canonicalRoot = canonicalRoots[i]
     if (!root || !canonicalRoot) continue
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (ctx.signal.aborted) break
 
     const folders = await walkFolders({ root: canonicalRoot, books }, ctx)
     for (const folder of folders) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (ctx.signal.aborted) break
       const candidates = await listBookCandidates(
         {
@@ -190,7 +190,7 @@ async function materializeCandidates(
   // get all the other books (asset folders, manually imported)
   if (request.includeOrphanedBooks) {
     for (const book of books) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (ctx.signal.aborted) break
 
       const bookCandidates = candidatesFromExistingBook(book)
@@ -419,7 +419,7 @@ async function runWorkers(
       if (!group) return
 
       for (let i = 0; i < group.length; i++) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
         if (ctx.signal.aborted) return
         const candidate = group[i]
         if (!candidate) continue

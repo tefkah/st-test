@@ -23,8 +23,8 @@ import {
 } from "../cli/config.ts"
 import { installBinary, installModel } from "../cli/install.ts"
 import { type Language, type WhisperModel } from "../constants.ts"
-import type { Timeline } from "../utilities/Timeline.ts"
-import type { Timing } from "../utilities/Timing.ts"
+import  { type Timeline } from "../utilities/Timeline.ts"
+import  { type Timing } from "../utilities/Timing.ts"
 import {
   type WhisperCppTranscriptionSegment,
   calculateEffectiveProcessors,

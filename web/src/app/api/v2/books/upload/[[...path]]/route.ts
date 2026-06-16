@@ -76,7 +76,7 @@ const server = new Server({
         }
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const uploadPath = upload.storage!.path
       // make uuid dir in uploads dir
       const uuidDir = join(UPLOADS_DIR, bookUuid)

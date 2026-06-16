@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-invalid-void-type */
+/* oxlint-disable @typescript-eslint/no-invalid-void-type */
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react"
 
 import {
@@ -159,7 +159,7 @@ export const api = createApi({
       query: ({ uuid }) => `/books/${uuid}`,
       onCacheEntryAdded: async (
         { uuid },
-        /* eslint-disable-next-line @typescript-eslint/unbound-method */
+        /* oxlint-disable-next-line @typescript-eslint/unbound-method */
         { updateCachedData, cacheDataLoaded, cacheEntryRemoved },
       ) => {
         try {
@@ -336,7 +336,7 @@ export const api = createApi({
       onCacheEntryAdded: async (
         _,
         // This is safe to use unbound
-        /* eslint-disable-next-line @typescript-eslint/unbound-method */
+        /* oxlint-disable-next-line @typescript-eslint/unbound-method */
         { updateCachedData, cacheDataLoaded, cacheEntryRemoved },
       ) => {
         try {

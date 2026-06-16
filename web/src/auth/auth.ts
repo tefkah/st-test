@@ -5,7 +5,7 @@ import { Auth, createActionURL, raw, skipCSRFCheck } from "@auth/core"
 import { hash, verify as verifyPassword } from "argon2"
 import { add } from "date-fns/fp/add"
 import { type Insertable } from "kysely"
-import type { ReadonlyHeaders } from "next/dist/server/web/spec-extension/adapters/headers"
+import  { type ReadonlyHeaders } from "next/dist/server/web/spec-extension/adapters/headers"
 import { cookies, headers, headers as nextHeaders } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { type NextRequest, NextResponse } from "next/server"
@@ -15,10 +15,10 @@ import NextAuth, {
   type NextAuthRequest,
   type Session,
 } from "next-auth"
-import type {
-  OAuth2Config,
-  OAuthUserConfig,
-  OIDCConfig,
+import  {
+  type OAuth2Config,
+  type OAuthUserConfig,
+  type OIDCConfig,
 } from "next-auth/providers"
 import Credentials from "next-auth/providers/credentials"
 
@@ -39,7 +39,7 @@ import {
   updateUserByEmail,
 } from "@/database/users"
 import { env } from "@/env"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 import { Providers } from "./providers"
 
@@ -138,7 +138,7 @@ export async function createConfig(
         (p): p is CustomAuthProvider =>
           p.kind === "custom" && !!p.groupPermissions,
       )
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       .map((p) => [customProviderId(p.name), p.groupPermissions!]),
   )
   const adapter = KyselyAdapter(db, providerGroupPermissions)
@@ -242,7 +242,7 @@ export async function createConfig(
           const sessionExpiry = fromDate(maxAge)
           await adapter.createSession?.({
             sessionToken,
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             userId: user.id!,
             expires: sessionExpiry,
           })
@@ -304,7 +304,7 @@ export async function createConfig(
       (provider) =>
         ({
           // We never actually pass a function here
-          /* eslint-disable-next-line @typescript-eslint/no-misused-spread */
+          /* oxlint-disable-next-line @typescript-eslint/no-misused-spread */
           ...provider,
           allowDangerousEmailAccountLinking: true,
         }) as OAuth2Config<unknown>,
@@ -390,7 +390,7 @@ export type AppRouteHandlerFn = (
    * dynamic route).
    */
   ctx: AppRouteHandlerFnContext,
-  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+  // oxlint-disable-next-line @typescript-eslint/no-invalid-void-type
 ) => void | Response | Promise<void | Response>
 
 export const ACCESS_TOKEN_EXPIRE_DAYS = 10

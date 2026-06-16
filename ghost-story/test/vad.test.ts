@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 import { strict as assert } from "node:assert"
 import { spawn } from "node:child_process"
 import { describe, it } from "node:test"
@@ -185,7 +185,7 @@ void describe("ActiveGate VAD", () => {
     for (let i = 0; i < streamSegments.length; i++) {
       const stream = streamSegments[i]
       const batch = batchSegments[i]
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       assert.ok(stream && batch)
       assert.strictEqual(stream.isActive, batch.isActive, `segment ${i} active`)
       assert.ok(
@@ -220,7 +220,7 @@ void describe("ActiveGate VAD", () => {
     for (let i = 0; i < streamSegments.length; i++) {
       const stream = streamSegments[i]
       const batch = batchSegments[i]
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       assert.ok(stream && batch)
       assert.strictEqual(stream.isActive, batch.isActive, `segment ${i} active`)
       assert.ok(

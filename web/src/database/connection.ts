@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { cwd } from "node:process"
 
 import Db, { type Database } from "better-sqlite3"
-import type { Kysely } from "kysely"
+import  { type Kysely } from "kysely"
 import { PHASE_PRODUCTION_BUILD } from "next/constants.js"
 
 import { DB_DIR } from "@/directories"
@@ -11,7 +11,7 @@ import { env } from "@/env"
 import { logger } from "@/logging"
 
 import { createKyselyDb } from "./factory"
-import type { DB } from "./schema"
+import  { type DB } from "./schema"
 
 const SKIP_INIT =
   env.NEXT_PHASE === PHASE_PRODUCTION_BUILD ||

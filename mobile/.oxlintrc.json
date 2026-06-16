@@ -1,0 +1,14 @@
+{
+  "extends": ["../.oxlintrc.json"],
+  "plugins": ["react"],
+  "rules": {
+    "react/react-compiler": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [{ "group": ["../../*"] }]
+      }
+    ]
+  },
+  "ignorePatterns": ["ios", "android"]
+}

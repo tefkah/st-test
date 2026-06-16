@@ -5,7 +5,7 @@
  * Implements the same core methods as the iOS version but adapted for web/TypeScript.
  */
 
-import type { UUID } from "crypto"
+import  { type UUID } from "crypto"
 
 import {
   type GuidedNavigationDocument,
@@ -16,7 +16,7 @@ import {
   type Publication,
 } from "@readium/shared"
 
-import type { ReadiumServiceError } from "@/services/readiumService"
+import  { type ReadiumServiceError } from "@/services/readiumService"
 import {
   getPositions,
   getPublication,
@@ -24,7 +24,7 @@ import {
   registerPositions,
   registerResource,
 } from "@/store/readerRegistry"
-import type { ReadingMode } from "@/store/slices/readingSessionSlice"
+import  { type ReadingMode } from "@/store/slices/readingSessionSlice"
 
 export type TextFragment = {
   href: string
@@ -441,7 +441,7 @@ export async function getLocatorForFragment(
       startOfChapterProgression +
       progression * (startOfNextChapterProgression - startOfChapterProgression)
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
 
     const locator = {
       href,

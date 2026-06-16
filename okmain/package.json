@@ -51,7 +51,7 @@
     "@napi-rs/cli": "^3.2.0",
     "@oxc-node/core": "^0.0.35",
     "chalk": "^5.6.2",
-    "typescript": "^6.0.0"
+    "typescript": "^6.0.3"
   },
   "publishConfig": {
     "access": "public"

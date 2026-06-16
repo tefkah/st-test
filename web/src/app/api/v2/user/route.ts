@@ -1,4 +1,4 @@
-import type { User } from "@/apiModels"
+import  { type User } from "@/apiModels"
 import { withUser } from "@/auth/auth"
 import { type UserPermissionSet, getUser, updateUser } from "@/database/users"
 import { env } from "@/env"

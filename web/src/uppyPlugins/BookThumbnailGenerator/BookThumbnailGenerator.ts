@@ -30,7 +30,7 @@ async function canvasToBlob(
   quality: number,
 ): Promise<Blob | File> {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     canvas.getContext("2d")!.getImageData(0, 0, 1, 1)
   } catch (err) {
     if (err instanceof Error && "code" in err && err.code === 18) {
@@ -40,7 +40,7 @@ async function canvasToBlob(
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (canvas.toBlob) {
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob(resolve, type, quality)
@@ -53,7 +53,7 @@ async function canvasToBlob(
     return blob
   }
   const blob_1 = dataURItoBlob(canvas.toDataURL(type, quality), {})
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (blob_1 === null) {
     throw new Error("could not extract blob, probably an old browser")
   }
@@ -86,7 +86,7 @@ function protect(image: HTMLCanvasElement): HTMLCanvasElement {
     const canvas = document.createElement("canvas")
     canvas.width = maxW
     canvas.height = maxH
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     canvas.getContext("2d")!.drawImage(image, 0, 0, maxW, maxH)
     return canvas
   }
@@ -269,7 +269,7 @@ export default class BookThumbnailGenerator<
     canvas.width = image.width
     canvas.height = image.height
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const context = canvas.getContext("2d")!
 
     context.drawImage(image, 0, 0, image.width, image.height)
@@ -288,7 +288,7 @@ export default class BookThumbnailGenerator<
       const resizeCanvas = document.createElement("canvas")
       resizeCanvas.width = sW
       resizeCanvas.height = sH
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       resizeCanvas.getContext("2d")!.drawImage(img, 0, 0, sW, sH)
       img = resizeCanvas
 
@@ -319,7 +319,7 @@ export default class BookThumbnailGenerator<
     this.queueProcessing = true
     if (this.queue.length > 0) {
       const current = this.uppy.getFile(this.queue.shift() as string)
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (!current) {
         this.uppy.log(
           "[ThumbnailGenerator] file was removed before a thumbnail could be generated, but not removed from the queue. This is probably a bug",
@@ -375,7 +375,7 @@ export default class BookThumbnailGenerator<
   onFileAdded = (file: UppyFile<M, B>): void => {
     if (
       !file.preview &&
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
       file.data &&
       this.isSupportedType(file) &&
       !file.isRemote

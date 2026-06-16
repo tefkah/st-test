@@ -17,7 +17,7 @@ function base62Encode(bytes: Uint8Array): string {
   let result = ""
   while (num > 0n) {
     // @ts-expect-error Typescript thinks that you can't use a bigint as an index
-    // eslint-disable-next-line @typescript-eslint/restrict-plus-operands
+    // oxlint-disable-next-line @typescript-eslint/restrict-plus-operands
     result = base62Chars[num % 62n] + result
     num /= 62n
   }
@@ -91,7 +91,7 @@ export function getReadaloudFilepath(
   book: BookWithRelations,
   settings: Settings,
 ) {
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   const ebookFilepath = book.ebook!.filepath
   if (resolve(ebookFilepath) === resolve(getInternalEpubFilepath(book))) {
     return getInternalReadaloudFilepath(book)

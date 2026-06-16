@@ -3,7 +3,7 @@ import { resolve } from "node:path"
 import requireBinding from "node-gyp-build"
 
 import { Path } from "./beamSearch.ts"
-import type { SubgraphMetadata } from "./graphMetadata.ts"
+import  { type SubgraphMetadata } from "./graphMetadata.ts"
 
 const native = requireBinding(
   process.env["ERROR_ALIGN_NATIVE_BINDING"] ||

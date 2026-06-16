@@ -16,10 +16,10 @@ import {
 } from "@readium/shared"
 import clockvalue from "smil-clockvalue"
 
-import type {
-  DcCreator,
-  EpubReader,
-  NavigationList,
+import  {
+  type DcCreator,
+  type EpubReader,
+  type NavigationList,
 } from "@storyteller-platform/epub"
 
 import {
@@ -158,9 +158,9 @@ export async function generateReadiumManifest(
       (meta) => (meta.properties["property"]?.split(":")[0] ?? "") in vocab,
     )
     .map((meta) => {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const [prefix, property] = meta.properties["property"]!.split(":")
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const scheme = vocab[prefix!]!
       return [`${scheme}#${property}`, meta.value] as const
     })
@@ -253,9 +253,9 @@ export async function generateReadiumManifest(
           (meta) => (meta.properties["property"]?.split(":")[0] ?? "") in vocab,
         )
         .map((meta) => {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           const prefix = meta.properties["property"]!.split(":")[0]!
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           const scheme = vocab[prefix]!
           return [scheme, meta.value] as const
         })

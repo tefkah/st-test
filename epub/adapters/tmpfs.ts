@@ -17,7 +17,7 @@ import { ZipFile } from "yazl"
 
 import { dirname, join, sep } from "@storyteller-platform/path"
 
-import type { EpubListEntry, EpubStorageAdapter } from "./interface.ts"
+import  { type EpubListEntry, type EpubStorageAdapter } from "./interface.ts"
 
 const MP3_FILE_EXTENSIONS = [".mp3"] as const
 const MPEG4_FILE_EXTENSIONS = [".mp4", ".m4a", ".m4b"] as const
@@ -163,7 +163,7 @@ export class TmpFsAdapter implements EpubStorageAdapter {
       `storyteller-platform-epub-${randomUUID()}`,
     )
 
-    // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+    // oxlint-disable-next-line @typescript-eslint/no-invalid-void-type
     const { promise, resolve } = Promise.withResolvers<void>()
     const zipfile = new ZipFile()
     const writeStream = createWriteStream(tmpArchivePath)

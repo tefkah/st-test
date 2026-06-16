@@ -59,7 +59,7 @@ export function PiPProvider({ children }: PiPProviderProps) {
         return
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const pip = await window.documentPictureInPicture!.requestWindow({
         width,
         height,

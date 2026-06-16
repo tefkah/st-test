@@ -64,7 +64,7 @@ export class BooleanPlugin<DB> implements KyselyPlugin {
   public transformResult(
     args: PluginTransformResultArgs,
   ): Promise<QueryResult<UnknownRow>> {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (args.result.rows && Array.isArray(args.result.rows)) {
       return Promise.resolve({
         ...args.result,

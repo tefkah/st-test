@@ -548,7 +548,7 @@ export const windows = {
     for (let i = args.length - 1; i >= -1; i--) {
       let path
       if (i >= 0) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         path = args[i]!
 
         // Skip empty entries
@@ -580,7 +580,7 @@ export const windows = {
         // Verify that a cwd was found and that it actually points
         // to our drive. If not, default to the drive's root.
         if (
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition
           path === undefined ||
           (path.slice(0, 2).toLowerCase() !== resolvedDevice.toLowerCase() &&
             path.charCodeAt(2) === CHAR_BACKWARD_SLASH)
@@ -732,7 +732,7 @@ export const posix = {
     let resolvedAbsolute = false
 
     for (let i = args.length - 1; i >= 0 && !resolvedAbsolute; i--) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const path = args[i]!
 
       // Skip empty entries

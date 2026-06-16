@@ -7,7 +7,7 @@ import {
   upsertPosition,
 } from "@/database/positions"
 import { env } from "@/env"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 type Params = Promise<{
   bookId: string

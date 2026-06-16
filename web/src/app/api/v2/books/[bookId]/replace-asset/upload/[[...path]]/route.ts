@@ -99,7 +99,7 @@ const server = new Server({
         return { status_code: 404, body: `Book not found: ${bookUuid}` }
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const uploadPath = upload.storage!.path
 
       let metadataFieldOverrides = undefined

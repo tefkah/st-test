@@ -73,7 +73,7 @@ export async function syncChangelog(): Promise<void> {
   let page = 1
   let totalInserted = 0
 
-  // eslint-disable-next-line no-constant-condition, @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line no-constant-condition, @typescript-eslint/no-unnecessary-condition
   while (true) {
     let releases: GitLabRelease[]
 

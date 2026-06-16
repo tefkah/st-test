@@ -1,5 +1,5 @@
-/* eslint-disable no-console */
-import type { TocItem } from "@/components/reader/BookService"
+/* oxlint-disable no-console */
+import  { type TocItem } from "@/components/reader/BookService"
 
 export type RepeatMode = "track" | "playlist" | "none"
 

@@ -1,8 +1,8 @@
 import { Box, Button, Title } from "@mantine/core"
 import { IconDownload } from "@tabler/icons-react"
-import type { Metadata } from "next"
+import  { type Metadata } from "next"
 
-import type { Settings } from "@/apiModels"
+import  { type Settings } from "@/apiModels"
 import { fetchApiRoute } from "@/app/fetchApiRoute"
 import { SettingsForm } from "@/components/settings/SettingsForm"
 import { env } from "@/env"

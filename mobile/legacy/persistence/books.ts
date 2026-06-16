@@ -64,7 +64,7 @@ export async function readLocators(
   const locators = Object.fromEntries(
     entries
       .filter(([, locator]) => exists(locator))
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       .map(([id, locator]) => [
         id,
         JSON.parse(locator!) as ReadiumLocator | TimestampedLocator,

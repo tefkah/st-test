@@ -417,9 +417,9 @@ export function useFilterSortedBooks(books: BookWithRelations[]): {
         const pubSort =
           // It's fine to pass null here — that will result in a date at the epoch
           // which will always sort first
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           new Date(first.publicationDate!).valueOf() -
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           new Date(second.publicationDate!).valueOf()
         switch (sort[0]) {
           case "title": {

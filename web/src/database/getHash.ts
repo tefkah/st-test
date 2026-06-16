@@ -9,7 +9,7 @@ export async function main() {
     encoding: "utf-8",
   })
   const hash = createHash("sha256").update(contents).digest("hex")
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.log(hash)
 }
 

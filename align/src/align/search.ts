@@ -98,7 +98,7 @@ function getOffsetFromWordIndex(wordIndex: number, document: string) {
 
   let offset = 0
   for (const i of range(Math.min(words.length, Math.max(0, wordIndex)))) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     offset += words[i]!.length + 1
   }
 

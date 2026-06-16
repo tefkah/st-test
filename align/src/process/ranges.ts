@@ -165,7 +165,7 @@ export async function getSafeRanges(
 
     // We initialize this with one element, so there's always at least
     // one element in it
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const lastRange = ranges.at(-1)!
     lastRange.end = nearestLikelySentenceBreak.start
     ranges.push({

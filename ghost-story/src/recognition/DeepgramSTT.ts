@@ -11,8 +11,8 @@ import {
 import { type ConversionMode, getConversionMode } from "../config.ts"
 import { createTimeoutAgent } from "../fetch.ts"
 import { extendDeep } from "../utilities/ObjectUtilities.ts"
-import type { TimelineEntry } from "../utilities/Timeline.ts"
-import type { Timing } from "../utilities/Timing.ts"
+import  { type TimelineEntry } from "../utilities/Timeline.ts"
+import  { type Timing } from "../utilities/Timing.ts"
 
 const SERVICE_ID = "deepgram"
 
@@ -138,7 +138,7 @@ export async function recognize(
 
     return { transcript, timeline }
   } catch (error) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error(
       `Error transcribing ${typeof input === "string" ? input : "stream"} with Deepgram. URL: ${url}`,
     )
@@ -158,7 +158,7 @@ function applyPunctuationToTimeline(
 
   let lastMatchPosition: number | null = null
   for (let i = 0; i < timeline.length; i++) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     const wordEntry = timeline[i]!
     const wordEntryTextLowercase = wordEntry.text.toLocaleLowerCase()
     const matchPosition = lowerCaseTranscript.indexOf(
@@ -179,7 +179,7 @@ function applyPunctuationToTimeline(
     readOffset = matchPosition + wordEntry.text.length
 
     if (lastMatchPosition !== null) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       const lastWordEntry = timeline[i - 1]!
       const lastWord = lastWordEntry.text
 

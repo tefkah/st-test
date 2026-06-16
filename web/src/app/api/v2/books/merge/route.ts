@@ -66,7 +66,7 @@ export const POST = withHasPermission("bookCreate")(async (request) => {
   const [first, ...toMerge] = books
   const merged = await updateBook(
     // We already checked that the length is greater than one above
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     first!.uuid,
     update,
     {

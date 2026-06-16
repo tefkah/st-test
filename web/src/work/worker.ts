@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { mkdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import type { MessagePort } from "node:worker_threads"
+import  { type MessagePort } from "node:worker_threads"
 
 import {
   align,
@@ -38,10 +38,10 @@ import {
 } from "@/database/settings"
 import { env } from "@/env"
 import { logger } from "@/logging"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 import { getCurrentVersion } from "@/versions"
 
-import type { RestartMode } from "./distributor"
+import  { type RestartMode } from "./distributor"
 
 const STAGES = ["SPLIT_TRACKS", "TRANSCRIBE_CHAPTERS", "SYNC_CHAPTERS"] as const
 
@@ -128,7 +128,7 @@ export default async function processBook({
 
   const bookRefForLog = `"${book.title}" (uuid: ${bookUuid})`
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   const stageIndex = STAGES.indexOf(book.readaloud!.currentStage)
   const remainingStages = STAGES.slice(stageIndex)
 
@@ -153,7 +153,7 @@ export default async function processBook({
         logger.info("Pre-processing...")
         await processTiming.timeAsync("split_tracks", () =>
           processAudiobook(
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             book.audiobook!.filepath,
             getProcessedAudioFilepath(book),
             {
@@ -172,7 +172,7 @@ export default async function processBook({
 
       if (stage === "TRANSCRIBE_CHAPTERS") {
         logger.info("Transcribing...")
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         using epub = await Epub.from(book.ebook!.filepath)
         book = await getBookOrThrow(bookUuid)
 
@@ -223,7 +223,7 @@ export default async function processBook({
           `${book.uuid}.epub`,
         )
 
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         await markup(book.ebook!.filepath, markupFilepath, {
           onProgress,
           logger,

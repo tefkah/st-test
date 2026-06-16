@@ -1,7 +1,7 @@
 "use client"
 
 import { useDocumentVisibility, usePrevious } from "@mantine/hooks"
-import type { EpubNavigator } from "@readium/navigator"
+import  { type EpubNavigator } from "@readium/navigator"
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { cn } from "@/cn"
 import { AudiobookCoverImage } from "@/components/books/BookThumbnailImage"
-import type { BookWithRelations } from "@/database/books"
+import  { type BookWithRelations } from "@/database/books"
 import { AudioPlayer } from "@/services/AudioPlayerService"
 import { nextPagePressed, previousPagePressed } from "@/store/actions"
 import { useAppDispatch, useAppSelector } from "@/store/appState"

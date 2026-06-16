@@ -104,7 +104,7 @@ export const useNavigator = ({
         }
 
         // shutup
-        // eslint-disable-next-line react-compiler/react-compiler
+        // oxlint-disable-next-line react-compiler/react-compiler
         navigatorRef.current = new EpubNavigator(
           containerRef.current,
           publication,

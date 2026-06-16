@@ -214,7 +214,7 @@ export function StorytellerAppShell({
                     />
                   )
                 })}
-                {/* eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion */}
+                {/* oxlint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion */}
                 {!!permissions.collectionCreate && (
                   <NavLink
                     component="button"

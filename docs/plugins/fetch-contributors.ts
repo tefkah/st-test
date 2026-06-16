@@ -1,4 +1,4 @@
-import type { LoadContext } from "@docusaurus/types"
+import  { type LoadContext } from "@docusaurus/types"
 
 import {
   type Contributor,

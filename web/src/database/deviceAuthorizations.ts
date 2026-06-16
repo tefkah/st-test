@@ -5,7 +5,7 @@ import { type Insertable, type Updateable } from "kysely"
 
 import { db } from "@/database/connection"
 import { type DB, type DeviceAuthorization } from "@/database/schema"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 const USER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 

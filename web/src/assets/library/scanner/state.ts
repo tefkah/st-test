@@ -38,7 +38,7 @@ function initialState(): Mutable {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var libraryScanState: Mutable | undefined
 }
 

@@ -1,6 +1,6 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 import assert from "node:assert"
-import type { ChildProcess } from "node:child_process"
+import  { type ChildProcess } from "node:child_process"
 import { after, before, describe, it } from "node:test"
 import { setTimeout } from "node:timers/promises"
 

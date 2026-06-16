@@ -1,10 +1,10 @@
-import type { Metadata } from "next"
+import  { type Metadata } from "next"
 
 import { fetchApiRoute } from "@/app/fetchApiRoute"
 import { BookDetails } from "@/components/books/BookDetails"
-import type { BookWithRelations } from "@/database/books"
+import  { type BookWithRelations } from "@/database/books"
 import { env } from "@/env"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 type Props = {
   params: Promise<{

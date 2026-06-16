@@ -22,7 +22,7 @@ export async function getCreators(userId?: UUID, role?: Role) {
         )
         // The $if condition ensures that this only runs when role
         // is not null
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         .where("roleCheck.role", "=", role!),
     )
     .$if(!!userId, (qb) =>
@@ -47,7 +47,7 @@ export async function getCreators(userId?: UUID, role?: Role) {
           eb.or([
             // The $if condition ensures that this only runs when userId
             // is not null
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             eb("collectionToUser.userId", "=", userId!),
             eb("collection.public", "=", true),
             eb("collection.public", "is", null),

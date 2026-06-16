@@ -9,8 +9,8 @@ import {
   toBuffer,
 } from "../audio/index.ts"
 import { encodeBase64 } from "../encodings/Base64.ts"
-import type { Timeline } from "../utilities/Timeline.ts"
-import type { Timing } from "../utilities/Timing.ts"
+import  { type Timeline } from "../utilities/Timeline.ts"
+import  { type Timing } from "../utilities/Timing.ts"
 
 const SERVICE_ID = "google-cloud"
 

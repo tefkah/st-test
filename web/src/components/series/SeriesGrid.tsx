@@ -165,7 +165,7 @@ export function SeriesGrid({ series }: Props) {
       [
         ...form.values.relations.map((r, i) => ({
           ...r,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           title: bookMap.get(r.bookUuid)!.title,
           index: i,
         })),
@@ -188,7 +188,7 @@ export function SeriesGrid({ series }: Props) {
         })) ?? [],
     })
     // Form isn't a stable reference, but form.setFieldValue is, I guess?
-  }, [selectedSeries]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedSeries]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   const changePosition = useCallback(
     (index: number, value: string) => {
@@ -218,7 +218,7 @@ export function SeriesGrid({ series }: Props) {
                   onSubmit={async (e) => {
                     e.preventDefault()
                     await deleteSeries({
-                      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
                       uuid: selectedSeries!.uuid,
                     })
                     stack.closeAll()
@@ -260,7 +260,7 @@ export function SeriesGrid({ series }: Props) {
                 className="flex flex-col gap-4"
                 onSubmit={form.onSubmit(async (values) => {
                   await updateSeries({
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
                     uuid: selectedSeries!.uuid,
                     update: {
                       name: values.name,
@@ -354,7 +354,7 @@ export function SeriesGrid({ series }: Props) {
               setSelectedSeries(null)
               stack.closeAll()
             }}
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             title={selectedSeries?.name}
             centered
             size="lg"

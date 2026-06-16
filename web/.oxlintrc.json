@@ -1,0 +1,13 @@
+{
+  "extends": ["../.oxlintrc.json"],
+  "plugins": ["react", "nextjs"],
+  "rules": {
+    "react/react-compiler": ["error", { "reportAllBailouts": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [{ "group": ["../../*"] }]
+      }
+    ]
+  }
+}

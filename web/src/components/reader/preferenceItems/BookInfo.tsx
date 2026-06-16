@@ -60,7 +60,7 @@ export const BookInfo = ({
         }
       >
         {/* just raw img bc i could not get the normal image to show up nicely */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* oxlint-disable-next-line @next/next/no-img-element */}
         <img
           alt=""
           aria-hidden

@@ -17,8 +17,8 @@ import {
   isAudioSource,
   normalizeToAudioSource,
 } from "../audio/index.ts"
-import type { Timeline } from "../utilities/Timeline.ts"
-import type { Timing } from "../utilities/Timing.ts"
+import  { type Timeline } from "../utilities/Timeline.ts"
+import  { type Timing } from "../utilities/Timing.ts"
 
 const wordCharacterRegExp = /\p{L}|\p{N}/u
 

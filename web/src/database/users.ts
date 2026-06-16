@@ -347,7 +347,7 @@ export async function updateUserByEmail(email: string, update: UserUpdate) {
 
     if (!existingUser.hashedPassword && update.hashedPassword) {
       await createCredentialsAccount(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         update.username ?? existingUser.username!,
         update.name ?? existingUser.name,
         update.email ?? existingUser.email,
@@ -375,7 +375,7 @@ export async function updateUser(id: UUID, update: UserUpdate) {
 
     if (!existingUser.hashedPassword && update.hashedPassword) {
       await createCredentialsAccount(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         update.username ?? existingUser.username!,
         update.name ?? existingUser.name,
         update.email ?? existingUser.email,

@@ -1,5 +1,5 @@
 // import { HomeShelfRenderer, ShelfManager } from "@/components/home"
-import type { Metadata } from "next"
+import  { type Metadata } from "next"
 import { getTranslations } from "next-intl/server"
 
 import { SiteHeader } from "@v3/_/components/site-header"

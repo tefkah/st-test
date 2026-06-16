@@ -35,9 +35,9 @@ export function UpdateReadingStatusItem({ selected }: Props) {
     )
     for (const book of books) {
       statusCounts.set(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         book.status!.uuid,
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
         statusCounts.get(book.status!.uuid)! + 1,
       )
     }
@@ -63,7 +63,7 @@ export function UpdateReadingStatusItem({ selected }: Props) {
     form.initialize({
       statusUuid: majorityStatus,
     })
-  }, [majorityStatus]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [majorityStatus]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

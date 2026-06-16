@@ -21,7 +21,7 @@ function describeValue(v: unknown): string {
   if (typeof v === "number" || typeof v === "boolean") return String(v)
   if (Array.isArray(v)) return `<array len=${v.length}>`
   if (typeof v === "object") return "<object>"
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string
+  // oxlint-disable-next-line @typescript-eslint/no-base-to-string
   return String(v)
 }
 

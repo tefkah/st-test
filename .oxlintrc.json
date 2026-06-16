@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+
+    "import/no-duplicates": ["error"],
+    "import/consistent-type-specifier-style": ["error", "prefer-inline"],
+
+    "typescript/restrict-template-expressions": [
+      "error",
+      { "allowNumber": true }
+    ],
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+    "typescript/consistent-type-imports": [
+      "error",
+      { "fixStyle": "inline-type-imports", "disallowTypeAnnotations": false }
+    ],
+    "typescript/no-unused-vars": [
+      "error",
+      {
+        "args": "all",
+        "argsIgnorePattern": "^_",
+        "caughtErrors": "all",
+        "caughtErrorsIgnorePattern": "^_",
+        "destructuredArrayIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "ignoreRestSiblings": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "node_modules",
+    "**/dist",
+    ".next",
+    "tsbuild",
+    "work-dist",
+    "file-write-dist",
+    "whisper-builds",
+    "__fixtures__",
+    ".yarn"
+  ]
+}

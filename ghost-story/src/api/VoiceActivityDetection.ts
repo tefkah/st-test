@@ -1,7 +1,7 @@
 import { extendDeep } from "../utilities/ObjectUtilities.ts"
-import type { StreamOptions } from "../vad/ActiveGate.ts"
+import  { type StreamOptions } from "../vad/ActiveGate.ts"
 import { type AdaptiveGateVADOptions } from "../vad/ActiveGateOg.ts"
-import type { SileroOptions } from "../vad/Silero.ts"
+import  { type SileroOptions } from "../vad/Silero.ts"
 
 export interface VadSegment {
   startTime: number

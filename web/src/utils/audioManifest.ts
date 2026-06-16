@@ -27,7 +27,7 @@ import {
 } from "@/audio"
 import { getSetting } from "@/database/settings"
 import { getCoverUrl } from "@/store/api"
-import type { UUID } from "@/uuid"
+import  { type UUID } from "@/uuid"
 
 export interface AudioFileInfo {
   filename: string

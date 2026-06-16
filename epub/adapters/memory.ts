@@ -10,7 +10,7 @@ import {
 
 import { join, sep } from "@storyteller-platform/path"
 
-import type { EpubStorageAdapter, EpubStorageKind } from "./interface.ts"
+import  { type EpubStorageAdapter, type EpubStorageKind } from "./interface.ts"
 
 export interface MemoryAdapterOptions {
   /**
@@ -110,7 +110,7 @@ export class MemoryAdapter implements EpubStorageAdapter {
     return encoding ? buf.toString(encoding) : new Uint8Array(buf)
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
+  // oxlint-disable-next-line @typescript-eslint/require-await
   async archiveLength(path: string): Promise<number> {
     const entry = this.entries.get(this.toZipEntryKey(path))
     if (!entry) return 0

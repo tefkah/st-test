@@ -224,7 +224,7 @@ export const preferencesSlice = createSlice({
       setTargetPreference(state, target, key, value)
     },
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
     resetPreference: <K extends keyof ReadingPreferences>(
       state: PreferencesState,
       action: PayloadAction<{
@@ -242,7 +242,7 @@ export const preferencesSlice = createSlice({
         return
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      // oxlint-disable-next-line @typescript-eslint/no-dynamic-delete
       delete state.perBook[target][key]
     },
 

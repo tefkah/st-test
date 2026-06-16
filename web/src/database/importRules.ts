@@ -22,7 +22,7 @@ export type ImportMode = ImportRule["importMode"]
 
 // globalThis to survive Next.js module re-imports
 declare global {
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var _configImportRuleObjects: ImportRuleWithCollections[] | undefined
 }
 
@@ -84,7 +84,7 @@ export async function getImportRules(
           ),
       ).as("collections"),
     ])
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     .$if(!!kind, (qb) => qb.where("importRule.kind", "=", kind!))
     .orderBy("importRule.createdAt", "asc")
     .execute()

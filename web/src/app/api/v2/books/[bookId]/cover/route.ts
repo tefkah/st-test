@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import type { Stats } from "node:fs"
+import  { type Stats } from "node:fs"
 import { extname } from "node:path"
 
 import contentDisposition from "content-disposition"
