@@ -42,6 +42,24 @@ export async function getNote(uuid: UUID) {
     .executeTakeFirstOrThrow()
 }
 
+export async function getHighlightNote(highlightUuid: UUID) {
+  return (
+    (await db
+      .selectFrom("note")
+      .selectAll("note")
+      .select((eb) => [
+        jsonObjectFrom(
+          eb
+            .selectFrom("highlight")
+            .select(["highlight.uuid", "highlight.locator", "highlight.color"])
+            .whereRef("note.highlightUuid", "=", "highlight.uuid"),
+        ).as("highlight"),
+      ])
+      .where("highlightUuid", "=", highlightUuid)
+      .executeTakeFirst()) ?? null
+  )
+}
+
 export type Note = Awaited<ReturnType<typeof getNote>>
 
 export async function updateNoteContent(

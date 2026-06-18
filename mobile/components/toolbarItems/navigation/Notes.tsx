@@ -1,4 +1,9 @@
-import { Button as BaseNativeButton, Host, Row as BaseRow } from "@expo/ui"
+import {
+  Button as BaseUIButton,
+  Host,
+  Row as BaseRow,
+  Text as BaseUIText,
+} from "@expo/ui"
 import { skipToken } from "@reduxjs/toolkit/query"
 import deepmerge from "deepmerge"
 import { Link, useRouter } from "expo-router"
@@ -32,7 +37,12 @@ import {
 } from "@/store/localApi"
 import { type UUID, randomUUID } from "@/uuid"
 
-const NativeButton = withUniwind(BaseNativeButton)
+const UIButton = withUniwind(BaseUIButton)
+const UIText = withUniwind(BaseUIText, {
+  textStyle: {
+    fromClassName: "className",
+  },
+})
 const Row = withUniwind(BaseRow, {
   spacing: {
     fromClassName: "className",
@@ -97,13 +107,12 @@ export function Notes({ bookUuid }: Props) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="px-2 pt-2"
+      contentContainerClassName="px-2 pt-2 items-center"
       contentContainerStyle={{ paddingBottom }}
     >
-      <Host>
-        {/* TODO: How to center button content/button? */}
-        <NativeButton
-          className="w-24 py-2"
+      <Host matchContents>
+        <UIButton
+          className="py-2"
           variant="text"
           onPress={async () => {
             const noteUuid = randomUUID()
@@ -128,9 +137,9 @@ export function Notes({ bookUuid }: Props) {
           }}
         >
           <Row className="items-center gap-2">
-            <Text>Create note</Text>
+            <UIText className="text-foreground text-base">Create note</UIText>
           </Row>
-        </NativeButton>
+        </UIButton>
       </Host>
       {notes.map((note) => {
         const locator = note.locator ?? note.highlight?.locator

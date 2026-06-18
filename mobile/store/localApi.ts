@@ -51,6 +51,7 @@ import {
   createNoteFromLocator,
   deleteNote,
   getBookNotes,
+  getHighlightNote,
   getNote,
   updateNoteContent,
 } from "@/database/notes"
@@ -451,6 +452,13 @@ export const localApi = createApi({
       },
       providesTags: (_result, _err, { uuid }) => [{ type: "Notes", id: uuid }],
     }),
+    getHighlightNote: build.query<Note | null, { highlightUuid: UUID }>({
+      async queryFn({ highlightUuid }) {
+        return { data: await getHighlightNote(highlightUuid) }
+      },
+      providesTags: (result) =>
+        result ? [{ type: "Notes", id: result.uuid }] : ["Notes"],
+    }),
     createNoteFromHighlight: build.mutation<
       null,
       { uuid: UUID; bookUuid: UUID; highlightUuid: UUID }
@@ -709,12 +717,13 @@ export const {
   useGetCreatorQuery,
   useGetGlobalPreferencesQuery,
   useGetNoteQuery,
-  useLazyGetGlobalPreferencesQuery,
   useGetHighlightQuery,
   useGetServerAccessTokenQuery,
   useGetServerQuery,
   useGetSeriesQuery,
   useGetTagQuery,
+  useLazyGetGlobalPreferencesQuery,
+  useLazyGetHighlightNoteQuery,
   useListBooksQuery,
   useListCollectionsQuery,
   useListStatusesQuery,

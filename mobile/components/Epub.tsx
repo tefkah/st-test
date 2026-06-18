@@ -169,6 +169,7 @@ export function Epub({ book, format, locator }: Props) {
           locator={selection.locator}
           existingHighlight={activeHighlight}
           onClose={() => {
+            console.log("selection menu closed")
             setSelection(null)
             setActiveHighlight(null)
           }}
@@ -205,6 +206,7 @@ export function Epub({ book, format, locator }: Props) {
             uri: getCustomFontUrl(font.filename),
           }))}
           onHighlightTap={(event) => {
+            console.log("highlight tapped")
             setSelection({
               x: event.nativeEvent.x,
               y: event.nativeEvent.y,
@@ -253,7 +255,9 @@ export function Epub({ book, format, locator }: Props) {
           }}
           onSelection={(event) => {
             if ("cleared" in event.nativeEvent) {
-              setSelection(null)
+              if (!activeHighlight) {
+                setSelection(null)
+              }
             } else {
               setSelection(event.nativeEvent)
             }

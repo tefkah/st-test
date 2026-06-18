@@ -2,6 +2,7 @@ import deepmerge from "deepmerge"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { ChevronDown, ExternalLink } from "lucide-react-native"
 import { TouchableOpacity, View } from "react-native"
+import { KeyboardAvoidingView } from "react-native-keyboard-controller"
 
 import { highlightTints, highlightUnderlines } from "@/colors"
 import { LoadingView } from "@/components/LoadingView"
@@ -42,8 +43,12 @@ export default function NoteScreen() {
   const locator = note.locator ?? note.highlight?.locator
 
   return (
-    <View className="android:pt-safe pb-safe relative flex-1 gap-4 px-4">
-      <View className="mb-2 -ml-2 w-full flex-row items-center pt-3">
+    <KeyboardAvoidingView
+      className="pb-safe relative flex-1 gap-4 px-4"
+      behavior="height"
+      automaticOffset
+    >
+      <View className="mb-2 -ml-2 w-full flex-row items-center gap-4 pt-3">
         <TouchableOpacity
           onPress={() => {
             router.back()
@@ -101,7 +106,7 @@ export default function NoteScreen() {
         }}
         dom={{ style: { flexGrow: 1 } }}
       />
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

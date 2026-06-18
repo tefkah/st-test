@@ -21,6 +21,7 @@ import {
   useCreateNoteFromLocatorMutation,
   useDeleteHighlightMutation,
   useGetHighlightQuery,
+  useLazyGetHighlightNoteQuery,
   useUpdateHighlightMutation,
 } from "@/store/localApi"
 import { type UUID, randomUUID } from "@/uuid"
@@ -55,6 +56,7 @@ export function SelectionMenu({
   const [deleteHighlight] = useDeleteHighlightMutation()
   const [createNoteFromHighlight] = useCreateNoteFromHighlightMutation()
   const [createNoteFromLocator] = useCreateNoteFromLocatorMutation()
+  const [getHighlightNote] = useLazyGetHighlightNoteQuery()
   const { data: existingHighlight } = useGetHighlightQuery(
     highlightUuid ? { uuid: highlightUuid } : skipToken,
   )
@@ -113,22 +115,34 @@ export function SelectionMenu({
         <Button
           variant="ghost"
           size="icon"
-          onPress={() => {
-            // TODO: Retrieve existing note if one exists
-            const noteUuid = randomUUID()
+          onPress={async () => {
+            // TODO: Retrieve existing locator-only note if exists
+            let noteUuid = randomUUID()
 
-            ;(existingHighlight
-              ? createNoteFromHighlight({
+            if (existingHighlight) {
+              const { data: existingNote } = await getHighlightNote({
+                highlightUuid: existingHighlight.uuid,
+              })
+              if (existingNote) {
+                noteUuid = existingNote.uuid
+              } else {
+                await createNoteFromHighlight({
                   uuid: noteUuid,
                   bookUuid,
                   highlightUuid: existingHighlight.uuid,
                 })
-              : createNoteFromLocator({ uuid: noteUuid, bookUuid, locator })
-            ).then(() => {
-              router.push({
-                pathname: "/note/[uuid]",
-                params: { uuid: noteUuid },
+              }
+            } else {
+              await createNoteFromLocator({
+                uuid: noteUuid,
+                bookUuid,
+                locator,
               })
+            }
+
+            router.push({
+              pathname: "note/[uuid]",
+              params: { uuid: noteUuid },
             })
           }}
         >
