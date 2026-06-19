@@ -1,11 +1,11 @@
 import { AppRegistry } from "react-native"
 
 import {
-  BACKGROUND_AUDIO_PROGRESS_TASK,
-  backgroundAudioProgressTask,
-} from "./backgroundAudioProgressTask"
+  ANDROID_AUTO_SESSION_TASK,
+  androidAutoSessionTask,
+} from "./androidAutoSessionTask"
 
 AppRegistry.registerHeadlessTask(
-  BACKGROUND_AUDIO_PROGRESS_TASK,
-  () => backgroundAudioProgressTask,
+  ANDROID_AUTO_SESSION_TASK,
+  () => androidAutoSessionTask,
 )

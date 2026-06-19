@@ -49,7 +49,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -156,14 +155,13 @@ class PlaybackService : MediaLibraryService() {
         // mediaId format for playable book placeholders: "book:{uuid}:{format}"
         const val BOOK_ID_PREFIX = "book:"
 
-        const val BACKGROUND_PROGRESS_TASK = "StorytellerBackgroundProgress"
-
-        private const val PROGRESS_PERSIST_INTERVAL_MS = 60_000L
+        // Headless JS task that boots the Redux store and attaches it to this
+        // session. Must match ANDROID_AUTO_SESSION_TASK in androidAutoSessionTask.ts.
+        const val ANDROID_AUTO_SESSION_TASK = "StorytellerAndroidAutoSession"
     }
 
     private var mediaSession: MediaLibrarySession? = null
     private var player: ExoPlayer? = null
-    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var mediaIdToClips = mapOf<String, List<OverlayPar>>()
     private var clipEventMessage: PlayerMessage? = null
 
@@ -173,13 +171,12 @@ class PlaybackService : MediaLibraryService() {
     private val hasAppController: Boolean
         get() = appControllerCount > 0
 
-    private val progressHandler = Handler(Looper.getMainLooper())
-    private val periodicProgressRunnable = object : Runnable {
-        override fun run() {
-            fireProgressPersist()
-            progressHandler.postDelayed(this, PROGRESS_PERSIST_INTERVAL_MS)
-        }
-    }
+    // Guards against launching the headless JS session more than once before its
+    // controller connects. Reset when the last app controller disconnects so a
+    // later Android Auto session can boot JS again.
+    @Volatile
+    private var headlessSessionRequested = false
+
     private var root = MediaItem.Builder()
         .setMediaId(ROOT_ID)
         .setMediaMetadata(
@@ -260,28 +257,13 @@ class PlaybackService : MediaLibraryService() {
             }
         })
 
+        // When Android Auto starts playback and no JS context is attached, boot
+        // the headless JS session so the normal store/listeners take over progress
+        // persistence and sync. Once it attaches, hasAppController becomes true and
+        // this no-ops.
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) {
-                    startPeriodicProgressPersist()
-                } else {
-                    stopPeriodicProgressPersist()
-                    fireProgressPersist()
-                }
-            }
-
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                fireProgressPersist()
-            }
-
-            override fun onPositionDiscontinuity(
-                oldPosition: Player.PositionInfo,
-                newPosition: Player.PositionInfo,
-                reason: Int
-            ) {
-                if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-                    fireProgressPersist()
-                }
+                if (isPlaying) maybeStartAndroidAutoSession()
             }
         })
 
@@ -341,74 +323,31 @@ class PlaybackService : MediaLibraryService() {
         this.player = player
     }
 
-    private fun startPeriodicProgressPersist() {
-        progressHandler.removeCallbacks(periodicProgressRunnable)
-        progressHandler.postDelayed(periodicProgressRunnable, PROGRESS_PERSIST_INTERVAL_MS)
-    }
-
-    private fun stopPeriodicProgressPersist() {
-        progressHandler.removeCallbacks(periodicProgressRunnable)
-    }
-
-    private fun fireProgressPersist() {
-        if (hasAppController) return
+    // Boots the headless JS session for the currently-playing book if the app
+    // isn't already attached. The JS task imports the store and calls
+    // connectToActiveSession, which connects an app controller (incrementing
+    // appControllerCount) — so this only fires for sessions started outside the app.
+    private fun maybeStartAndroidAutoSession() {
+        if (hasAppController || headlessSessionRequested) return
         val player = player ?: return
         val item = player.currentMediaItem ?: return
-        val extras = item.mediaMetadata.extras
-        val format = extras?.getString("format") ?: return
+        val extras = item.mediaMetadata.extras ?: return
         val bookUuid = extras.getString("bookUuid") ?: return
-        val positionMs = player.currentPosition
-        if (positionMs < 0) return
+        val format = extras.getString("format") ?: return
 
-        val data = Bundle().apply {
-            putString("bookUuid", bookUuid)
-            putString("relativeUri", item.mediaId)
-            putDouble("position", positionMs / 1000.0)
-            putDouble("timestamp", System.currentTimeMillis().toDouble())
-            putString("format", format)
-        }
-
-        if (format != "readaloud") {
-            dispatchProgressPersist(data)
-            return
-        }
-
-        serviceScope.launch {
-            if (format == "readaloud") {
-                val currentClip = searchForClip(
-                    mediaIdToClips[item.mediaId] ?: return@launch,
-                    positionMs / 1000.0
-                ) ?: return@launch
-                val locator = buildReadaloudLocatorJson(bookUuid, currentClip) ?: return@launch
-                data.putString("locator", locator)
-            }
-
-            dispatchProgressPersist(data)
-        }
-    }
-
-    private fun dispatchProgressPersist(data: Bundle) {
+        headlessSessionRequested = true
         try {
-            HeadlessJsBridge.run(this@PlaybackService, BACKGROUND_PROGRESS_TASK, data)
+            HeadlessJsBridge.run(
+                this,
+                ANDROID_AUTO_SESSION_TASK,
+                Bundle().apply {
+                    putString("bookUuid", bookUuid)
+                    putString("format", format)
+                }
+            )
         } catch (e: Exception) {
-            Log.w("StorytellerPlayback", "Failed to start Android Auto progress task", e)
-        }
-    }
-
-    private suspend fun buildReadaloudLocatorJson(bookUuid: String, clip: OverlayPar): String? {
-        val href = Url.fromEpubHref(clip.textResource) ?: return null
-
-        return runCatching {
-            BookService.buildFragmentLocator(bookUuid, href, clip.fragmentId).toJSON().toString()
-        }.getOrElse {
-            JSONObject().apply {
-                put("href", clip.textResource)
-                put("type", "application/xhtml+xml")
-                put("locations", JSONObject().apply {
-                    put("fragments", JSONArray().put(clip.fragmentId))
-                    put("cssSelector", "#${clip.fragmentId}")
-                })
-            }.toString()
+            headlessSessionRequested = false
+            Log.w("StorytellerPlayback", "Failed to start Android Auto session task", e)
         }
     }
 
@@ -431,15 +370,9 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         super.onDestroy()
         release()
-        serviceScope.launch {
-            delay(2_000)
-            serviceScope.cancel()
-        }
     }
 
     private fun release() {
-        fireProgressPersist()
-        stopPeriodicProgressPersist()
         mediaSession?.run {
             player.release()
             release()
@@ -971,6 +904,11 @@ class PlaybackService : MediaLibraryService() {
                     !session.isMediaNotificationController(controller)
                 ) {
                     appControllerCount = (appControllerCount - 1).coerceAtLeast(0)
+                    // Allow a future Auto session to boot JS again once the app
+                    // (or a previous headless session) has fully detached.
+                    if (appControllerCount == 0) {
+                        headlessSessionRequested = false
+                    }
                 }
                 automotiveControllers.remove(controller.packageName)
                 super.onDisconnected(session, controller)
@@ -1103,6 +1041,73 @@ class AudiobookPlayer(
             getPosition(),
             controller?.currentMediaItemIndex ?: 0
         )
+    }
+
+    // Attaches a controller to a session that is already playing (e.g. one
+    // started from Android Auto) without re-queueing or seeking, so that the
+    // native -> JS event pipeline starts emitting for it. The passed tracks are
+    // used only to identify the book and seed lookups; the queue and playback
+    // position are left untouched.
+    @androidx.annotation.OptIn(UnstableApi::class)
+    suspend fun connectToActiveSession(tracks: List<Track>) {
+        val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+        // Already attached (e.g. the app connected first) — nothing to do.
+        if (controller != null) return
+
+        val sessionToken =
+            SessionToken(context, ComponentName(context, PlaybackService::class.java))
+
+        val controllerFuture =
+            MediaController.Builder(context, sessionToken).setListener(this).buildAsync()
+
+        controllerFuture.addListener(
+            {
+                val controller = controllerFuture.get()
+                this.controller = controller
+
+                controller.addListener(listener)
+                controller.addListener(this@AudiobookPlayer)
+
+                val bookUuid =
+                    tracks.firstOrNull()?.bookUuid
+                        ?: controller.currentMediaItem
+                            ?.let { getTrackFromMediaItem(it) }
+                            ?.bookUuid
+                this.bookUuid = bookUuid
+
+                if (bookUuid != null) {
+                    val clips = BookService.getOverlayClips(bookUuid)
+                    val relativeUriToClipsMutable =
+                        mutableMapOf<String, MutableList<OverlayPar>>().withDefault { mutableListOf() }
+                    for (clip in clips) {
+                        val trackClips = relativeUriToClipsMutable.getValue(clip.audioResource)
+                        trackClips.add(clip)
+                        relativeUriToClipsMutable[clip.audioResource] = trackClips
+                    }
+                    relativeUriToClips = relativeUriToClipsMutable
+                }
+
+                // Build the relativeUri -> index map from the queue the session
+                // is already playing; never add or seek media items here.
+                val relativeUriToIndexMutable = mutableMapOf<String, Int>()
+                for (i in 0 until controller.mediaItemCount) {
+                    relativeUriToIndexMutable[controller.getMediaItemAt(i).mediaId] = i
+                }
+                relativeUriToIndex = relativeUriToIndexMutable
+            },
+            MoreExecutors.directExecutor()
+        )
+
+        controllerFuture.await()
+
+        // Catch JS up to the session's current state. onIsPlayingChanged here is
+        // the listener (ReadiumModule) callback, not our Player.Listener override,
+        // so it only forwards state to JS without starting the progress collector.
+        getCurrentTrack()?.let { track ->
+            listener.onTrackChanged(track, getPosition(), getCurrentTrackIndex())
+        }
+        listener.onIsPlayingChanged(getIsPlaying())
     }
 
     fun getIsPlaying(): Boolean {
