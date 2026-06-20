@@ -1,3 +1,5 @@
+import { cp, mkdir } from "node:fs/promises"
+
 import { defaultOptions } from "@storyteller-platform/tsup"
 import { defineConfig } from "tsup"
 
@@ -6,19 +8,27 @@ export default defineConfig({
   tsconfig: "./tsconfig.json",
   clean: true,
   format: ["esm", "cjs"],
-  noExternal: ["**/*.json"],
   entry: [
     "./**/*.ts",
-    "./schemas/**/*.json",
     "!node_modules",
     "!./**/*.test.ts",
     "!./**/*.d.ts",
     "!tsup.config.ts",
-    // codegen script and test fixture are not part of the shipped package
+    // build-time / dev-only: the live `./validate/ajv` path resolves to source,
+    // so its modules (and the vendored schemas they import) never ship.
     "!./schemas/ajv/compile.ts",
+    "!./schemas/ajv/validate.ts",
+    "!./schemas/sync.ts",
+    "!./schemas/registry.generated.ts",
+    "!./schemas/roots.generated.ts",
     "!./test-catalog.json.ts",
-    // bundle:false means imports aren't inlined, so the generated standalone
-    // validator must be emitted as its own entry to reach dist.
-    "./schemas/ajv/validate-esm.js",
   ],
+  // the precompiled standalone validator is plain CJS that esbuild can't
+  // retarget, so it is not a tsup entry. copy it into dist so the built
+  // ./validate entry can load it. its types are inlined into validate/index.d.ts
+  // by the dts pass, so only the runtime .cjs needs to ship.
+  onSuccess: async () => {
+    await mkdir("dist/schemas/ajv", { recursive: true })
+    await cp("schemas/ajv/standalone.cjs", "dist/schemas/ajv/standalone.cjs")
+  },
 })

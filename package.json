@@ -14,7 +14,8 @@
     "config/*",
     "ghost-story/",
     "align/",
-    "okmain/"
+    "okmain/",
+    "opds/"
   ],
   "scripts": {
     "build:docs": "yarn workspace @storyteller-platform/docs build",

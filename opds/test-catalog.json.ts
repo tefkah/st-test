@@ -485,7 +485,4 @@ export default {
       ],
     },
   ],
-  // the generated OPDSFeed type emits unsatisfiable intersections for
-  // `published` and `images`, so this fixture is guaranteed by AJV at runtime
-  // (see index.test.ts) rather than by `satisfies`.
-} as unknown as OPDSFeed
+} satisfies OPDSFeed

@@ -10,7 +10,7 @@ import {
   type StandaloneValidator,
   validateAuth as validateAuthFn,
   validateFeed as validateFeedFn,
-} from "../schemas/ajv/validate-esm.js"
+} from "../schemas/ajv/standalone.cjs"
 
 const run =
   (fn: StandaloneValidator) =>
@@ -33,4 +33,6 @@ export const parseFeed = (json: unknown) =>
 export const parseAuthDocument = (json: unknown) =>
   AuthDocument.deserialize(json, { validate: validateAuth })
 
-export { validate } from "../schemas/ajv/validate.ts"
+// the live AJV validators (which bundle ajv, frontend-friendly) are exposed
+// separately at `@storyteller-platform/opds/validate/ajv`. keeping them out of
+// this entry lets `./validate` ship the self-contained standalone validators.

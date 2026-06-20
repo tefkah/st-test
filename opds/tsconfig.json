@@ -15,17 +15,15 @@
     "outDir": "dist",
     "customConditions": ["@storyteller"],
     "resolveJsonModule": true,
-    "exactOptionalPropertyTypes": false,
-    "paths": {
-      "@/webpub/*": ["./schemas/webpub/*"]
-    }
+    "exactOptionalPropertyTypes": false
   },
   "include": ["./**/*.ts", "!tsup.config.ts", "schemas/**/*.schema.json"],
   "exclude": [
     "dist",
     "tsup.config.ts",
+    "schemas/sync.ts",
     "schemas/ajv/compile.ts",
-    "schemas/ajv/validate-esm.js"
+    "schemas/ajv/standalone.cjs"
   ],
   "references": [
     {

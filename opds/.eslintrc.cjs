@@ -9,8 +9,12 @@ module.exports = {
     "/dist",
     "/tsup.config.ts",
     // generated AJV validators and their build script (not in the typed project)
-    "/schemas/ajv/validate-esm.js",
+    "/schemas/ajv/standalone.cjs",
     "/schemas/ajv/compile.ts",
+    // schema sync script (build-time only) + everything it generates/vendors
+    "/schemas/sync.ts",
+    "/schemas/vendor",
+    "/schemas/*.generated.ts",
   ],
   overrides: [
     {
