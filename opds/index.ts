@@ -1,0 +1,32 @@
+export { type DeserializeOptions, Feed } from "./model/Feed.ts"
+export { FeedMetadata } from "./model/FeedMetadata.ts"
+export { OPDSPublication } from "./model/OPDSPublication.ts"
+export { Facet } from "./model/Facet.ts"
+export { Group } from "./model/Group.ts"
+export {
+  AuthDocument,
+  type AuthFlow,
+  AuthFlowType,
+  basic,
+  oauthImplicit,
+  oauthPassword,
+} from "./model/auth/AuthDocument.ts"
+export { NavigationLink, NavigationLinks } from "./model/NavigationLinks.ts"
+
+export {
+  type AjvErrorLike,
+  type OPDSError,
+  type Result,
+  err,
+  ok,
+  toOPDSError,
+} from "./result.ts"
+
+export type {
+  OPDSFeed,
+  OPDSPublication as OPDSPublicationJSON,
+} from "./types/feed.ts"
+export type {
+  OPDSAuthenticationDocument,
+  OPDSAuthenticationFlow,
+} from "./types/auth.ts"
