@@ -1,82 +1,54 @@
-import type { OPDSError } from "@storyteller-platform/opds"
-import type { validate } from "@storyteller-platform/opds/validate"
-import CodeBlock from "@theme/CodeBlock"
+import Link from "@docusaurus/Link"
 import Layout from "@theme/Layout"
-import React, { useEffect, useState } from "react"
+import React from "react"
 
-const importOpdsValidator = () =>
-  import("@storyteller-platform/opds/validate/ajv").then((mod) => {
-    console.log(mod)
-    return mod.validate
-  })
+import styles from "./index.module.css"
+
+const tools = [
+  {
+    title: "OPDS 2.0 Validator",
+    description:
+      "Validate your OPDS 2.0 catalog feed against the specification. Upload a JSON file or fetch from a URL to see validation errors and a preview of your feed.",
+    href: "/tools/opds-validator",
+  },
+]
 
 export default function ToolsPage(): JSX.Element {
-  const [validateFeed, setValidateFeed] = useState<typeof validate>(undefined)
-
-  useEffect(() => {
-    void importOpdsValidator().then((validate) => {
-      console.log("validate", validate)
-      setValidateFeed(validate)
-    })
-  }, [])
-
-  const [errors, setErrors] = useState<OPDSError[] | null>(null)
-  const [feed, setFeed] = useState<unknown | null>(null)
-
-  console.log("validateFeed", validateFeed)
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const formData = new FormData(event.target as HTMLFormElement)
-    const opds = formData.get("opds") as string
-    const username = formData.get("username") as string
-    const password = formData.get("password") as string
-
-    const feed = await fetch(opds, {
-      headers: {
-        Authorization: `Basic ${btoa(`${username}:${password}`)}`,
-      },
-    }).then((res) => res.json())
-
-    const validate = await importOpdsValidator()
-    validate(feed)
-    console.log(validate.errors)
-    setErrors(validate.errors ?? [])
-    setFeed(feed)
-  }
-
   return (
-    <Layout>
+    <Layout
+      title="Tools"
+      description="Browser-based tools for working with OPDS feeds and ebook standards"
+    >
       <main className="container">
-        <div>Tools</div>
-        <form onSubmit={handleSubmit}>
-          <input
-            type="url"
-            name="opds"
-            value={"http://localhost:8001/opds/v2"}
-          />
-          <input
-            type="text"
-            name="username"
-            placeholder="Username"
-            value="goldenera"
-          />
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            value="GoldenEra1!"
-          />
-          <button type="submit">Validate</button>
-        </form>
-        {errors && !errors.length ? (
-          <span>No errors</span>
-        ) : (
-          <pre>{JSON.stringify(errors, null, 2)}</pre>
-        )}
-        {feed && (
-          <CodeBlock language="json">{JSON.stringify(feed, null, 2)}</CodeBlock>
-        )}
+        <div className={styles.page}>
+          <header className={styles.header}>
+            <h1>Tools</h1>
+            <p className={styles.description}>
+              Browser-based tools for working with OPDS feeds and
+              ebook standards. Everything runs locally in your
+              browser.
+            </p>
+          </header>
+
+          <div className={styles.grid}>
+            {tools.map((tool) => (
+              <Link
+                key={tool.href}
+                to={tool.href}
+                className={styles.card}
+              >
+                <div className="card">
+                  <div className="card__header">
+                    <h3>{tool.title}</h3>
+                  </div>
+                  <div className="card__body">
+                    <p>{tool.description}</p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
       </main>
     </Layout>
   )

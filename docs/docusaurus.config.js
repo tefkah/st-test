@@ -123,6 +123,17 @@ const config = {
             position: "left",
           },
           {
+            type: "dropdown",
+            label: "Tools",
+            position: "left",
+            items: [
+              {
+                to: "/tools/opds-validator",
+                label: "OPDS 2.0 Validator",
+              },
+            ],
+          },
+          {
             href: "https://opencollective.com/storyteller",
             label: "Donate",
             position: "left",
@@ -181,6 +192,15 @@ const config = {
               {
                 label: "Development",
                 to: "/contributing/contributing-overview",
+              },
+            ],
+          },
+          {
+            title: "Tools",
+            items: [
+              {
+                label: "OPDS 2.0 Validator",
+                to: "/tools/opds-validator",
               },
             ],
           },

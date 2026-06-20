@@ -1,0 +1,39 @@
+---
+title: "Introducing the OPDS 2.0 Validator"
+authors: tefkah
+date: 2026-06-20
+---
+
+We built an OPDS 2.0 feed validator that runs entirely in your browser. You can
+use it to check whether your catalog feed conforms to the
+[OPDS 2.0 specification](https://drafts.opds.io/opds-2.0).
+
+{/* truncate */}
+
+## Why?
+
+TODO: explain the motivation. there isn't really an accessible OPDS 2.0
+validator out there, and we needed one ourselves while building our OPDS
+support. so we figured we'd share it.
+
+## How it works
+
+TODO: briefly explain. the validator uses JSON Schema validation (via AJV)
+against the official OPDS 2.0 schema. it runs entirely client-side, so no
+data or credentials leave your browser.
+
+mention the `@storyteller-platform/opds` package and that the validator is
+part of it.
+
+## Using the validator
+
+TODO: walk through the two input methods (file upload and URL fetch).
+mention that file upload is recommended because most OPDS servers don't
+set CORS headers for browser requests.
+
+link to the validator: [OPDS 2.0 Validator](/tools/opds-validator).
+
+## What's next
+
+TODO: mention any plans. possibly OPDS 1.2 validation support, other tools,
+etc.
