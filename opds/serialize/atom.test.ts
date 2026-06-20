@@ -47,6 +47,7 @@ void describe("toAtomXml", () => {
             title: "Book One",
             language: "en",
             author: "Jane Doe",
+            description: "A short blurb.",
             subject: [{ name: "Fiction", scheme: "bisac", code: "FIC000000" }],
           },
           links: [
@@ -82,6 +83,12 @@ void describe("toAtomXml", () => {
     // cover image rel + subject category
     assert.match(xml, /rel="http:\/\/opds-spec\.org\/image"/)
     assert.match(xml, /<category label="Fiction"/)
+    // 5.1.1 prefers the dc prefix; 5.1.3 requires atom:summary type="text"
+    assert.match(xml, /xmlns:dc="http:\/\/purl\.org\/dc\/terms\/"/)
+    assert.doesNotMatch(xml, /dcterms:/)
+    assert.match(xml, /<dc:language>en<\/dc:language>/)
+    assert.match(xml, /<summary type="text">A short blurb\.<\/summary>/)
+    assert.doesNotMatch(xml, /<content[\s>]/)
     // OPDS2-only acquisition state has no OPDS1 representation
     assert.doesNotMatch(xml, /availability/)
     assert.doesNotMatch(xml, /copies/)

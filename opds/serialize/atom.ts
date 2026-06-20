@@ -24,7 +24,8 @@ import { type OPDSPublication } from "../model/OPDSPublication.ts"
 const NS = {
   xmlns: "http://www.w3.org/2005/Atom",
   opds: "http://opds-spec.org/2010/catalog",
-  dcterms: "http://purl.org/dc/terms/",
+  // OPDS 1.2 maps the dc prefix to the DCMI terms namespace (5.1.1)
+  dc: "http://purl.org/dc/terms/",
   thr: "http://purl.org/syndication/thread/1.0",
   opensearch: "http://a9.com/-/spec/opensearch/1.1/",
 } as const
@@ -102,13 +103,14 @@ const publicationEntryXml = (publication: OPDSPublication): XmlNode => {
   if (metadata.modified) entry["updated"] = metadata.modified.toISOString()
   if (metadata.published) entry["published"] = metadata.published.toISOString()
   if (metadata.description) {
-    entry["content"] = { "@_type": "text", "#text": metadata.description }
+    // 5.1.3: atom:summary must use type="text" with no child elements
+    entry["summary"] = { "@_type": "text", "#text": metadata.description }
   }
   if (metadata.languages && metadata.languages.length > 0) {
-    entry["dcterms:language"] = metadata.languages
+    entry["dc:language"] = metadata.languages
   }
   if (metadata.publishers && metadata.publishers.items.length > 0) {
-    entry["dcterms:publisher"] = metadata.publishers.items.map((p) =>
+    entry["dc:publisher"] = metadata.publishers.items.map((p) =>
       p.name.getTranslation(),
     )
   }
@@ -192,7 +194,7 @@ export const toAtomXml = (feed: Feed, options: ToAtomXmlOptions = {}): string =>
   const root: XmlNode = {
     "@_xmlns": NS.xmlns,
     "@_xmlns:opds": NS.opds,
-    "@_xmlns:dcterms": NS.dcterms,
+    "@_xmlns:dc": NS.dc,
     "@_xmlns:thr": NS.thr,
     "@_xmlns:opensearch": NS.opensearch,
     title: plainText(feed.metadata.title) ?? "",
