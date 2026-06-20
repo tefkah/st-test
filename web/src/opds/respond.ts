@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { type Feed, toAtomXml } from "@storyteller-platform/opds"
 
 import { withHasPermission } from "@/auth/auth"
+import type { OpdsFormat } from "@/database/settingsTypes"
 import { OPDS_AUTH_OPTIONS } from "@/opds/auth"
 import { type OpdsVersion } from "@/opds/builders"
 import { createOPDSResponse, getOPDSConfig } from "@/opds/utils"
@@ -35,6 +36,7 @@ export const opdsOptions = (_request: NextRequest) =>
 interface OpdsConfig {
   enabled: boolean | null
   pageSize: number | null
+  format: OpdsFormat
 }
 
 interface BuildArgs<P> {
@@ -67,7 +69,6 @@ export const handleOpds = <P extends Record<string, string>>(
     const version = parseVersion(params["version"])
     const page = parseInt(request.nextUrl.searchParams.get("page") ?? "1", 10)
 
-    console.log("request.nextUrl.searchParams", request.nextUrl.searchParams)
     const result = await build({
       version,
       userId: request.auth.user.id,

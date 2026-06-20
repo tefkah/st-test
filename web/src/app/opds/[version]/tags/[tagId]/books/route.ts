@@ -12,7 +12,7 @@ export const GET = handleOpds<{ version: string; tagId: string }>(
     const tag = await getTagByUuid(params.tagId as UUID, userId)
     if (!tag) return new NextResponse("Tag not found", { status: 404 })
 
-    return buildTagBooks({ userId, version }, tag, {
+    return buildTagBooks({ userId, version, format: config.format }, tag, {
       page,
       pageSize: config.pageSize,
     })

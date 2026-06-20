@@ -12,10 +12,11 @@ export const GET = handleOpds<{ version: string; collectionId: string }>(
     try {
       const collection = await getCollection(params.collectionId as UUID, userId)
 
-      return await buildCollectionBooks({ userId, version }, collection, {
-        page,
-        pageSize: config.pageSize,
-      })
+      return await buildCollectionBooks(
+        { userId, version, format: config.format },
+        collection,
+        { page, pageSize: config.pageSize },
+      )
     } catch {
       return new NextResponse("Collection not found", { status: 404 })
     }

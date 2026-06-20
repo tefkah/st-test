@@ -200,6 +200,17 @@ const normalize = (xml: string): NormFeed => {
   return { feedLinks, pubs: pubsMap, navs }
 }
 
+/**
+ * the default OPDS format ("readaloud") shows the read-aloud epub in place of
+ * the plain ebook when a book has both, where the legacy feed offered both.
+ * project the old acquisitions through that rule before comparing.
+ */
+const projectDefaultFormat = (acq: Set<string>): Set<string> => {
+  const hasReadaloud = [...acq].some((h) => h.includes("format=readaloud"))
+  if (!hasReadaloud) return acq
+  return new Set([...acq].filter((h) => !h.includes("format=ebook")))
+}
+
 /** asserts every client-relevant datum in `old` survives into `next`. */
 const assertPreserved = (label: string, oldXml: string, nextXml: string) => {
   const a = normalize(oldXml)
@@ -219,7 +230,7 @@ const assertPreserved = (label: string, oldXml: string, nextXml: string) => {
     const got = b.pubs.get(uuid)
     assert.ok(got, `${label}: publication ${uuid} missing from new feed`)
     assert.strictEqual(got.title, pub.title, `${label}: title for ${uuid}`)
-    for (const href of pub.acq) {
+    for (const href of projectDefaultFormat(pub.acq)) {
       assert.ok(
         got.acq.has(href),
         `${label}: acquisition ${href} missing for ${uuid}`,
@@ -356,6 +367,75 @@ void describe("OPDS v1 parity (old feed.ts vs new builders)", () => {
     assert.ok(
       result.ok,
       `v2 feed failed validation: ${JSON.stringify(result.ok ? [] : result.errors)}`,
+    )
+  })
+})
+
+// ---------------------------------------------------------------------------
+// the opdsFormat setting controls which acquisition links each book exposes.
+// seeded: Alpha (ebook+readaloud), Beta (ebook), Gamma (audiobook),
+// Delta (ebook+audiobook).
+// ---------------------------------------------------------------------------
+
+/** maps each entry title to the set of `?format=` tokens it exposes. */
+const formatsByTitle = (xml: string): Map<string, Set<string>> => {
+  const out = new Map<string, Set<string>>()
+  for (const { title, acq } of normalize(xml).pubs.values()) {
+    const fmts = new Set<string>()
+    for (const href of acq) {
+      const m = /format=([a-z-]+)/.exec(href)
+      if (m?.[1]) fmts.add(m[1])
+    }
+    out.set(title, fmts)
+  }
+  return out
+}
+
+void describe("OPDS format setting", () => {
+  void it("readaloud (default): prefers read-aloud, audiobook always served", async () => {
+    using ctx = setupTestDb()
+    seedLibrary(ctx)
+
+    const xml = toAtomXml(
+      await buildAllBooks({ version: "v1", format: "readaloud" }),
+    )
+    const f = formatsByTitle(xml)
+    // Alpha has read-aloud + ebook -> read-aloud wins.
+    assert.deepStrictEqual([...(f.get("Alpha") ?? [])], ["readaloud"])
+    assert.deepStrictEqual([...(f.get("Beta") ?? [])], ["ebook"])
+    assert.deepStrictEqual([...(f.get("Gamma") ?? [])], ["audiobook-rpf"])
+    assert.deepStrictEqual(
+      [...(f.get("Delta") ?? [])].sort(),
+      ["audiobook-rpf", "ebook"],
+    )
+  })
+
+  void it("ebook: prefers the plain ebook, audiobook always served", async () => {
+    using ctx = setupTestDb()
+    seedLibrary(ctx)
+
+    const xml = toAtomXml(
+      await buildAllBooks({ version: "v1", format: "ebook" }),
+    )
+    const f = formatsByTitle(xml)
+    // Alpha has read-aloud + ebook -> ebook wins.
+    assert.deepStrictEqual([...(f.get("Alpha") ?? [])], ["ebook"])
+    for (const fmts of f.values()) {
+      assert.ok(!fmts.has("readaloud"), "no read-aloud links in ebook mode")
+    }
+    // audiobook is still served.
+    assert.deepStrictEqual([...(f.get("Gamma") ?? [])], ["audiobook-rpf"])
+  })
+
+  void it("both: serves read-aloud and ebook together", async () => {
+    using ctx = setupTestDb()
+    seedLibrary(ctx)
+
+    const xml = toAtomXml(await buildAllBooks({ version: "v1", format: "both" }))
+    const f = formatsByTitle(xml)
+    assert.deepStrictEqual(
+      [...(f.get("Alpha") ?? [])].sort(),
+      ["ebook", "readaloud"],
     )
   })
 })

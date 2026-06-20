@@ -26,6 +26,7 @@ import {
 } from "@/database/collections"
 import { db } from "@/database/connection"
 import { type Series, getSeries } from "@/database/series"
+import type { OpdsFormat } from "@/database/settingsTypes"
 import { type Tag, getTags } from "@/database/tags"
 import { getCoverUrl } from "@/store/api"
 import type { UUID } from "@/uuid"
@@ -35,6 +36,8 @@ export type OpdsVersion = "v1" | "v2"
 export interface BuildContext {
   userId?: UUID
   version: OpdsVersion
+  /** which acquisition formats books expose; defaults to read-aloud + audiobook. */
+  format?: OpdsFormat
 }
 
 export interface PaginationInput {
@@ -94,8 +97,41 @@ const authenticate = () =>
     }),
   })
 
+/**
+ * resolves which epub edition a book exposes given the configured preference.
+ * read-aloud epubs carry media overlays and are large, so the setting lets
+ * libraries prefer the plain ebook. an audiobook is always served when present.
+ */
+const includedFormats = (
+  format: OpdsFormat,
+  has: { readaloud: boolean; ebook: boolean; audiobook: boolean },
+) => {
+  switch (format) {
+    case "ebook":
+      // prefer the plain ebook, fall back to read-aloud when it's the only epub.
+      return {
+        readaloud: has.readaloud && !has.ebook,
+        ebook: has.ebook,
+        audiobook: has.audiobook,
+      }
+    case "both":
+      return { readaloud: has.readaloud, ebook: has.ebook, audiobook: has.audiobook }
+    case "readaloud":
+    default:
+      // prefer the read-aloud, fall back to the plain ebook.
+      return {
+        readaloud: has.readaloud,
+        ebook: has.ebook && !has.readaloud,
+        audiobook: has.audiobook,
+      }
+  }
+}
+
 /** maps a book row to an OPDS publication. shared by both projections. */
-export const bookToPublication = (book: BookWithRelations): OPDSPublication => {
+export const bookToPublication = (
+  book: BookWithRelations,
+  format: OpdsFormat = "readaloud",
+): OPDSPublication => {
   const hasEbook = !!book.ebook && !book.ebook.missing
   const hasAudiobook = !!book.audiobook && !book.audiobook.missing
   const hasReadaloud =
@@ -103,10 +139,16 @@ export const bookToPublication = (book: BookWithRelations): OPDSPublication => {
     !book.readaloud.missing &&
     book.readaloud.status === "ALIGNED"
 
+  const include = includedFormats(format, {
+    readaloud: hasReadaloud,
+    ebook: hasEbook,
+    audiobook: hasAudiobook,
+  })
+
   // acquisition links match the legacy hrefs/types so existing clients keep
   // resolving the same files (readaloud, ebook, then audiobook).
   const links: Link[] = []
-  if (hasReadaloud) {
+  if (include.readaloud) {
     links.push(
       new Link({
         href: `/api/v2/books/${book.uuid}/files?format=readaloud`,
@@ -115,7 +157,7 @@ export const bookToPublication = (book: BookWithRelations): OPDSPublication => {
       }),
     )
   }
-  if (hasEbook) {
+  if (include.ebook) {
     links.push(
       new Link({
         href: `/api/v2/books/${book.uuid}/files?format=ebook`,
@@ -124,7 +166,7 @@ export const bookToPublication = (book: BookWithRelations): OPDSPublication => {
       }),
     )
   }
-  if (hasAudiobook) {
+  if (include.audiobook) {
     links.push(
       new Link({
         href: `/api/v2/books/${book.uuid}/files?format=audiobook-rpf`,
@@ -136,7 +178,7 @@ export const bookToPublication = (book: BookWithRelations): OPDSPublication => {
 
   // one cover: portrait for text, square for audio-only (matches legacy).
   const images: Link[] = []
-  if (hasEbook || hasReadaloud) {
+  if (include.readaloud || include.ebook) {
     images.push(
       new Link({
         href: getCoverUrl(book.uuid, {
@@ -149,7 +191,7 @@ export const bookToPublication = (book: BookWithRelations): OPDSPublication => {
         properties: authenticate(),
       }),
     )
-  } else if (hasAudiobook) {
+  } else if (include.audiobook) {
     images.push(
       new Link({
         href: getCoverUrl(book.uuid, {
@@ -289,6 +331,7 @@ interface BooksFeedOptions {
   selfPath: string
   pagination?: ResolvedPagination
   totalItems?: number
+  format?: OpdsFormat
 }
 
 /** common acquisition-feed assembly shared by every book listing. */
@@ -332,7 +375,7 @@ const booksFeed = (
         : {}),
     }),
     links: new Links(links),
-    publications: books.map(bookToPublication),
+    publications: books.map((book) => bookToPublication(book, options.format)),
   })
 }
 
@@ -450,6 +493,7 @@ export const buildAllBooks = async (
     selfPath: `${base}/books`,
     pagination: resolved ?? undefined,
     totalItems,
+    format: ctx.format,
   })
 }
 
@@ -497,6 +541,7 @@ export const buildSeriesBooks = async (
     selfPath: `${base}/series/${series.uuid}/books`,
     pagination: resolved ?? undefined,
     totalItems,
+    format: ctx.format,
   })
 }
 
@@ -543,6 +588,7 @@ export const buildTagBooks = async (
     selfPath: `${base}/tags/${tag.uuid}/books`,
     pagination: resolved ?? undefined,
     totalItems,
+    format: ctx.format,
   })
 }
 
@@ -591,6 +637,7 @@ export const buildCollectionBooks = async (
     selfPath: `${base}/collections/${collection.uuid}/books`,
     pagination: resolved ?? undefined,
     totalItems,
+    format: ctx.format,
   })
 }
 
@@ -605,10 +652,9 @@ export const buildSearchResults = async (
     book.title.toLowerCase().includes(search?.toLowerCase() ?? ""),
   )
 
-  console.log("search", search)
-
   return booksFeed(ctx.version, books, {
     title: `Search Results for ${search ?? ""}`,
     selfPath: `${base}/search`,
+    format: ctx.format,
   })
 }
