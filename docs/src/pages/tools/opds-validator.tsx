@@ -34,7 +34,7 @@ type ValidationState =
 const importValidator = () =>
   import("@storyteller-platform/opds/validate/ajv").then((mod) => mod.validate)
 
-const SPEC_URL = "https://drafts.opds.io/opds-2.0"
+const SPEC_URL = "https://specs.opds.io/opds-2.0"
 const SOURCE_URL =
   "https://gitlab.com/storyteller-platform/storyteller/-/blob/main/docs/src/pages/tools/opds-validator.tsx"
 
