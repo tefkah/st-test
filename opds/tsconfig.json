@@ -5,6 +5,7 @@
     "emitDeclarationOnly": true,
     "incremental": true,
     "module": "NodeNext",
+    "target": "esnext",
     "moduleResolution": "NodeNext",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
@@ -24,13 +25,5 @@
     "schemas/sync.ts",
     "schemas/ajv/compile.ts",
     "schemas/ajv/standalone.cjs"
-  ],
-  "references": [
-    {
-      "path": "../fs"
-    },
-    {
-      "path": "../path"
-    }
   ]
 }

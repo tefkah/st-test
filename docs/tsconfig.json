@@ -11,5 +11,10 @@
     "outDir": "tsbuild"
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.js"],
-  "exclude": ["tsbuild"]
+  "exclude": ["tsbuild"],
+  "references": [
+    {
+      "path": "../opds"
+    }
+  ]
 }
