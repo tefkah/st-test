@@ -2177,9 +2177,12 @@ Creates a list of [Link] from its RWPM JSON representation.
 ## OPDSPublication
 
 Defined in:
-[opds/model/OPDSPublication.ts:46](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L46)
+[opds/model/OPDSPublication.ts:48](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L48)
 
 A publication entry in an OPDS feed
+
+See
+[https://specs.opds.io/schema/publication.schema.json](https://specs.opds.io/schema/publication.schema.json)
 
 ### Constructors
 
@@ -2188,7 +2191,7 @@ A publication entry in an OPDS feed
 > **new OPDSPublication**(`values`): [`OPDSPublication`](#opdspublication)
 
 Defined in:
-[opds/model/OPDSPublication.ts:51](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L51)
+[opds/model/OPDSPublication.ts:53](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L53)
 
 ##### Parameters
 
@@ -2210,21 +2213,21 @@ Defined in:
 > `readonly` `optional` **images**: `Links`
 
 Defined in:
-[opds/model/OPDSPublication.ts:49](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L49)
+[opds/model/OPDSPublication.ts:51](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L51)
 
 #### links
 
 > `readonly` **links**: `Links`
 
 Defined in:
-[opds/model/OPDSPublication.ts:48](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L48)
+[opds/model/OPDSPublication.ts:50](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L50)
 
 #### metadata
 
 > `readonly` **metadata**: `Metadata`
 
 Defined in:
-[opds/model/OPDSPublication.ts:47](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L47)
+[opds/model/OPDSPublication.ts:49](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L49)
 
 ### Methods
 
@@ -2233,7 +2236,7 @@ Defined in:
 > **serialize**(): [`OPDSPublicationJSON`](#opdspublicationjson)
 
 Defined in:
-[opds/model/OPDSPublication.ts:104](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L104)
+[opds/model/OPDSPublication.ts:106](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L106)
 
 ##### Returns
 
@@ -2245,7 +2248,7 @@ Defined in:
 > [`Result`](#result)\<[`OPDSPublication`](#opdspublication)\>
 
 Defined in:
-[opds/model/OPDSPublication.ts:57](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L57)
+[opds/model/OPDSPublication.ts:59](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L59)
 
 ##### Parameters
 
