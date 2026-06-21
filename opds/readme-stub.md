@@ -90,10 +90,12 @@ if (feed.ok) {
 
 This library also comes with a AJV validator for the OPDS2 schema.
 
+The validator needs to be imported from the `validate` sub-package.
+
 You can use it standalone like this
 
 ```ts
-import { validateFeed } from "@storyteller-platform/opds"
+import { validateFeed } from "@storyteller-platform/opds/validate"
 
 const result = validateFeed(feed.value.serialize())
 if (result.ok) {
@@ -106,7 +108,8 @@ if (result.ok) {
 or when you are consuming a feed from an external source
 
 ```ts
-import { Feed, validateFeed } from "@storyteller-platform/opds"
+import { Feed } from "@storyteller-platform/opds"
+import { validateFeed } from "@storyteller-platform/opds/validate"
 
 const feed = Feed.deserialize(json, { validate: validateFeed })
 if (feed.ok) {
