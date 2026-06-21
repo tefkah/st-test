@@ -1,11 +1,3 @@
-/**
- * OPDS 1.2 (Atom XML) projection of the canonical OPDS2 {@link Feed}.
- *
- * OPDS2 is the source of truth, this is a lossy down-conversion. Features with
- * no OPDS1 representation (availability/copies/holds, the JSON `@context`, the
- * nested group-as-JSON shape) are dropped. The result is well-formed Atom, not
- * schema-validated (OPDS1 has no portable, runtime-agnostic validator).
- */
 import {
   Acquisition,
   type Contributor,
@@ -19,7 +11,6 @@ import { type Facet } from "../model/Facet.ts"
 import { type Feed } from "../model/Feed.ts"
 import { type Group } from "../model/Group.ts"
 import { type OPDSPublication } from "../model/OPDSPublication.ts"
-
 
 const NS = {
   xmlns: "http://www.w3.org/2005/Atom",
@@ -38,11 +29,9 @@ const REL = {
 
 type XmlNode = Record<string, unknown>
 
-/** FeedMetadata titles are plain strings per the OPDS feed-metadata schema. */
 const plainText = (value: unknown): string | undefined =>
   typeof value === "string" ? value : undefined
 
-/** the OPDS acquisition props live under @readium/shared's untyped bag. */
 const otherProps = (link: Link): Record<string, unknown> =>
   (link.properties?.otherProperties ?? {}) as Record<string, unknown>
 
@@ -62,7 +51,10 @@ const linkXml = (link: Link): XmlNode => {
 
   const price = Price.deserialize(otherProps(link)["price"])
   if (price) {
-    node["opds:price"] = { "@_currencycode": price.currency, "#text": price.value }
+    node["opds:price"] = {
+      "@_currencycode": price.currency,
+      "#text": price.value,
+    }
   }
   const indirect = Acquisition.deserializeArray(
     otherProps(link)["indirectAcquisition"],
@@ -73,7 +65,6 @@ const linkXml = (link: Link): XmlNode => {
   return node
 }
 
-/** image links default to the OPDS cover rel when they carry none. */
 const imageLinkXml = (link: Link): XmlNode => {
   const node = linkXml(link)
   if (!("@_rel" in node)) node["@_rel"] = REL.image
@@ -128,15 +119,12 @@ const publicationEntryXml = (publication: OPDSPublication): XmlNode => {
   if (links.length > 0) entry["link"] = links
   return entry
 }
-
-/** a navigation link becomes a minimal Atom entry pointing at a sub-feed. */
 const navigationEntryXml = (link: Link): XmlNode => ({
   id: link.href,
   title: link.title ?? "",
   link: linkXml(link),
 })
 
-/** facets are feed-level links carrying the OPDS facet rel + group/count hints. */
 const facetLinksXml = (facet: Facet): XmlNode[] => {
   const group = plainText(facet.metadata?.title)
   return facet.links.items.map((link) => {
@@ -149,7 +137,6 @@ const facetLinksXml = (facet: Facet): XmlNode[] => {
   })
 }
 
-/** a group's publications/navigation flatten into entries tied to a collection. */
 const groupEntriesXml = (group: Group): XmlNode[] => {
   const self = group.links?.items[0]
   const title = plainText(group.metadata.title)
@@ -175,12 +162,15 @@ const groupEntriesXml = (group: Group): XmlNode[] => {
 }
 
 export interface ToAtomXmlOptions {
-  /** pretty-print with indentation. defaults to true. */
+  /** pretty-print with indentation, defaults to true */
   pretty?: boolean
 }
 
-/** renders a {@link Feed} as an OPDS 1.2 Atom XML document. */
-export const toAtomXml = (feed: Feed, options: ToAtomXmlOptions = {}): string => {
+/** renders a {@link Feed} as an OPDS 1.2 atom XML document */
+export const toAtomXml = (
+  feed: Feed,
+  options: ToAtomXmlOptions = {},
+): string => {
   const links = [
     ...feed.links.items.map(linkXml),
     ...(feed.facets?.flatMap(facetLinksXml) ?? []),

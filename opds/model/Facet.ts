@@ -7,7 +7,7 @@ import { FeedMetadata } from "./FeedMetadata.ts"
 
 type FacetJSON = NonNullable<OPDSFeed["facets"]>[number]
 
-/** a facet re-orders or filters the current list of publications. */
+/** a facet re-orders or filters the current list of publications */
 export class Facet {
   readonly metadata?: FeedMetadata
   readonly links: Links
@@ -21,7 +21,11 @@ export class Facet {
     const links = Links.deserialize(json.links)
     if (!links) {
       return err([
-        { path: `${path}/links`, message: "invalid links", keyword: "construct" },
+        {
+          path: `${path}/links`,
+          message: "invalid links",
+          keyword: "construct",
+        },
       ])
     }
     return ok(

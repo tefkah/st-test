@@ -8,7 +8,7 @@ import { OPDSPublication } from "./OPDSPublication.ts"
 
 type GroupJSON = NonNullable<OPDSFeed["groups"]>[number]
 
-/** a group curates publications or navigation links under a shared heading. */
+/** A Group curates publications or navigation links under a shared heading */
 export class Group {
   readonly metadata: FeedMetadata
   readonly links?: Links

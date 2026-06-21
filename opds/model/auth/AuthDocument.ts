@@ -1,12 +1,12 @@
 import { Links } from "@readium/shared"
 
 import { type OPDSError, type Result, err, ok } from "../../result.ts"
-import {
-  type OPDSAuthenticationDocument,
-  type OPDSAuthenticationFlow,
-} from "../../types/auth.ts"
+import { type OPDSAuthenticationDocument } from "../../types/authentication.ts"
 
-/** well-known OPDS authentication flow type URIs. */
+type OPDSAuthenticationFlow =
+  OPDSAuthenticationDocument["authentication"][number]
+
+/** well-known OPDS authentication flow type URIs */
 export const AuthFlowType = {
   basic: "http://opds-spec.org/auth/basic",
   oauthPassword: "http://opds-spec.org/auth/oauth/password",
@@ -19,25 +19,29 @@ export interface AuthFlow {
   labels?: { login?: string; password?: string }
 }
 
-/** HTTP Basic auth flow. */
+/** HTTP basic auth flow */
 export const basic = (labels?: {
   login?: string
   password?: string
 }): AuthFlow => ({ type: AuthFlowType.basic, labels })
 
-/** OAuth password-grant flow; `authenticate` is the token endpoint. */
+/** OAuth password-grant flow, `authenticate` is the token endpoint */
 export const oauthPassword = (
   authenticate: string,
   labels?: { login?: string; password?: string },
 ): AuthFlow => ({
   type: AuthFlowType.oauthPassword,
   links: new Links([
-    { href: authenticate, type: "application/json", rels: new Set(["authenticate"]) },
+    {
+      href: authenticate,
+      type: "application/json",
+      rels: new Set(["authenticate"]),
+    },
   ] as ConstructorParameters<typeof Links>[0]),
   labels,
 })
 
-/** OAuth implicit flow; `authenticate` is the authorization page. */
+/** OAuth implicit flow, `authenticate` is the authorization page */
 export const oauthImplicit = (authenticate: string): AuthFlow => ({
   type: AuthFlowType.oauthImplicit,
   links: new Links([
@@ -46,7 +50,7 @@ export const oauthImplicit = (authenticate: string): AuthFlow => ({
 })
 
 /**
- * an OPDS Authentication Document, served with a 401 to tell a client how to
+ * an OPDS authentication document, served with a 401 to tell a client how to
  * authenticate. https://drafts.opds.io/authentication-for-opds-1.0.html
  */
 export class AuthDocument {
@@ -104,15 +108,17 @@ export class AuthDocument {
     const json: OPDSAuthenticationDocument = {
       id: this.id,
       title: this.title,
-      authentication: this.authentication.map((flow): OPDSAuthenticationFlow => {
-        const out: OPDSAuthenticationFlow = { type: flow.type }
-        if (flow.links) {
-          out.links =
-            flow.links.serialize() as OPDSAuthenticationFlow["links"]
-        }
-        if (flow.labels) out.labels = flow.labels
-        return out
-      }),
+      authentication: this.authentication.map(
+        (flow): OPDSAuthenticationFlow => {
+          const out: OPDSAuthenticationFlow = { type: flow.type }
+          if (flow.links) {
+            out.links =
+              flow.links.serialize() as OPDSAuthenticationFlow["links"]
+          }
+          if (flow.labels) out.labels = flow.labels
+          return out
+        },
+      ),
     }
     if (this.description !== undefined) json.description = this.description
     if (this.links) {

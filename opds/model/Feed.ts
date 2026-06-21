@@ -11,18 +11,17 @@ import { OPDSPublication } from "./OPDSPublication.ts"
 
 export interface DeserializeOptions {
   /**
-   * runs before construction. return the schema errors (with JSON Pointer
+   * runs before construction, returns the schema errors (with JSON pointer
    * paths) or null when valid. pass `validateFeed` from
-   * `@storyteller-platform/opds/validate` to opt into full AJV validation;
-   * omit it to trust the input and skip the validator entirely.
+   * `@storyteller-platform/opds/validate` for full AJV validation, omit it to
+   * trust the input and skip the validator
    */
   validate?: (json: unknown) => OPDSError[] | null
 }
 
 /**
- * an OPDS 2.0 feed. this is the canonical model: `serialize()` emits OPDS2
- * JSON, and OPDS1 Atom is a lossy projection of the same tree (see
- * `serialize/atom`).
+ * an OPDS 2.0 feed. the canonical model: `serialize()` emits OPDS2 JSON, and
+ * OPDS1 atom is a lossy projection of the same tree (see `serialize/atom`)
  */
 export class Feed {
   readonly metadata: FeedMetadata
@@ -49,11 +48,11 @@ export class Feed {
   }
 
   /**
-   * parses a feed from its OPDS2 JSON representation. unlike
-   * @readium/shared's `deserialize`, this never silently returns undefined or
-   * drops invalid entries: it returns a {@link Result} that locates every
-   * problem. with `options.validate` it reports the full set of schema errors;
-   * without it, only cheap structural checks run.
+   * parses a feed from its OPDS2 JSON. unlike @readium/shared's `deserialize`
+   * this never silently returns undefined or drops invalid entries, it returns
+   * a {@link Result} that locates every problem. with `options.validate` it
+   * reports the full set of schema errors, without it only cheap structural
+   * checks run
    */
   static deserialize(
     json: unknown,

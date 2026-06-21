@@ -1,9 +1,7 @@
 import { type OPDSMetadata } from "../types/feed.ts"
 
 /**
- * feed-level metadata (OPDS `feed-metadata.schema.json`). distinct from a
- * publication's `Metadata`: the title here is a plain string and it carries
- * pagination hints rather than contributors/subjects.
+ * Feed-level metadata
  */
 export class FeedMetadata {
   readonly title: OPDSMetadata["title"]

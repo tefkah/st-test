@@ -1,8 +1,6 @@
 import { Link, Links } from "@readium/shared"
 
-/**
- * A collection of {@link NavigationLink}s.
- */
+/** A collection of {@link NavigationLink}s */
 export class NavigationLinks extends Links {
   constructor(public links: NavigationLink[]) {
     super(links)
@@ -23,9 +21,7 @@ export class NavigationLinks extends Links {
   }
 }
 
-/**
- * Same as {@link Link} but with a required title.
- */
+/** Same as {@link Link} but with a required title */
 export class NavigationLink extends Link {
   // eslint-disable-next-line @typescript-eslint/no-useless-constructor
   constructor(

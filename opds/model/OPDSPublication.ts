@@ -4,8 +4,7 @@ import { type Result, err, ok } from "../result.ts"
 import { type OPDSPublication as OPDSPublicationJSON } from "../types/feed.ts"
 
 /**
- * a publication entry in an OPDS feed: webpub metadata plus acquisition links
- * and optional cover images. reuses @readium/shared's `Metadata`/`Links`.
+ * A publication entry in an OPDS feed
  */
 export class OPDSPublication {
   readonly metadata: Metadata
@@ -36,7 +35,11 @@ export class OPDSPublication {
     const links = Links.deserialize(json.links)
     if (!links) {
       return err([
-        { path: `${path}/links`, message: "invalid links", keyword: "construct" },
+        {
+          path: `${path}/links`,
+          message: "invalid links",
+          keyword: "construct",
+        },
       ])
     }
 

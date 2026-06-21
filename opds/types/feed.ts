@@ -5,25 +5,25 @@
  */
 
 export type OPDSFeed = {
-  metadata: OPDSMetadata;
+  metadata: OPDSMetadata
   /**
    * Feed-level links such as search or pagination
    *
    * @minItems 1
    */
-  links: [LinkObjectForTheReadiumWebPublicationManifest, ...LinkObjectForTheReadiumWebPublicationManifest[]];
+  links: [Link, ...Link[]]
   /**
    * A list of publications that can be acquired
    *
    * @minItems 1
    */
-  publications?: [OPDSPublication, ...OPDSPublication[]];
+  publications?: [OPDSPublication, ...OPDSPublication[]]
   /**
    * Navigation for the catalog using links
    *
    * @minItems 1
    */
-  navigation?: [LinkObjectForTheReadiumWebPublicationManifest, ...LinkObjectForTheReadiumWebPublicationManifest[]];
+  navigation?: [Link, ...Link[]]
   /**
    * Facets are meant to re-order or obtain a subset for the current list of publications
    *
@@ -31,110 +31,103 @@ export type OPDSFeed = {
    */
   facets?: [
     {
-      metadata?: OPDSMetadata;
+      metadata?: OPDSMetadata
       /**
        * @minItems 1
        */
-      links?: [LinkObjectForTheReadiumWebPublicationManifest, ...LinkObjectForTheReadiumWebPublicationManifest[]];
-      [k: string]: unknown;
+      links?: [Link, ...Link[]]
     },
     ...{
-      metadata?: OPDSMetadata;
+      metadata?: OPDSMetadata
       /**
        * @minItems 1
        */
-      links?: [LinkObjectForTheReadiumWebPublicationManifest, ...LinkObjectForTheReadiumWebPublicationManifest[]];
-      [k: string]: unknown;
-    }[]
-  ];
+      links?: [Link, ...Link[]]
+    }[],
+  ]
   /**
    * Groups provide a curated experience, grouping publications or navigation links together
    */
   groups?: {
-    metadata: OPDSMetadata;
+    metadata: OPDSMetadata
     /**
      * @minItems 1
      */
-    links?: [LinkObjectForTheReadiumWebPublicationManifest, ...LinkObjectForTheReadiumWebPublicationManifest[]];
+    links?: [Link, ...Link[]]
     /**
      * @minItems 1
      */
-    publications?: [OPDSPublication, ...OPDSPublication[]];
+    publications?: [OPDSPublication, ...OPDSPublication[]]
     /**
      * @minItems 1
      */
-    navigation?: [LinkObjectForTheReadiumWebPublicationManifest, ...LinkObjectForTheReadiumWebPublicationManifest[]];
-    [k: string]: unknown;
-  }[];
-  [k: string]: unknown;
-};
+    navigation?: [Link, ...Link[]]
+  }[]
+  [k: string]: unknown
+}
 export type Metadata = EPUBProfileMetadata & {
-  "@type"?: string;
-  conformsTo?: string | string[];
-  title: LanguageMap;
-  sortAs?: LanguageMap;
-  subtitle?: LanguageMap;
-  identifier?: string;
-  altIdentifier?: AlternateIdentifiers;
-  accessibility?: AccessibilityObject;
-  modified?: string;
-  published?: string;
+  "@type"?: string
+  conformsTo?: string | string[]
+  title: LanguageMap
+  sortAs?: LanguageMap
+  subtitle?: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  accessibility?: AccessibilityObject
+  modified?: string
+  published?: string
   /**
    * The language must be a valid BCP 47 tag.
    */
-  language?: string | string[];
-  author?: Contributor;
-  translator?: Contributor;
-  editor?: Contributor;
-  artist?: Contributor;
-  illustrator?: Contributor;
-  letterer?: Contributor;
-  penciler?: Contributor;
-  colorist?: Contributor;
-  inker?: Contributor;
-  narrator?: Contributor;
-  contributor?: Contributor;
-  publisher?: Contributor;
-  imprint?: Contributor;
-  subject?: Subject;
+  language?: string | string[]
+  author?: Contributor
+  translator?: Contributor
+  editor?: Contributor
+  artist?: Contributor
+  illustrator?: Contributor
+  letterer?: Contributor
+  penciler?: Contributor
+  colorist?: Contributor
+  inker?: Contributor
+  narrator?: Contributor
+  contributor?: Contributor
+  publisher?: Contributor
+  imprint?: Contributor
+  subject?: Subject
   /**
    * Hints how the layout of the publication should be presented
    */
-  layout?: "fixed" | "reflowable" | "scrolled";
-  readingProgression?: "rtl" | "ltr";
-  description?: string;
-  duration?: number;
-  numberOfPages?: number;
+  layout?: "fixed" | "reflowable" | "scrolled"
+  readingProgression?: "rtl" | "ltr"
+  description?: string
+  duration?: number
+  numberOfPages?: number
   belongsTo?: {
-    collection?: Collection;
-    journal?: Periodical;
-    magazine?: Periodical;
-    newspaper?: Periodical;
-    periodical?: Periodical;
-    season?: Season;
-    series?: Series;
-    storyArc?: StoryArc;
-    volume?: Volume;
-    [k: string]: unknown;
-  };
+    collection?: Collection
+    journal?: Periodical
+    magazine?: Periodical
+    newspaper?: Periodical
+    periodical?: Periodical
+    season?: Season
+    series?: Series
+    storyArc?: StoryArc
+    volume?: Volume
+  }
   contains?: {
-    article?: Article;
-    chapter?: Chapter;
-    episode?: Episode;
-    issue?: Issue;
-    season?: Season;
-    series?: Series;
-    storyArc?: StoryArc;
-    volume?: Volume;
-    [k: string]: unknown;
-  };
+    article?: Article
+    chapter?: Chapter
+    episode?: Episode
+    issue?: Issue
+    season?: Season
+    series?: Series
+    storyArc?: StoryArc
+    volume?: Volume
+  }
   tdm?: {
-    reservation: "all" | "none";
-    policy?: string;
-    [k: string]: unknown;
-  };
-  [k: string]: unknown;
-};
+    reservation: "all" | "none"
+    policy?: string
+  }
+}
 export type LanguageMap =
   | string
   | {
@@ -142,8 +135,8 @@ export type LanguageMap =
        * This interface was referenced by `undefined`'s JSON-Schema definition
        * via the `patternProperty` "^((?<grandfathered>(en-GB-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|i-tao|i-tay|i-tsu|sgn-BE-FR|sgn-BE-NL|sgn-CH-DE)|(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|zh-min|zh-min-nan|zh-xiang))|((?<language>([A-Za-z]{2,3}(-(?<extlang>[A-Za-z]{3}(-[A-Za-z]{3}){0,2}))?)|[A-Za-z]{4}|[A-Za-z]{5,8})(-(?<script>[A-Za-z]{4}))?(-(?<region>[A-Za-z]{2}|[0-9]{3}))?(-(?<variant>[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(-(?<extension>[0-9A-WY-Za-wy-z](-[A-Za-z0-9]{2,8})+))*(-(?<privateUse>x(-[A-Za-z0-9]{1,8})+))?)|(?<privateUse2>x(-[A-Za-z0-9]{1,8})+))$".
        */
-      [k: string]: string;
-    };
+      [k: string]: string
+    }
 /**
  * @minItems 1
  */
@@ -151,434 +144,130 @@ export type AlternateIdentifiers = [
   (
     | string
     | {
-        value: string;
-        scheme?: string;
-        [k: string]: unknown;
+        value: string
+        scheme?: string
       }
   ),
   ...(
     | string
     | {
-        value: string;
-        scheme?: string;
-        [k: string]: unknown;
+        value: string
+        scheme?: string
       }
-  )[]
-];
+  )[],
+]
 export type Contributor =
   | string
-  | (
-      | string
-      | {
-          name: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          role?: string | string[];
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      role?: string | string[];
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      [k: string]: unknown;
-    };
-export type Subject =
-  | string
-  | (
-      | string
-      | {
-          name: LanguageMap;
-          sortAs?: LanguageMap;
-          code?: string;
-          scheme?: string;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name: LanguageMap;
-      sortAs?: LanguageMap;
-      code?: string;
-      scheme?: string;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      [k: string]: unknown;
-    };
+  | (string | ContributorObject)[]
+  | ContributorObject
+export type Subject = string | (string | SubjectObject)[] | SubjectObject
 export type Collection =
   | string
-  | (
-      | string
-      | {
-          name: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position?: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position?: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      [k: string]: unknown;
-    };
+  | (string | CollectionObject)[]
+  | CollectionObject
 export type Periodical =
   | string
+  | (string | PeriodicalObject)[]
+  | PeriodicalObject
+export type Issue = number | (number | IssueObject)[] | IssueObject
+export type Article = string | (string | ArticleObject)[] | ArticleObject
+export type Chapter = number | (number | ChapterObject)[] | ChapterObject
+export type Series = string | (string | SeriesObject)[] | SeriesObject
+export type Episode = number | (number | SeasonObject)[] | SeasonObject
+export type Season = number | (number | StoryArcObject)[] | StoryArcObject
+export type StoryArc = number | (number | VolumeObject)[] | VolumeObject
+export type Volume = number | (number | Object)[] | Object
+export type CoreCollectionModel =
+  | {
+      metadata: {}
+      links: Link[]
+      additionalProperties?: CoreCollectionModel
+    }
   | (
-      | string
+      | Link
       | {
-          name: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position?: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          issue?: Issue;
-          volume?: Volume;
-          [k: string]: unknown;
+          metadata?: {}
+          links?: Link[]
+          [k: string]: unknown
         }
     )[]
-  | {
-      name: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position?: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      issue?: Issue;
-      volume?: Volume;
-      [k: string]: unknown;
-    };
-export type Issue =
-  | number
-  | (
-      | number
-      | {
-          name?: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          article?: Article;
-          chapter?: Chapter;
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name?: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      article?: Article;
-      chapter?: Chapter;
-      [k: string]: unknown;
-    };
-export type Article =
-  | string
-  | (
-      | string
-      | {
-          name: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          author?: Contributor;
-          translator?: Contributor;
-          editor?: Contributor;
-          artist?: Contributor;
-          illustrator?: Contributor;
-          contributor?: Contributor;
-          description?: string;
-          numberOfPages?: number;
-          position?: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      author?: Contributor;
-      translator?: Contributor;
-      editor?: Contributor;
-      artist?: Contributor;
-      illustrator?: Contributor;
-      contributor?: Contributor;
-      description?: string;
-      numberOfPages?: number;
-      position?: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      [k: string]: unknown;
-    };
-export type Chapter =
-  | number
-  | (
-      | number
-      | {
-          name?: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position: number;
-          series?: Series;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name?: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position: number;
-      series?: Series;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      [k: string]: unknown;
-    };
-export type Series =
-  | string
-  | (
-      | string
-      | {
-          name: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position?: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          chapter?: Chapter;
-          episode?: Episode;
-          issue?: Issue;
-          season?: Season;
-          storyArc?: StoryArc;
-          volume?: Volume;
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position?: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      chapter?: Chapter;
-      episode?: Episode;
-      issue?: Issue;
-      season?: Season;
-      storyArc?: StoryArc;
-      volume?: Volume;
-      [k: string]: unknown;
-    };
-export type Episode =
-  | number
-  | (
-      | number
-      | {
-          name?: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name?: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      [k: string]: unknown;
-    };
-export type Season =
-  | number
-  | (
-      | number
-      | {
-          name?: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          episode?: Episode;
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name?: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      episode?: Episode;
-      [k: string]: unknown;
-    };
-export type StoryArc =
-  | number
-  | (
-      | number
-      | {
-          name: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position?: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          chapter?: Chapter;
-          episode?: Episode;
-          issue?: Issue;
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position?: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      chapter?: Chapter;
-      episode?: Episode;
-      issue?: Issue;
-      [k: string]: unknown;
-    };
-export type Volume =
-  | number
-  | (
-      | number
-      | {
-          name?: LanguageMap;
-          identifier?: string;
-          altIdentifier?: AlternateIdentifiers;
-          sortAs?: LanguageMap;
-          position: number;
-          links?: LinkObjectForTheReadiumWebPublicationManifest[];
-          chapter?: Chapter;
-          issue?: Issue;
-          storyArc?: StoryArc;
-          [k: string]: unknown;
-        }
-    )[]
-  | {
-      name?: LanguageMap;
-      identifier?: string;
-      altIdentifier?: AlternateIdentifiers;
-      sortAs?: LanguageMap;
-      position: number;
-      links?: LinkObjectForTheReadiumWebPublicationManifest[];
-      chapter?: Chapter;
-      issue?: Issue;
-      storyArc?: StoryArc;
-      [k: string]: unknown;
-    };
 
 export interface OPDSMetadata {
-  identifier?: string;
-  "@type"?: string;
-  title:
-    | string
-    | unknown[]
-    | {
-        [k: string]: unknown;
-      };
-  subtitle?:
-    | string
-    | unknown[]
-    | {
-        [k: string]: unknown;
-      };
-  modified?: string;
-  description?: string;
-  itemsPerPage?: number;
-  currentPage?: number;
-  numberOfItems?: number;
-  [k: string]: unknown;
+  identifier?: string
+  "@type"?: string
+  title: string | unknown[] | {}
+  subtitle?: string | unknown[] | {}
+  modified?: string
+  description?: string
+  itemsPerPage?: number
+  currentPage?: number
+  numberOfItems?: number
 }
-export interface LinkObjectForTheReadiumWebPublicationManifest {
+export interface Link {
   /**
    * URI or URI template of the linked resource
    */
-  href: string;
+  href: string
   /**
    * MIME type of the linked resource
    */
-  type?: string;
+  type?: string
   /**
    * Indicates that a URI template is used in href
    */
-  templated?: boolean;
+  templated?: boolean
   /**
    * Title of the linked resource
    */
-  title?: string;
+  title?: string
   /**
    * Relation between the linked resource and its containing collection
    */
-  rel?: string | string[];
+  rel?: string | string[]
   /**
    * Properties associated to the linked resource
    */
-  properties?: EPUBProfileLinkProperties & EncryptionModuleLinkProperties & OPDSLinkProperties;
+  properties?: EPUBProfileLinkProperties &
+    EncryptionModuleLinkProperties &
+    OPDSLinkProperties
   /**
    * Height of the linked resource in pixels
    */
-  height?: number;
+  height?: number
   /**
    * Width of the linked resource in pixels
    */
-  width?: number;
+  width?: number
   /**
    * Original size of the resource in bytes, prior to any use of encryption or compression in an archive
    */
-  size?: number;
+  size?: number
   /**
    * Bitrate of the linked resource in kbps
    */
-  bitrate?: number;
+  bitrate?: number
   /**
    * Length of the linked resource in seconds
    */
-  duration?: number;
+  duration?: number
   /**
    * Expected language of the linked resource
    */
-  language?: string | string[];
+  language?: string | string[]
   /**
    * Alternate resources for the linked resource
    */
-  alternate?: LinkObjectForTheReadiumWebPublicationManifest[];
+  alternate?: Link[]
   /**
    * Resources that are children of the linked resource, in the context of a given collection role
    */
-  children?: LinkObjectForTheReadiumWebPublicationManifest[];
-  [k: string]: unknown;
+  children?: Link[]
 }
 export interface EPUBProfileLinkProperties {
   /**
    * Identifies content contained in the linked resource, that cannot be strictly identified using a media type.
    */
-  contains?: ("mathml" | "onix" | "remote-resources" | "js" | "svg" | "xmp")[];
-  [k: string]: unknown;
+  contains?: ("mathml" | "onix" | "remote-resources" | "js" | "svg" | "xmp")[]
 }
 export interface EncryptionModuleLinkProperties {
   /**
@@ -588,37 +277,35 @@ export interface EncryptionModuleLinkProperties {
     /**
      * Identifies the algorithm used to encrypt the resource
      */
-    algorithm: string;
+    algorithm: string
     /**
      * Compression method used on the resource
      */
-    compression?: string;
+    compression?: string
     /**
      * Original length of the resource in bytes before compression and/or encryption
      */
-    originalLength?: number;
+    originalLength?: number
     /**
      * Identifies the encryption profile used to encrypt the resource
      */
-    profile?: string;
+    profile?: string
     /**
      * Identifies the encryption scheme used to encrypt the resource
      */
-    scheme?: string;
-    [k: string]: unknown;
-  };
-  [k: string]: unknown;
+    scheme?: string
+  }
 }
 export interface OPDSLinkProperties {
   /**
    * Provide a hint about the expected number of items returned
    */
-  numberOfItems?: number;
+  numberOfItems?: number
   /**
    * The price of a publication is tied to its acquisition link
    */
   price?: {
-    value: number;
+    value: number
     currency:
       | "AED"
       | "AFN"
@@ -798,79 +485,73 @@ export interface OPDSLinkProperties {
       | "YER"
       | "ZAR"
       | "ZMW"
-      | "ZWL";
-    [k: string]: unknown;
-  };
+      | "ZWL"
+  }
   /**
    * Indirect acquisition provides a hint for the expected media type that will be acquired after additional steps
    */
-  indirectAcquisition?: OPDSAcquisitionObject[];
+  indirectAcquisition?: OPDSAcquisitionObject[]
   /**
    * Library-specific feature for unavailable books that support a hold list
    */
   holds?: {
-    total?: number;
-    position?: number;
-    [k: string]: unknown;
-  };
+    total?: number
+    position?: number
+  }
   /**
    * Library-specific feature that contains information about the copies that a library has acquired
    */
   copies?: {
-    total?: number;
-    available?: number;
-    [k: string]: unknown;
-  };
+    total?: number
+    available?: number
+  }
   /**
    * Indicates the availability of a given resource
    */
   availability?: {
-    state: "available" | "unavailable" | "reserved" | "ready";
+    state: "available" | "unavailable" | "reserved" | "ready"
     /**
      * Timestamp for the previous state change
      */
-    since?: string;
+    since?: string
     /**
      * Timestamp for the next state change
      */
-    until?: string;
-    [k: string]: unknown;
-  };
-  [k: string]: unknown;
+    until?: string
+  }
 }
 export interface OPDSAcquisitionObject {
-  type: string;
-  child?: OPDSAcquisitionObject[];
-  [k: string]: unknown;
+  type: string
+  child?: OPDSAcquisitionObject[]
 }
 export interface OPDSPublication {
-  metadata: Metadata;
-  links: LinkObjectForTheReadiumWebPublicationManifest[];
+  metadata: Metadata
+  links: Link[]
   /**
    * Images are meant to be displayed to the user when browsing publications
    *
    * @minItems 1
    */
-  images?: [LinkObjectForTheReadiumWebPublicationManifest, ...LinkObjectForTheReadiumWebPublicationManifest[]];
-  [k: string]: unknown;
+  images?: [Link, ...Link[]]
 }
 export interface EPUBProfileMetadata {
   mediaOverlay?: {
     /**
      * Author-defined CSS class name to apply to the currently-playing EPUB Content Document element.
      */
-    activeClass?: string;
+    activeClass?: string
     /**
      * Author-defined CSS class name to apply to the EPUB Content Document's document element when playback is active.
      */
-    playbackActiveClass?: string;
-    [k: string]: unknown;
-  };
-  [k: string]: unknown;
+    playbackActiveClass?: string
+  }
 }
 export interface AccessibilityObject {
-  conformsTo?: string | string[];
-  exemption?: "eaa-disproportionate-burden" | "eaa-fundamental-alteration" | "eaa-microenterprise";
+  conformsTo?: string | string[]
+  exemption?:
+    | "eaa-disproportionate-burden"
+    | "eaa-fundamental-alteration"
+    | "eaa-microenterprise"
   accessMode?: (
     | "auditory"
     | "chartOnVisual"
@@ -883,11 +564,11 @@ export interface AccessibilityObject {
     | "textOnVisual"
     | "textual"
     | "visual"
-  )[];
+  )[]
   accessModeSufficient?: (
     | ("auditory" | "tactile" | "textual" | "visual")
     | ("auditory" | "tactile" | "textual" | "visual")[]
-  )[];
+  )[]
   feature?: (
     | "annotations"
     | "ARIA"
@@ -933,7 +614,7 @@ export interface AccessibilityObject {
     | "withoutAdditionalWordSegmentation"
     | "none"
     | "unknown"
-  )[];
+  )[]
   hazard?: (
     | "flashing"
     | "motionSimulation"
@@ -946,13 +627,132 @@ export interface AccessibilityObject {
     | "unknownFlashingHazard"
     | "unknownMotionSimulationHazard"
     | "unknownSoundHazard"
-  )[];
+  )[]
   certification?: {
-    certifiedBy?: string;
-    credential?: string;
-    report?: string;
-    [k: string]: unknown;
-  };
-  summary?: string;
-  [k: string]: unknown;
+    certifiedBy?: string
+    credential?: string
+    report?: string
+  }
+  summary?: string
+}
+export interface ContributorObject {
+  name: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  role?: string | string[]
+  links?: Link[]
+}
+export interface SubjectObject {
+  name: LanguageMap
+  sortAs?: LanguageMap
+  code?: string
+  scheme?: string
+  links?: Link[]
+}
+export interface CollectionObject {
+  name: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position?: number
+  links?: Link[]
+}
+export interface PeriodicalObject {
+  name: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position?: number
+  links?: Link[]
+  issue?: Issue
+  volume?: Volume
+}
+export interface IssueObject {
+  name?: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position: number
+  links?: Link[]
+  article?: Article
+  chapter?: Chapter
+}
+export interface ArticleObject {
+  name: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  author?: Contributor
+  translator?: Contributor
+  editor?: Contributor
+  artist?: Contributor
+  illustrator?: Contributor
+  contributor?: Contributor
+  description?: string
+  numberOfPages?: number
+  position?: number
+  links?: Link[]
+}
+export interface ChapterObject {
+  name?: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position: number
+  series?: Series
+  links?: Link[]
+}
+export interface SeriesObject {
+  name: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position?: number
+  links?: Link[]
+  chapter?: Chapter
+  episode?: Episode
+  issue?: Issue
+  season?: Season
+  storyArc?: StoryArc
+  volume?: Volume
+}
+export interface SeasonObject {
+  name?: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position: number
+  links?: Link[]
+}
+export interface StoryArcObject {
+  name?: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position: number
+  links?: Link[]
+  episode?: Episode
+}
+export interface VolumeObject {
+  name: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position?: number
+  links?: Link[]
+  chapter?: Chapter
+  episode?: Episode
+  issue?: Issue
+}
+export interface Object {
+  name?: LanguageMap
+  identifier?: string
+  altIdentifier?: AlternateIdentifiers
+  sortAs?: LanguageMap
+  position: number
+  links?: Link[]
+  chapter?: Chapter
+  issue?: Issue
+  storyArc?: StoryArc
 }

@@ -1,44 +1,31 @@
-/**
- * one command to (re)build the schema layer from the canonical OPDS/Readium
- * sources. given the root URLs below it:
- *   1. crawls the full transitive `$ref` closure over the network
- *   2. vendors every schema under `vendor/<host>/<path>` (committed, so normal
- *      builds stay offline)
- *   3. generates `registry.generated.ts` (every schema) + `roots.generated.ts`
- *   4. regenerates `../types/feed.ts` via json-schema-to-typescript, resolving
- *      refs offline from the vendored set, and patches the known broken output
- *
- * run with `yarn schemas:sync`. nothing here is hand-maintained: to support a
- * new OPDS schema, add its URL to ROOTS (or let an existing root $ref it) and
- * re-run.
- */
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import $RefParser from "@apidevtools/json-schema-ref-parser"
+import { ParserOptions } from "@apidevtools/json-schema-ref-parser/dist/lib/options"
 import { type JSONSchema, compile } from "json-schema-to-typescript"
+import { setTimeout } from "node:timers/promises"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const VENDOR = join(HERE, "vendor")
 const TYPES = join(HERE, "..", "types")
 
-/** the only hand-maintained input: entry-point schemas. */
+/** the only hand-maintained input: entry-point schemas */
 const ROOTS = {
   feed: "https://specs.opds.io/schema/feed.schema.json",
   authentication: "https://drafts.opds.io/schema/authentication.schema.json",
   progression: "https://drafts.opds.io/schema/progression.schema.json",
 } as const
 
-/** a schema document keyed by the URL it was fetched from. */
+/** a schema document keyed by the URL it was fetched from */
 type Docs = Map<string, Record<string, unknown>>
 
 const stripHash = (url: string): string => url.replace(/#.*$/, "")
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-/** fetches JSON with a few retries, so a transient network blip doesn't abort
- * the whole crawl. */
+/**
+ * fetch json with retry
+ */
 const fetchJson = async (url: string): Promise<Record<string, unknown>> => {
   let lastError: unknown
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -48,13 +35,13 @@ const fetchJson = async (url: string): Promise<Record<string, unknown>> => {
       return JSON.parse(await res.text()) as Record<string, unknown>
     } catch (error) {
       lastError = error
-      await sleep(250 * (attempt + 1))
+      await setTimeout(250 * (attempt + 1))
     }
   }
   throw new Error(`fetch ${url} failed: ${String(lastError)}`)
 }
 
-/** rewrites every non-fragment `$ref` in place to an absolute URL. */
+/** rewrites every non-fragment `$ref` in place to an absolute URL */
 const normalizeRefs = (node: unknown, baseUrl: string): void => {
   if (Array.isArray(node)) {
     for (const v of node) normalizeRefs(v, baseUrl)
@@ -128,35 +115,6 @@ const collectRefs = (node: unknown, acc: Set<string>): void => {
   }
 }
 
-/** BFS the `$ref` closure starting from the roots. refs are normalized so every
- * fetched doc carries only absolute refs. */
-const crawl = async (): Promise<Docs> => {
-  const docs: Docs = new Map()
-  const seen = new Set<string>()
-  const queue = Object.values(ROOTS).map(stripHash)
-
-  while (queue.length > 0) {
-    const url = queue.shift()
-    if (!url || seen.has(url)) continue
-    seen.add(url)
-
-    const json = await fetchJson(url)
-
-    const refs = new Set<string>()
-    collectRefs(json, refs)
-    for (const ref of refs) {
-      if (ref.startsWith("#")) continue
-      const abs = stripHash(new URL(ref, url).toString())
-      if (!seen.has(abs)) queue.push(abs)
-    }
-
-    normalizeRefs(json, url)
-    docs.set(url, json)
-  }
-
-  return docs
-}
-
 const vendorPathFor = (url: string): string => {
   const u = new URL(url)
   return join(VENDOR, u.host, u.pathname)
@@ -177,7 +135,7 @@ const importPathFor = (url: string): string => {
 }
 
 /** writes registry.generated.ts: a static import of every vendored schema so a
- * bundler can inline them for the live `./validate/ajv` export. */
+ * bundler can inline them for the live `./validate/ajv` export */
 const writeRegistry = async (docs: Docs): Promise<void> => {
   const urls = [...docs.keys()].sort()
   const imports = urls.map(
@@ -198,7 +156,7 @@ const writeRegistry = async (docs: Docs): Promise<void> => {
   await writeFile(join(HERE, "registry.generated.ts"), body)
 }
 
-/** writes roots.generated.ts: logical name -> root schema $id (the AJV key). */
+/** writes roots.generated.ts: logical name -> root schema $id (the AJV key) */
 const writeRoots = async (docs: Docs): Promise<void> => {
   const entries = Object.entries(ROOTS).map(([name, url]) => {
     const id = (docs.get(stripHash(url))?.$id as string | undefined) ?? url
@@ -222,6 +180,7 @@ const writeRoots = async (docs: Docs): Promise<void> => {
  */
 const ANY_OBJECT = String.raw`\{\s*\[k: string\]: unknown;?\s*\}`
 
+// this is me resisting the urge to write a custom jsdoc to ts transformer
 const patchGenerated = (ts: string): string =>
   ts
     // ( | {..any..} | {..any..} ) & string  -> string
@@ -233,25 +192,11 @@ const patchGenerated = (ts: string): string =>
     .replace(new RegExp(String.raw`${ANY_OBJECT}\[\]\s*&\s*`, "g"), "")
     // { [k: string]: unknown } & T  -> T
     .replace(new RegExp(String.raw`${ANY_OBJECT}\s*&\s*`, "g"), "")
-
-/** in-memory ref-parser resolver that serves the vendored schemas by URL. */
-const offlineResolver = (docs: Docs) => {
-  const byKey = new Map<string, Record<string, unknown>>()
-  for (const [url, json] of docs) {
-    byKey.set(stripHash(url), json)
-    const id = json.$id
-    if (typeof id === "string") byKey.set(stripHash(id), json)
-  }
-  return {
-    order: 1,
-    canRead: /^https?:\/\//i,
-    read: (file: { url: string }) => {
-      const schema = byKey.get(stripHash(file.url))
-      if (!schema) throw new Error(`no vendored schema for ${file.url}`)
-      return JSON.stringify(schema)
-    },
-  }
-}
+    // { ...; [k: string]: Thing;} -> {...} & { [k: string]: Thing }
+    .replace(
+      new RegExp(String.raw`\[k: string\]: ([A-Z].*)`, "g"),
+      "[k: string]: unknown",
+    )
 
 const BANNER = `/* eslint-disable */
 /**
@@ -259,46 +204,148 @@ const BANNER = `/* eslint-disable */
  * DO NOT EDIT BY HAND. run \`yarn schemas:sync\` to regenerate.
  */`
 
-const writeTypes = async (docs: Docs): Promise<void> => {
-  // type-generation copy with $ref siblings stripped (see bareRefs).
+/**
+ * really stupid but i know these object names will be generated in this order
+ */
+const OBJECT_NAMES = [
+  "Contributor",
+  "Subject",
+  "Collection",
+  "Periodical",
+  "Issue",
+  "Article",
+  "Chapter",
+  "Series",
+  "Season",
+  "StoryArc",
+  "Volume",
+]
+
+const writeTypes = async (docs: Docs, opts: ParserOptions): Promise<void> => {
+  // copy for typegen with $ref siblings stripped (see bareRefs)
   const typegenDocs: Docs = new Map()
   for (const [url, json] of docs) {
     const clone = structuredClone(json)
     bareRefs(clone)
-    loosenTypedAdditionalProps(clone)
     typegenDocs.set(url, clone)
   }
 
-  const resolver = offlineResolver(typegenDocs)
   const root = typegenDocs.get(stripHash(ROOTS.feed))
-  if (!root) throw new Error("feed root missing after crawl")
 
-  // fully inline the closure first: every $ref to the same URL collapses to one
-  // shared object, so json2ts dedupes them into a single named type (otherwise
-  // feed-metadata, referenced from metadata/facets/groups, emits duplicates).
-  const bundled = (await $RefParser.dereference(structuredClone(root), {
-    resolve: { http: resolver, file: false },
-  })) as JSONSchema
+  let counter = 0
+  if (root) {
+    const ts = await compile(
+      structuredClone(typegenDocs.get(stripHash(ROOTS.feed)) as JSONSchema),
+      "OPDSFeed",
+      {
+        bannerComment: BANNER,
+        additionalProperties: false,
+        $refOptions: { resolve: opts.resolve },
+        customName(schema, keyNameFromDefinition) {
+          if (
+            schema.title ===
+            "Link Object for the Readium Web Publication Manifest"
+          ) {
+            return "Link"
+          }
 
-  const ts = await compile(bundled, "OPDSFeed", {
-    bannerComment: BANNER,
-    $refOptions: { resolve: { http: resolver, file: false } },
-  })
-  await writeFile(join(TYPES, "feed.ts"), patchGenerated(ts))
+          if (schema.$id === "Object") {
+            const name = OBJECT_NAMES[counter]
+            if (!name) {
+              return
+            }
+            counter++
+            return `${name}Object`
+          }
+        },
+      },
+    )
+    await writeFile(join(TYPES, "feed.ts"), patchGenerated(ts))
+  }
+
+  const progressionRoot = typegenDocs.get(stripHash(ROOTS.progression))
+  if (progressionRoot) {
+    const ts = await compile(progressionRoot, "Progression", {
+      bannerComment: BANNER,
+      additionalProperties: false,
+      $refOptions: { resolve: opts.resolve },
+    })
+    await writeFile(join(TYPES, "progression.ts"), patchGenerated(ts))
+  }
+
+  const authenticationRoot = typegenDocs.get(stripHash(ROOTS.authentication))
+  if (authenticationRoot) {
+    const ts = await compile(authenticationRoot, "Authentication", {
+      bannerComment: `${BANNER}\n\nimport type { Link } from "./feed.ts"`,
+      additionalProperties: false,
+      customName(schema, keyNameFromDefinition) {
+        if (
+          schema.title ===
+          "Link Object for the Readium Web Publication Manifest"
+        ) {
+          return "Link"
+        }
+        return keyNameFromDefinition
+      },
+      $refOptions: { resolve: opts.resolve },
+    })
+    await writeFile(
+      join(TYPES, "authentication.ts"),
+      // get rid of all the other shit
+      patchGenerated(ts).replace(/export interface Link(.|\n)*/, ""),
+    )
+  }
 }
 
 const main = async (): Promise<void> => {
-  console.log("crawling schema closure…")
-  const docs = await crawl()
-  console.log(`fetched ${docs.size} schemas`)
+  const docs = new Map<string, Record<string, unknown>>()
+  const opts = {
+    mutateInputSchema: true,
+    resolve: {
+      http: {
+        read: async (file) => {
+          if ("url" in file) {
+            const url = file.url
+            if (docs.has(url)) {
+              return JSON.stringify(docs.get(url))
+            }
+
+            const json = await fetchJson(url)
+            docs.set(url, json)
+            return JSON.stringify(json)
+          }
+          return JSON.stringify(file)
+        },
+      },
+      file: false,
+    },
+  } satisfies ParserOptions
+
+  await $RefParser.dereference(structuredClone(ROOTS.feed), opts)
+  await $RefParser.dereference(structuredClone(ROOTS.progression), opts)
+  await $RefParser.dereference(structuredClone(ROOTS.authentication), opts)
+
+  // basically: find all the $refs and fully qualify them with the domain of the current schema if they are not already fully qualified
+  // ex
+  // parent: $id: https://specs.opds.io/schemas/feed.schema.json
+  // $ref: properties.schema.json
+  // the ref then becomes https://specs.opds.io/schemas/properties.schema.json
+  // this is easier to reason about
+  for (const [url, json] of docs) {
+    const idDomain = url.split("/").slice(0, -1).join("/")
+
+    const replaced = JSON.stringify(json).replace(
+      /"\$ref":"((?!(?:http|#))[^"]*)"/g,
+      `"$ref": "${idDomain}/$1"`,
+    )
+
+    docs.set(url, JSON.parse(replaced))
+  }
 
   await writeVendor(docs)
   await writeRegistry(docs)
   await writeRoots(docs)
-  await writeTypes(docs)
-  console.log(
-    "vendor/, registry.generated.ts, roots.generated.ts, types/feed.ts written",
-  )
+  await writeTypes(docs, opts)
 }
 
 await main()

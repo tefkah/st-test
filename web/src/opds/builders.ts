@@ -36,7 +36,7 @@ export type OpdsVersion = "v1" | "v2"
 export interface BuildContext {
   userId?: UUID
   version: OpdsVersion
-  /** which acquisition formats books expose; defaults to read-aloud + audiobook. */
+  /** which acquisition formats books expose, defaults to readaloud + audiobook */
   format?: OpdsFormat
 }
 
@@ -55,24 +55,17 @@ const THUMBNAIL_REL = "http://opds-spec.org/image/thumbnail"
 const baseFor = (version: OpdsVersion) =>
   version === "v2" ? "/opds/v2" : "/opds/v1"
 
-/**
- * a stable, version-independent feed identifier. OPDS2 requires this to be a
- * URI (a path fails the `uri` format), and Atom requires a feed-level id, so we
- * mint a URN from the feed's logical path.
- */
 const feedId = (selfPath: string): string => {
   const slug =
     selfPath.replace(/^\/opds\/v[12]\/?/, "").replace(/\//g, ":") || "catalog"
   return `urn:storyteller:opds:${slug}`
 }
 
-/** the content type to advertise for a feed link, per version + feed kind. */
 const feedType = (version: OpdsVersion, kind: "navigation" | "acquisition") => {
   if (version === "v2") return OPDS_JSON
   return kind === "navigation" ? ATOM_NAV : ATOM_ACQ
 }
 
-/** the search link a feed advertises (opensearch for v1, templated for v2). */
 const searchLink = (version: OpdsVersion): Link => {
   if (version === "v2") {
     return new Link({
@@ -99,8 +92,8 @@ const authenticate = () =>
 
 /**
  * resolves which epub edition a book exposes given the configured preference.
- * read-aloud epubs carry media overlays and are large, so the setting lets
- * libraries prefer the plain ebook. an audiobook is always served when present.
+ * readaloud epubs carry media overlays and are large, so the setting lets
+ * libraries prefer the plain ebook. an audiobook is always served when present
  */
 const includedFormats = (
   format: OpdsFormat,
@@ -108,17 +101,21 @@ const includedFormats = (
 ) => {
   switch (format) {
     case "ebook":
-      // prefer the plain ebook, fall back to read-aloud when it's the only epub.
+      // prefer the plain ebook, fall back to readaloud when it's the only epub
       return {
         readaloud: has.readaloud && !has.ebook,
         ebook: has.ebook,
         audiobook: has.audiobook,
       }
     case "both":
-      return { readaloud: has.readaloud, ebook: has.ebook, audiobook: has.audiobook }
+      return {
+        readaloud: has.readaloud,
+        ebook: has.ebook,
+        audiobook: has.audiobook,
+      }
     case "readaloud":
     default:
-      // prefer the read-aloud, fall back to the plain ebook.
+      // prefer the readaloud, fall back to the plain ebook
       return {
         readaloud: has.readaloud,
         ebook: has.ebook && !has.readaloud,
@@ -127,7 +124,7 @@ const includedFormats = (
   }
 }
 
-/** maps a book row to an OPDS publication. shared by both projections. */
+/** maps a book row to an OPDS publication, shared by both projections */
 export const bookToPublication = (
   book: BookWithRelations,
   format: OpdsFormat = "readaloud",
@@ -146,7 +143,7 @@ export const bookToPublication = (
   })
 
   // acquisition links match the legacy hrefs/types so existing clients keep
-  // resolving the same files (readaloud, ebook, then audiobook).
+  // resolving the same files (readaloud, ebook, then audiobook)
   const links: Link[] = []
   if (include.readaloud) {
     links.push(

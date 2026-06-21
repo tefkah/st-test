@@ -15,11 +15,9 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 } as const
 
-/** the path segment maps to a version; anything but `v2` is the v1 default. */
 export const parseVersion = (raw: string | undefined): OpdsVersion =>
   raw === "v2" ? "v2" : "v1"
 
-/** projects a built feed: OPDS2 JSON for v2, Atom XML for v1. */
 export const respond = (version: OpdsVersion, feed: Feed): Response => {
   if (version === "v2") {
     return new NextResponse(JSON.stringify(feed.serialize()), {
@@ -48,11 +46,6 @@ interface BuildArgs<P> {
   searchParams: URLSearchParams
 }
 
-/**
- * wraps an OPDS route: enforces permission + the enabled flag, resolves the
- * version from `params`, runs the shared builder, and projects the result. A
- * builder may return a `Response` directly (e.g. a 404) to short-circuit.
- */
 export const handleOpds = <P extends Record<string, string>>(
   build: (args: BuildArgs<P>) => Promise<Feed | Response>,
 ) =>

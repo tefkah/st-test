@@ -1,9 +1,9 @@
 /**
  * a deserialize result that, unlike @readium/shared's `T | undefined`, says
- * what went wrong and where. paths are JSON Pointers into the source document.
+ * what went wrong and where. paths are JSON pointers into the source document
  */
 export interface OPDSError {
-  /** JSON Pointer to the offending value, e.g. "/publications/3/links/0/href" */
+  /** JSON pointer to the offending value, e.g. "/publications/3/links/0/href" */
   path: string
   message: string
   /** the failing rule, e.g. "required" | "type" | "format" */
@@ -21,7 +21,7 @@ export const err = (errors: OPDSError[]): Result<never> => ({
   errors,
 })
 
-/** the shape of an ajv error object. typed structurally so the core never imports ajv. */
+/** the shape of an ajv error object, typed structurally so the core never imports ajv */
 export interface AjvErrorLike {
   instancePath?: string
   message?: string
