@@ -1,4648 +1,3071 @@
-# @storyteller-platform/epub
+# @storyteller-platform/opds
 
-A Node.js library for inspecting, modifying, and creating EPUB 3 publications.
+A library for generating, validating, and parsing OPDS 2.0 catalog feeds,
+compatible with [`@readium/shared`](https://github.com/readium/ts-toolkit).
 
 <!-- toc -->
 
 - [Installation](#installation)
-- [About](#about)
-  - [EPUB Basics](#epub-basics)
-  - [What this library does](#what-this-library-does)
 - [Usage](#usage)
-  - [Reading from a file](#reading-from-a-file)
-  - [Creating from scratch](#creating-from-scratch)
-  - [Adding a chapter](#adding-a-chapter)
-  - [Writing to disk](#writing-to-disk)
-  - [Writing to a byte array](#writing-to-a-byte-array)
-- [Development](#development)
+  - [Creating a catalog feed](#creating-a-catalog-feed)
+  - [Validating a catalog feed](#validating-a-catalog-feed)
 - [API Docs](#api-docs)
 
 <!-- tocstop -->
 
 ## Installation
 
-npm:
-
 ```sh
-npm install @storyteller-platform/epub
+npm install @storyteller-platform/opds
+# yarn add @storyteller-platform/opds
+# deno install npm:@storyteller-platform/opds
+# pnpm add @storyteller-platform/opds
+# bun add @storyteller-platform/opds
 ```
-
-yarn:
-
-```sh
-yarn add @storyteller-platform/epub
-```
-
-deno:
-
-```sh
-deno install npm:@storyteller-platform/epub
-```
-
-## About
-
-Throughout this library's documentation, there will be many references to
-[the EPUB 3 specification](https://www.w3.org/TR/epub-33/). The lower level APIs
-exposed by this library require some knowledge of this specification. Here we
-will cover the very basics necessary to work with the library, but we recommend
-that users read through the linked specification to gain a deeper understanding
-of the format.
-
-### EPUB Basics
-
-An EPUB file is a ZIP archive with a partially specified directory and file
-structure. Most of the metadata and content is specified as XML documents, with
-additional resources referenced from those XML documents.
-
-The most important of these documents is the
-[package document](https://www.w3.org/TR/epub-33/#sec-package-doc).
-
-> The package document is an XML document that consists of a set of elements
-> that each encapsulate information about a particular aspect of an EPUB
-> publication. These elements serve to centralize metadata, detail the
-> individual resources, and provide the reading order and other information
-> necessary for its rendering.
-
-This library is primarily concerned with providing access to the metadata,
-manifest, and spine of the EPUB publication. Metadata refers to information
-_about_ the publication, such as its title or authors. The manifest refers to
-the complete set of resources that are used to render the publication, such as
-XHTML documents and image files. And the spine refers to the ordered list of
-manifest items that represent the default reading order &mdash; the order that
-readers will encounter the manifest items by simply turning pages one at a time.
-
-### What this library does
-
-`@storyteller-platform/epub` provides an API to interact with the metadata,
-manifest, and spine of the EPUB publication. There are higher level APIs that
-mostly abstract away the implementation details of the EPUB specification, like
-`epub.setTitle(title: string)` and `epub.getCreators()`, as well as lower level
-APIs like `epub.writeItemContents(path: string, contents: Uint8Array)` and
-`epub.addMetadata(entry: MetadataEntry)`, which require some understanding of
-the EPUB structure to utilize effectively.
-
-Because EPUB publications rely heavily on the XML document format, this library
-also provides utility methods for parsing, manipulating, and building XML
-documents. The underlying XML operations are based on
-[fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser).
 
 ## Usage
 
-The entrypoint to the library is through the [`Epub`](#epub) class. An `Epub`
-can either be read from an existing EPUB publication file, or created from
-scratch.
-
-### Reading from a file
-
-```ts
-// If you want to read or write to disk, import from the `/node`
-// export
-import { Epub } from "@storyteller-platform/epub/node"
-
-const epub = await Epub.from("path/to/book.epub")
-console.log(await epub.getTitle())
-```
-
-### Creating from scratch
-
-When creating an `Epub` from scratch, the `title`, `language`, and `identifier`
-_must_ be provided, as these are required for all publications by the EPUB 3
-specification.
-
-Other [Dublin Core](https://www.w3.org/TR/epub-33/#sec-opf-dcmes-hd) and
-non-core metadata may also be provided at creation time, or may be added
-incrementally after creation.
-
-```ts
-import { randomUUID } from "node:crypto"
-
-import { Epub } from "@storyteller-platform/epub"
-
-const epub = await Epub.create({
-  title: "S'mores For Everyone",
-  // This should be the primary language of the publication.
-  // Individual content resources may specify their own languages.
-  language: new Intl.Locale("en-US"),
-  // This can be any unique identifier, including UUIDs, ISBNs, etc
-  identifier: randomUUID(),
-})
-```
-
-### Adding a chapter
-
-```ts
-import { Epub, ManifestItem } from "@storyteller-platform/epub"
-
-const epub = await Epub.from("path/to/book.epub")
-
-// Construct a manifest item describing the chapter
-const manifestItem: ManifestItem = {
-  id: "chapter-one",
-  // This is the filepath for the chapter contents within the
-  // EPUB archive.
-  href: "XHTML/chapter-one.xhtml",
-  mediaType: "application/xhtml+xml",
-}
-
-// You can specify the contents as a string
-const contents = `<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml"
-      xmlns:epub="http://www.idpf.org/2007/ops"
-      xml:lang="en-US"
-      lang="en-US">
-  <head></head>
-  <body>
-    <h1>Chapter 1</h1>
-    <p>At first, there were s'mores.</p>
-  </body>
-</html>`
-
-// Or you can specify the contents as an XML structure
-const xmlContents = epub.createXhtmlDocument([
-  Epub.createXmlElement("h1", {}, [Epub.createXmlTextNode("Chapter 1")]),
-  Epub.createXmlElement("p", {}, [
-    Epub.createXmlTextNode("At first, there were s'mores."),
-  ]),
-])
-
-// First, add the new item to the manifest, and add
-// its contents to the publication
-await epub.addManifestItem(manifestItem, contents, "utf-8")
-
-// OR, using the XMl:
-await epub.addManifestItem(manifestItem, xmlContents, "xml")
-
-// Then add the item to the spine
-await epub.addSpineItem(manifestItem.id)
-```
-
-### Writing to disk
-
-```ts
-import { Epub } from "@storyteller-platform/epub/node"
-
-const epub = await Epub.from("path/to/book.epub")
-await epub.setTitle("S'mores for Everyone")
-
-await epub.writeToFile("path/to/updated.epub")
-```
-
-### Writing to a byte array
-
-```ts
-import { randomUUID } from "node:crypto"
-
-import { Epub } from "@storyteller-platform/epub"
-
-const epub = await Epub.create({
-  title: "S'mores For Everyone",
-  language: new Intl.Locale("en-US"),
-  identifier: randomUUID(),
-})
-
-const data: Uint8Array = await epub.writeToArray()
-```
-
-For more details about using the API, see the [API documentation](#epub).
-
-## Development
-
-This package lives in the
-[Storyteller monorepo](https://gitlab.com/storyteller-platform/storyteller), and
-is developed alongside the
-[Storyteller platform](https://storyteller-platform.gitlab.io/storyteller).
-
-To get started with developing in the Storyteller monorepo, check out the
-[development guides in the docs](https://storyteller-platform.gitlab.io/storyteller/docs/category/development).
-
-## API Docs
-
-## Epub
-
-Defined in:
-[epub/index.ts:267](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L267)
-
-A single EPUB instance.
-
-The entire EPUB contents will be read into memory.
-
-Example usage:
+### Creating a catalog feed
 
 ```ts
 import {
-  Epub,
-  getBody,
-  findByName,
-  textContent,
-} from "@storyteller-platform/epub"
+  Feed,
+  FeedMetadata,
+  Links,
+  Link,
+  NavigationLinks,
+  NavigationLink,
+  ATOM_NAV,
+  OPDS_JSON,
+  toAtomXml,
+} from "@storyteller-platform/opds"
 
-const epub = await Epub.from("./path/to/book.epub")
-const title = await epub.getTitle()
-const spineItems = await epub.getSpineItems()
-const chptOne = spineItems[0]
-const chptOneXml = await epub.readXhtmlItemContents(chptOne.id)
+const feed = new Feed({
+  metadata: new FeedMetadata({
+    title: "Storyteller Catalog",
+    identifier: "urn:uuid:12345678-1234-1234-1234-123456789012",
+  }),
+  navigation: new NavigationLinks([
+    new NavigationLink({
+      href: "/opds/v1",
+      rels: new Set(["self"]),
+      type: OPDS_JSON,
+    }),
+  ]),
+  links: new Links([
+    new Link({
+      href: "https://storyteller.io/opds/v1",
+      rels: new Set(["alternate"]),
+      type: ATOM_NAV,
+      title: "Storyteller OPDS v1.2 Catalog",
+    }),
+  ]),
+  publications: [
+    new OPDSPublication({
+      metadata: new Metadata({
+        title: "Storyteller Book 1",
+        identifier: "urn:uuid:12345678-1234-1234-1234-123456789012",
+      }),
+      links: new Links([
+        new AcquisitionLink({
+          href: "https://storyteller.io/api/v2/books/12345678-1234-1234-1234-123456789012/files?format=readaloud",
+          rel: "acquisition",
+          type: "application/epub+zip",
+        }),
+      ]),
+    }),
+  ],
+})
 
-const body = getBody(chptOneXml)
-const h1 = Epub.findXmlChildByName("h1", body)
-const headingText = textContent(h1)
-
-await epub.setTitle(headingText)
-await epub.writeToFile("./path/to/updated.epub")
-await epub.close()
+// produces Result<Feed>
+if (feed.ok) {
+  console.log(feed.value.serialize()) // opds2 feed
+  console.log(toAtomXml(feed.value)) // opds 1.2 atom xml
+} else {
+  console.error(feed.errors)
+}
 ```
 
-### Link
+### Validating a catalog feed
 
-https://www.w3.org/TR/epub-33/
+This library also comes with a AJV validator for the OPDS2 schema.
 
-### Constructors
-
-#### Constructor
-
-> **new Epub**(`adapterClass`, `adapter`, `inputPath`, `readonlyOverride`):
-> [`Epub`](#epub)
-
-Defined in:
-[epub/index.ts:533](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L533)
-
-Prefer the static factories ([Epub.using](#using), [Epub.from](#from),
-[Epub.create](#create), [Epub.upgrade](#upgrade)) over calling this constructor
-directly. It's public so [EpubFactory](#epubfactory) can construct instances;
-nothing else should need to.
-
-##### Parameters
-
-| Parameter          | Type                                                  | Default value |
-| ------------------ | ----------------------------------------------------- | ------------- |
-| `adapterClass`     | [`EpubStorageAdapterClass`](#epubstorageadapterclass) | `undefined`   |
-| `adapter`          | [`EpubStorageAdapter`](#epubstorageadapter)           | `undefined`   |
-| `inputPath`        | `undefined` \| `string`                               | `undefined`   |
-| `readonlyOverride` | `boolean`                                             | `false`       |
-
-##### Returns
-
-[`Epub`](#epub)
-
-### Properties
-
-#### adapter
-
-> `protected` **adapter**: [`EpubStorageAdapter`](#epubstorageadapter)
-
-Defined in:
-[epub/index.ts:535](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L535)
-
-#### adapterClass
-
-> `protected` **adapterClass**:
-> [`EpubStorageAdapterClass`](#epubstorageadapterclass)
-
-Defined in:
-[epub/index.ts:534](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L534)
-
-#### inputPath
-
-> `protected` **inputPath**: `undefined` \| `string`
-
-Defined in:
-[epub/index.ts:536](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L536)
-
-#### readonlyOverride
-
-> `protected` **readonlyOverride**: `boolean` = `false`
-
-Defined in:
-[epub/index.ts:537](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L537)
-
-#### storage
-
-> `readonly` **storage**: [`EpubStorageKind`](#epubstoragekind)
-
-Defined in:
-[epub/index.ts:525](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L525)
-
-Storage backend kind in use for this instance
-
-Public so callers can declare type-level requirements via
-[InMemoryEpubReader](#inmemoryepubreader) Orthogonal to the read-only / writable
-axis (controlled by `readonlyOverride` and the adapter's capability bag)
-
-#### xhtmlBuilder
-
-> `static` **xhtmlBuilder**: `XMLBuilder`
-
-Defined in:
-[epub/index.ts:315](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L315)
-
-#### xhtmlParser
-
-> `static` **xhtmlParser**: `XMLParser`
-
-Defined in:
-[epub/index.ts:275](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L275)
-
-#### xmlBuilder
-
-> `static` **xmlBuilder**: `XMLBuilder`
-
-Defined in:
-[epub/index.ts:308](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L308)
-
-#### xmlParser
-
-> `static` **xmlParser**: `XMLParser`
-
-Defined in:
-[epub/index.ts:268](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L268)
-
-### Methods
-
-#### \[dispose\]()
-
-> **\[dispose\]**(): `void`
-
-Defined in:
-[epub/index.ts:2995](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2995)
-
-##### Returns
-
-`void`
-
-#### addCollection()
-
-> **addCollection**(`collection`, `index?`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1696](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1696)
-
-Add a collection to the EPUB metadata.
-
-If index is provided, the collection will be placed at that index in the list of
-collections. Otherwise, it will be added to the end of the list.
-
-##### Parameters
-
-| Parameter    | Type                        |
-| ------------ | --------------------------- |
-| `collection` | [`Collection`](#collection) |
-| `index?`     | `number`                    |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### addContributor()
-
-> **addContributor**(`contributor`, `index?`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2038](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2038)
-
-Add a contributor to the EPUB metadata.
-
-If index is provided, the creator will be placed at that index in the list of
-creators. Otherwise, it will be added to the end of the list.
-
-This is a convenience method for
-`epub.addCreator(contributor, index, 'contributor')`.
-
-##### Parameters
-
-| Parameter     | Type                      |
-| ------------- | ------------------------- |
-| `contributor` | [`DcCreator`](#dccreator) |
-| `index?`      | `number`                  |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dccreator
-
-#### addCreator()
-
-> **addCreator**(`creator`, `index?`, `type?`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1883](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1883)
-
-Add a creator to the EPUB metadata.
-
-If index is provided, the creator will be placed at that index in the list of
-creators. Otherwise, it will be added to the end of the list.
-
-##### Parameters
-
-| Parameter | Type                           | Default value |
-| --------- | ------------------------------ | ------------- |
-| `creator` | [`DcCreator`](#dccreator)      | `undefined`   |
-| `index?`  | `number`                       | `undefined`   |
-| `type?`   | `"creator"` \| `"contributor"` | `"creator"`   |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dccreator
-
-#### addManifestItem()
-
-##### Call Signature
-
-> **addManifestItem**(`item`, `contents`, `encoding`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2581](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2581)
-
-Create a new manifest item and write its contents to a new entry.
-
-###### Parameters
-
-| Parameter  | Type                            | Description                                                                                                                 |
-| ---------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `item`     | [`ManifestItem`](#manifestitem) | -                                                                                                                           |
-| `contents` | [`ParsedXml`](#parsedxml)       | The new contents. May be either a parsed XML tree or a unicode string, as determined by the `as` argument.                  |
-| `encoding` | `"xml"`                         | Optional - whether to interpret contents as a parsed XML tree, a unicode string, or a byte array. Defaults to a byte array. |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-manifest
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-contentdocs
-
-##### Call Signature
-
-> **addManifestItem**(`item`, `contents`, `encoding`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2586](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2586)
-
-Create a new manifest item and write its contents to a new entry.
-
-###### Parameters
-
-| Parameter  | Type                            | Description                                                                                                                 |
-| ---------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `item`     | [`ManifestItem`](#manifestitem) | -                                                                                                                           |
-| `contents` | `string`                        | The new contents. May be either a parsed XML tree or a unicode string, as determined by the `as` argument.                  |
-| `encoding` | `"utf-8"`                       | Optional - whether to interpret contents as a parsed XML tree, a unicode string, or a byte array. Defaults to a byte array. |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-manifest
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-contentdocs
-
-##### Call Signature
-
-> **addManifestItem**(`item`, `contents`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2591](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2591)
-
-Create a new manifest item and write its contents to a new entry.
-
-###### Parameters
-
-| Parameter  | Type                            | Description                                                                                                |
-| ---------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `item`     | [`ManifestItem`](#manifestitem) | -                                                                                                          |
-| `contents` | `Uint8Array`                    | The new contents. May be either a parsed XML tree or a unicode string, as determined by the `as` argument. |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-manifest
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-contentdocs
-
-#### addMetadata()
-
-> **addMetadata**(`entry`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2702](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2702)
-
-Add a new metadata entry to the Epub.
-
-This method, like `epub.getMetadata()`, operates on metadata entries. For more
-useful semantic representations of metadata, use specific methods such as
-`setTitle()` and `setLanguage()`.
-
-##### Parameters
-
-| Parameter | Type                              |
-| --------- | --------------------------------- |
-| `entry`   | [`MetadataEntry`](#metadataentry) |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-metadata
-
-#### addSpineItem()
-
-> **addSpineItem**(`manifestId`, `index?`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2092](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2092)
-
-Add an item to the spine of the EPUB.
-
-If `index` is undefined, the item will be added to the end of the spine.
-Otherwise it will be inserted at the specified index.
-
-If the manifestId does not correspond to an item in the manifest, this will
-throw an error.
-
-##### Parameters
-
-| Parameter    | Type     |
-| ------------ | -------- |
-| `manifestId` | `string` |
-| `index?`     | `number` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-spine-elem
-
-#### addSubject()
-
-> **addSubject**(`subject`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1225](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1225)
-
-Add a subject to the EPUB metadata.
-
-##### Parameters
-
-| Parameter | Type                                  | Description                                                                         |
-| --------- | ------------------------------------- | ----------------------------------------------------------------------------------- |
-| `subject` | `string` \| [`DcSubject`](#dcsubject) | May be a string representing just a schema-less subject name, or a DcSubject object |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dcsubject
-
-#### copy()
-
-> **copy**(`path?`): `Promise`\<[`Epub`](#epub)\>
-
-Defined in:
-[epub/index.ts:630](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L630)
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path?`   | `string` |
-
-##### Returns
-
-`Promise`\<[`Epub`](#epub)\>
-
-#### createXhtmlDocument()
-
-> **createXhtmlDocument**(`body`, `head?`, `language?`):
-> `Promise`\<([`XmlElement`](#xmlelement)\<`"?xml"`\> \|
-> [`XmlElement`](#xmlelement)\<`"html"`\>)[]\>
-
-Defined in:
-[epub/index.ts:2398](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2398)
-
-Create a new XHTML document with the given body and head.
-
-##### Parameters
-
-| Parameter   | Type                      | Description                                        |
-| ----------- | ------------------------- | -------------------------------------------------- |
-| `body`      | [`ParsedXml`](#parsedxml) | The XML nodes to place in the body of the document |
-| `head?`     | [`ParsedXml`](#parsedxml) | Optional - the XMl nodes to place in the head      |
-| `language?` | `Locale`                  | Optional - defaults to the EPUB's language         |
-
-##### Returns
-
-`Promise`\<([`XmlElement`](#xmlelement)\<`"?xml"`\> \|
-[`XmlElement`](#xmlelement)\<`"html"`\>)[]\>
-
-#### discardAndClose()
-
-> **discardAndClose**(): `void`
-
-Defined in:
-[epub/index.ts:2945](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2945)
-
-##### Returns
-
-`void`
-
-#### findAllMetadataItems()
-
-> **findAllMetadataItems**(`predicate`): `Promise`\<`object`[]\>
-
-Defined in:
-[epub/index.ts:895](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L895)
-
-Returns the item in the metadata element's children array that matches the
-provided predicate.
-
-##### Parameters
-
-| Parameter   | Type                   |
-| ----------- | ---------------------- |
-| `predicate` | (`entry`) => `boolean` |
-
-##### Returns
-
-`Promise`\<`object`[]\>
-
-#### findMetadataItem()
-
-> **findMetadataItem**(`predicate`): `Promise`\<`null` \| \{ `id`: `undefined`
-> \| `string`; `properties`: \{[`k`: `string`]: `string`; \}; `type`:
-> `` `a${string}` `` \| `` `b${string}` `` \| `` `c${string}` `` \|
-> `` `d${string}` `` \| `` `e${string}` `` \| `` `f${string}` `` \|
-> `` `g${string}` `` \| `` `h${string}` `` \| `` `i${string}` `` \|
-> `` `j${string}` `` \| `` `k${string}` `` \| `` `l${string}` `` \|
-> `` `m${string}` `` \| `` `n${string}` `` \| `` `o${string}` `` \|
-> `` `p${string}` `` \| `` `q${string}` `` \| `` `r${string}` `` \|
-> `` `s${string}` `` \| `` `t${string}` `` \| `` `u${string}` `` \|
-> `` `v${string}` `` \| `` `w${string}` `` \| `` `x${string}` `` \|
-> `` `y${string}` `` \| `` `z${string}` `` \| `` `A${string}` `` \|
-> `` `B${string}` `` \| `` `C${string}` `` \| `` `D${string}` `` \|
-> `` `E${string}` `` \| `` `F${string}` `` \| `` `G${string}` `` \|
-> `` `H${string}` `` \| `` `I${string}` `` \| `` `J${string}` `` \|
-> `` `K${string}` `` \| `` `L${string}` `` \| `` `M${string}` `` \|
-> `` `N${string}` `` \| `` `O${string}` `` \| `` `P${string}` `` \|
-> `` `Q${string}` `` \| `` `R${string}` `` \| `` `S${string}` `` \|
-> `` `T${string}` `` \| `` `U${string}` `` \| `` `V${string}` `` \|
-> `` `W${string}` `` \| `` `X${string}` `` \| `` `Y${string}` `` \|
-> `` `Z${string}` `` \| `` `?${string}` ``; `value`: `undefined` \| `string`;
-> \}\>
-
-Defined in:
-[epub/index.ts:886](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L886)
-
-Returns the item in the metadata element's children array that matches the
-provided predicate.
-
-##### Parameters
-
-| Parameter   | Type                   |
-| ----------- | ---------------------- |
-| `predicate` | (`entry`) => `boolean` |
-
-##### Returns
-
-`Promise`\<`null` \| \{ `id`: `undefined` \| `string`; `properties`: \{[`k`:
-`string`]: `string`; \}; `type`: `` `a${string}` `` \| `` `b${string}` `` \|
-`` `c${string}` `` \| `` `d${string}` `` \| `` `e${string}` `` \|
-`` `f${string}` `` \| `` `g${string}` `` \| `` `h${string}` `` \|
-`` `i${string}` `` \| `` `j${string}` `` \| `` `k${string}` `` \|
-`` `l${string}` `` \| `` `m${string}` `` \| `` `n${string}` `` \|
-`` `o${string}` `` \| `` `p${string}` `` \| `` `q${string}` `` \|
-`` `r${string}` `` \| `` `s${string}` `` \| `` `t${string}` `` \|
-`` `u${string}` `` \| `` `v${string}` `` \| `` `w${string}` `` \|
-`` `x${string}` `` \| `` `y${string}` `` \| `` `z${string}` `` \|
-`` `A${string}` `` \| `` `B${string}` `` \| `` `C${string}` `` \|
-`` `D${string}` `` \| `` `E${string}` `` \| `` `F${string}` `` \|
-`` `G${string}` `` \| `` `H${string}` `` \| `` `I${string}` `` \|
-`` `J${string}` `` \| `` `K${string}` `` \| `` `L${string}` `` \|
-`` `M${string}` `` \| `` `N${string}` `` \| `` `O${string}` `` \|
-`` `P${string}` `` \| `` `Q${string}` `` \| `` `R${string}` `` \|
-`` `S${string}` `` \| `` `T${string}` `` \| `` `U${string}` `` \|
-`` `V${string}` `` \| `` `W${string}` `` \| `` `X${string}` `` \|
-`` `Y${string}` `` \| `` `Z${string}` `` \| `` `?${string}` ``; `value`:
-`undefined` \| `string`; \}\>
-
-#### getBaseDirection()
-
-> **getBaseDirection**(): `Promise`\<`"auto"` \| `"rtl"` \| `"ltr"`\>
-
-Defined in:
-[epub/index.ts:1179](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1179)
-
-Retrieve the base direction from the package element.
-
-If there is no `dir` attribute on the package element, returns 'auto'.
-
-##### Returns
-
-`Promise`\<`"auto"` \| `"rtl"` \| `"ltr"`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#attrdef-dir
-
-#### getCollections()
-
-> **getCollections**(): `Promise`\<[`Collection`](#collection)[]\>
-
-Defined in:
-[epub/index.ts:1656](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1656)
-
-Retrieve the list of collections.
-
-##### Returns
-
-`Promise`\<[`Collection`](#collection)[]\>
-
-#### getContributors()
-
-> **getContributors**(): `Promise`\<[`DcCreator`](#dccreator)[]\>
-
-Defined in:
-[epub/index.ts:1870](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1870)
-
-Retrieve the list of contributors.
-
-This is a convenience method for `epub.getCreators('contributor')`.
-
-##### Returns
-
-`Promise`\<[`DcCreator`](#dccreator)[]\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dccontributor
-
-#### getCoverImage()
-
-> **getCoverImage**(): `Promise`\<`null` \| `Uint8Array`\<`ArrayBufferLike`\>\>
-
-Defined in:
-[epub/index.ts:1075](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1075)
-
-Retrieve the cover image data as a byte array.
-
-This does not include, for example, the cover image's filename or mime type. To
-retrieve the image manifest item, use epub.getCoverImageItem().
-
-##### Returns
-
-`Promise`\<`null` \| `Uint8Array`\<`ArrayBufferLike`\>\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-cover-image
-
-#### getCoverImageItem()
-
-> **getCoverImageItem**(): `Promise`\<`null` \|
-> [`ManifestItem`](#manifestitem)\>
-
-Defined in:
-[epub/index.ts:1056](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1056)
-
-Retrieve the cover image manifest item.
-
-This does not return the actual image data. To retrieve the image data, pass
-this item's id to epub.readItemContents, or use epub.getCoverImage() instead.
-
-##### Returns
-
-`Promise`\<`null` \| [`ManifestItem`](#manifestitem)\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-cover-image
-
-#### getCreators()
-
-> **getCreators**(`type`): `Promise`\<[`DcCreator`](#dccreator)[]\>
-
-Defined in:
-[epub/index.ts:1809](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1809)
-
-Retrieve the list of creators.
-
-##### Parameters
-
-| Parameter | Type                           | Default value |
-| --------- | ------------------------------ | ------------- |
-| `type`    | `"creator"` \| `"contributor"` | `"creator"`   |
-
-##### Returns
-
-`Promise`\<[`DcCreator`](#dccreator)[]\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dccreator
-
-#### getDescription()
-
-> **getDescription**(): `Promise`\<`null` \| `string`\>
-
-Defined in:
-[epub/index.ts:1507](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1507)
-
-Retrieve the Epub's description as specified in its package document metadata.
-
-If no description metadata is specified, returns null. Returns the description
-as a string. Descriptions may include HTML markup.
-
-##### Returns
-
-`Promise`\<`null` \| `string`\>
-
-#### getGuideEntries()
-
-> **getGuideEntries**(): `Promise`\<`GuideItem`[]\>
-
-Defined in:
-[epub/index.ts:2922](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2922)
-
-Retrieve the guide entries from the package document.
-
-The guide element is deprecated in EPUB 3 in favor of the landmarks nav, but
-many publications still include it.
-
-##### Returns
-
-`Promise`\<`GuideItem`[]\>
-
-#### getIdentifier()
-
-> **getIdentifier**(): `Promise`\<`null` \| `string`\>
-
-Defined in:
-[epub/index.ts:990](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L990)
-
-Retrieve the identifier from the dc:identifier element in the EPUB metadata.
-
-If there is no dc:identifier element, returns null.
-
-##### Returns
-
-`Promise`\<`null` \| `string`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dcidentifier
-
-#### getItemArchiveLength()
-
-> **getItemArchiveLength**(`id`): `Promise`\<`number`\>
-
-Defined in:
-[epub/index.ts:672](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L672)
-
-Length of the underlying archive entry for a manifest item, in bytes Necessary
-to compute the readium page count which is for COMPRESSED content
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `id`      | `string` |
-
-##### Returns
-
-`Promise`\<`number`\>
-
-##### See
-
-[https://github.com/readium/architecture/issues/123](https://github.com/readium/architecture/issues/123)
-
-#### getLandmarks()
-
-> **getLandmarks**(`__namedParameters`): `Promise`\<`null` \|
-> [`Navigation`](#navigation)\>
-
-Defined in:
-[epub/index.ts:2271](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2271)
-
-Returns the structured landmarks navigation document as a Navigation object
-
-##### Parameters
-
-| Parameter                          | Type                               |
-| ---------------------------------- | ---------------------------------- |
-| `__namedParameters`                | \{ `resolveToRoot?`: `boolean`; \} |
-| `__namedParameters.resolveToRoot?` | `boolean`                          |
-
-##### Returns
-
-`Promise`\<`null` \| [`Navigation`](#navigation)\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-nav-landmarks
-
-#### getLanguage()
-
-> **getLanguage**(): `Promise`\<`null` \| `Locale`\>
-
-Defined in:
-[epub/index.ts:1344](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1344)
-
-Retrieve the Epub's language as specified in its package document metadata.
-
-If no language metadata is specified, returns null. Returns the language as an
-Intl.Locale instance.
-
-##### Returns
-
-`Promise`\<`null` \| `Locale`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dclanguage
-
-#### getLayout()
-
-> **getLayout**(): `Promise`\<`"pre-paginated"` \| `"reflowable"`\>
-
-Defined in:
-[epub/index.ts:1160](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1160)
-
-Retrieve the layout from the rendition:layout meta element in the EPUB metadata.
-
-If there is no meta element, returns 'reflowable'.
-
-##### Returns
-
-`Promise`\<`"pre-paginated"` \| `"reflowable"`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#layout
-
-#### getManifest()
-
-> **getManifest**(): `Promise`\<`Record`\<`string`,
-> [`ManifestItem`](#manifestitem)\>\>
-
-Defined in:
-[epub/index.ts:811](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L811)
-
-Retrieve the manifest for the Epub.
-
-This is represented as a map from each manifest items' id to the rest of its
-properties.
-
-##### Returns
-
-`Promise`\<`Record`\<`string`, [`ManifestItem`](#manifestitem)\>\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-manifest
-
-#### getMetadata()
-
-> **getMetadata**(): `Promise`\<[`EpubMetadata`](#epubmetadata)\>
-
-Defined in:
-[epub/index.ts:962](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L962)
-
-Retrieve the metadata entries for the Epub.
-
-This is represented as an array of metadata entries, in the order that they're
-presented in the Epub package document.
-
-For more useful semantic representations of metadata, use specific methods such
-as `getTitle()` and `getAuthors()`.
-
-##### Returns
-
-`Promise`\<[`EpubMetadata`](#epubmetadata)\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-metadata
-
-#### getModifiedDate()
-
-> **getModifiedDate**(): `Promise`\<`null` \| `Date`\>
-
-Defined in:
-[epub/index.ts:1143](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1143)
-
-Retrieve the modified date from the dcterms:modified metadata in the EPUB
-metadata as a Date object.
-
-If there is no meta element with dcterms:modified, returns null.
-
-##### Returns
-
-`Promise`\<`null` \| `Date`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-metadata-last-modified
-
-#### getNcxTableOfContents()
-
-> **getNcxTableOfContents**(): `Promise`\<[`NavigationList`](#navigationlist)\>
-
-Defined in:
-[epub/index.ts:2827](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2827)
-
-Parse the NCX table of contents, if one exists, and return a tree of TocEntry
-nodes.
-
-Useful for both EPUB 2 publications (where the NCX is the primary navigation)
-and EPUB 3 publications that retain an NCX for backwards compatibility.
-
-##### Returns
-
-`Promise`\<[`NavigationList`](#navigationlist)\>
-
-#### getPackageElement()
-
-> **getPackageElement**():
-> `Promise`\<[`XmlElement`](#xmlelement)\<`"package"`\>\>
-
-Defined in:
-[epub/index.ts:746](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L746)
-
-##### Returns
-
-`Promise`\<[`XmlElement`](#xmlelement)\<`"package"`\>\>
-
-#### getPackageVocabularyPrefixes()
-
-> **getPackageVocabularyPrefixes**(): `Promise`\<`Record`\<`string`,
-> `string`\>\>
-
-Defined in:
-[epub/index.ts:1524](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1524)
-
-Return the set of custom vocabulary prefixes set on this publication's root
-package element.
-
-Returns a map from prefix to URI
-
-##### Returns
-
-`Promise`\<`Record`\<`string`, `string`\>\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-prefix-attr
-
-#### getPageList()
-
-> **getPageList**(`__namedParameters`): `Promise`\<`null` \|
-> [`Navigation`](#navigation)\>
-
-Defined in:
-[epub/index.ts:2283](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2283)
-
-Returns the structured page list navigation document as a Navigation object
-
-##### Parameters
-
-| Parameter                          | Type                               |
-| ---------------------------------- | ---------------------------------- |
-| `__namedParameters`                | \{ `resolveToRoot?`: `boolean`; \} |
-| `__namedParameters.resolveToRoot?` | `boolean`                          |
-
-##### Returns
-
-`Promise`\<`null` \| [`Navigation`](#navigation)\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-nav-landmarks
-
-#### getPublicationDate()
-
-> **getPublicationDate**(): `Promise`\<`null` \| `Date`\>
-
-Defined in:
-[epub/index.ts:1112](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1112)
-
-Retrieve the publication date from the dc:date element in the EPUB metadata as a
-Date object.
-
-If there is no dc:date element, returns null.
-
-##### Returns
-
-`Promise`\<`null` \| `Date`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dcdate
-
-#### getRootfile()
-
-> **getRootfile**(): `Promise`\<`string`\>
-
-Defined in:
-[epub/index.ts:682](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L682)
-
-##### Returns
-
-`Promise`\<`string`\>
-
-#### getSpineItems()
-
-> **getSpineItems**(): `Promise`\<[`ManifestItem`](#manifestitem)[]\>
-
-Defined in:
-[epub/index.ts:2073](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2073)
-
-Retrieve the manifest items that make up the Epub's spine.
-
-The spine specifies the order that the contents of the Epub should be displayed
-to users by default.
-
-##### Returns
-
-`Promise`\<[`ManifestItem`](#manifestitem)[]\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-spine-elem
-
-#### getSubjects()
-
-> **getSubjects**(): `Promise`\<(`string` \| [`DcSubject`](#dcsubject))[]\>
-
-Defined in:
-[epub/index.ts:1299](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1299)
-
-Retrieve the list of subjects for this EPUB.
-
-Subjects without associated authority and term metadata will be returned as
-strings. Otherwise, they will be represented as DcSubject objects, with a value,
-authority, and term.
-
-##### Returns
-
-`Promise`\<(`string` \| [`DcSubject`](#dcsubject))[]\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dcsubject
-
-#### getSubtitle()
-
-> **getSubtitle**(): `Promise`\<`null` \| `string`\>
-
-Defined in:
-[epub/index.ts:1414](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1414)
-
-Retrieve the subtitle of the Epub, if it exists.
-
-##### Returns
-
-`Promise`\<`null` \| `string`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dctitle
-
-#### getTableOfContents()
-
-> **getTableOfContents**(`__namedParameters`): `Promise`\<`null` \|
-> [`Navigation`](#navigation)\>
-
-Defined in:
-[epub/index.ts:2254](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2254)
-
-Returns the structured table of contents navigation document as a Navigation
-object.
-
-##### Parameters
-
-| Parameter                          | Type                               |
-| ---------------------------------- | ---------------------------------- |
-| `__namedParameters`                | \{ `resolveToRoot?`: `boolean`; \} |
-| `__namedParameters.resolveToRoot?` | `boolean`                          |
-
-##### Returns
-
-`Promise`\<`null` \| [`Navigation`](#navigation)\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-nav-toc
-
-#### getTitle()
-
-> **getTitle**(`expanded`): `Promise`\<`null` \| `string`\>
-
-Defined in:
-[epub/index.ts:1390](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1390)
-
-Retrieve the title of the Epub.
-
-##### Parameters
-
-| Parameter  | Type      | Default value |
-| ---------- | --------- | ------------- |
-| `expanded` | `boolean` | `false`       |
-
-##### Returns
-
-`Promise`\<`null` \| `string`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dctitle
-
-#### getTitles()
-
-> **getTitles**(): `Promise`\<`object`[]\>
-
-Defined in:
-[epub/index.ts:1426](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1426)
-
-Retrieve all title entries of the Epub.
-
-##### Returns
-
-`Promise`\<`object`[]\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dctitle
-
-#### getType()
-
-> **getType**(): `Promise`\<`null` \| [`MetadataEntry`](#metadataentry)\>
-
-Defined in:
-[epub/index.ts:1212](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1212)
-
-Retrieve the publication type from the dc:type element in the EPUB metadata.
-
-If there is no dc:type element, returns null.
-
-##### Returns
-
-`Promise`\<`null` \| [`MetadataEntry`](#metadataentry)\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dctype
-
-#### getVersion()
-
-> **getVersion**(): `Promise`\<`string`\>
-
-Defined in:
-[epub/index.ts:2814](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2814)
-
-Returns the EPUB version declared on the package element.
-
-##### Returns
-
-`Promise`\<`string`\>
-
-#### readFileContents()
-
-##### Call Signature
-
-> **readFileContents**(`href`, `relativeTo?`):
-> `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-Defined in:
-[epub/index.ts:2337](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2337)
-
-Retrieve the contents of a file, given its href.
-
-Optionally takes the href that this href should be resolved relative to, and an
-encoding parameter.
-
-###### Parameters
-
-| Parameter     | Type     | Description                      |
-| ------------- | -------- | -------------------------------- |
-| `href`        | `string` | The href of the file to retrieve |
-| `relativeTo?` | `string` | -                                |
-
-###### Returns
-
-`Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-##### Call Signature
-
-> **readFileContents**(`href`, `relativeTo`, `encoding`): `Promise`\<`string`\>
-
-Defined in:
-[epub/index.ts:2338](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2338)
-
-Retrieve the contents of a file, given its href.
-
-Optionally takes the href that this href should be resolved relative to, and an
-encoding parameter.
-
-###### Parameters
-
-| Parameter    | Type                    | Description                                                                                                                                                        |
-| ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `href`       | `string`                | The href of the file to retrieve                                                                                                                                   |
-| `relativeTo` | `undefined` \| `string` | -                                                                                                                                                                  |
-| `encoding`   | `"utf-8"`               | Optional - Must be the string "utf-8". If provided, the function will encode the data into a unicode string. Otherwise, the data will be returned as a byte array. |
-
-###### Returns
-
-`Promise`\<`string`\>
-
-#### readItemContents()
-
-##### Call Signature
-
-> **readItemContents**(`id`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-Defined in:
-[epub/index.ts:2370](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2370)
-
-Retrieve the contents of a manifest item, given its id.
-
-###### Parameters
-
-| Parameter | Type     | Description                             |
-| --------- | -------- | --------------------------------------- |
-| `id`      | `string` | The id of the manifest item to retrieve |
-
-###### Returns
-
-`Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-contentdocs
-
-##### Call Signature
-
-> **readItemContents**(`id`, `encoding`): `Promise`\<`string`\>
-
-Defined in:
-[epub/index.ts:2371](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2371)
-
-Retrieve the contents of a manifest item, given its id.
-
-###### Parameters
-
-| Parameter  | Type      | Description                                                                                                                                                        |
-| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`       | `string`  | The id of the manifest item to retrieve                                                                                                                            |
-| `encoding` | `"utf-8"` | Optional - must be the string "utf-8". If provided, the function will encode the data into a unicode string. Otherwise, the data will be returned as a byte array. |
-
-###### Returns
-
-`Promise`\<`string`\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-contentdocs
-
-#### readXhtmlItemContents()
-
-##### Call Signature
-
-> **readXhtmlItemContents**(`id`, `as?`): `Promise`\<[`ParsedXml`](#parsedxml)\>
-
-Defined in:
-[epub/index.ts:2433](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2433)
-
-Retrieves the contents of an XHTML item, given its manifest id.
-
-###### Parameters
-
-| Parameter | Type      | Description                                                                                                                           |
-| --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`      | `string`  | The id of the manifest item to retrieve                                                                                               |
-| `as?`     | `"xhtml"` | Optional - whether to return the parsed XML document tree, or the concatenated text of the document. Defaults to the parsed XML tree. |
-
-###### Returns
-
-`Promise`\<[`ParsedXml`](#parsedxml)\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-xhtml
-
-##### Call Signature
-
-> **readXhtmlItemContents**(`id`, `as`): `Promise`\<`string`\>
-
-Defined in:
-[epub/index.ts:2434](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2434)
-
-Retrieves the contents of an XHTML item, given its manifest id.
-
-###### Parameters
-
-| Parameter | Type     | Description                                                                                                                           |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`      | `string` | The id of the manifest item to retrieve                                                                                               |
-| `as`      | `"text"` | Optional - whether to return the parsed XML document tree, or the concatenated text of the document. Defaults to the parsed XML tree. |
-
-###### Returns
-
-`Promise`\<`string`\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-xhtml
-
-#### removeCollection()
-
-> **removeCollection**(`index`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1765](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1765)
-
-Remove a collection from the EPUB metadata.
-
-Removes the collection at the provided index. This index refers to the array
-returned by `epub.getCollections()`.
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `index`   | `number` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### removeContributor()
-
-> **removeContributor**(`index`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2022](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2022)
-
-Remove a contributor from the EPUB metadata.
-
-Removes the contributor at the provided index. This index refers to the array
-returned by `epub.getContributors()`.
-
-This is a convenience method for `epub.removeCreator(index, 'contributor')`.
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `index`   | `number` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dccreator
-
-#### removeCreator()
-
-> **removeCreator**(`index`, `type`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1970](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1970)
-
-Remove a creator from the EPUB metadata.
-
-Removes the creator at the provided index. This index refers to the array
-returned by `epub.getCreators()`.
-
-##### Parameters
-
-| Parameter | Type                           | Default value |
-| --------- | ------------------------------ | ------------- |
-| `index`   | `number`                       | `undefined`   |
-| `type`    | `"creator"` \| `"contributor"` | `"creator"`   |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dccreator
-
-#### removeManifestItem()
-
-> **removeManifestItem**(`id`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2538](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2538)
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `id`      | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### removeMetadata()
-
-> **removeMetadata**(`predicate`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2786](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2786)
-
-Remove one or more metadata entries.
-
-The `predicate` argument will be used to determine which entries to remove. The
-all metadata entries that match the predicate will be removed.
-
-##### Parameters
-
-| Parameter   | Type                   | Description                                                                          |
-| ----------- | ---------------------- | ------------------------------------------------------------------------------------ |
-| `predicate` | (`entry`) => `boolean` | Calls predicate once for each metadata entry, removing any for which it returns true |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-metadata
-
-#### removeSpineItem()
-
-> **removeSpineItem**(`index`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2128](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2128)
-
-Remove the spine item at the specified index.
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `index`   | `number` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-spine-elem
-
-#### removeSubject()
-
-> **removeSubject**(`index`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1262](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1262)
-
-Remove a subject from the EPUB metadata.
-
-Removes the subject at the provided index. This index refers to the array
-returned by `epub.getSubjects()`.
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `index`   | `number` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dccreator
-
-#### replaceMetadata()
-
-> **replaceMetadata**(`predicate`, `entry`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2741](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2741)
-
-Replace a metadata entry with a new one.
-
-The `predicate` argument will be used to determine which entry to replace. The
-first metadata entry that matches the predicate will be replaced.
-
-##### Parameters
-
-| Parameter   | Type                              | Description                                                                                   |
-| ----------- | --------------------------------- | --------------------------------------------------------------------------------------------- |
-| `predicate` | (`entry`) => `boolean`            | Calls predicate once for each metadata entry, until it finds one where predicate returns true |
-| `entry`     | [`MetadataEntry`](#metadataentry) | The new entry to replace the found entry with                                                 |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-metadata
-
-#### resolveHref()
-
-> **resolveHref**(`href`, `relativeTo?`, `__namedParameters?`):
-> `Promise`\<`string`\>
-
-Defined in:
-[epub/index.ts:2309](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2309)
-
-Returns a path-relative-scheme-less URL, relative to the container root.
-
-##### Parameters
-
-| Parameter                   | Type                        | Description                                                                                                                         |
-| --------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `href`                      | `string`                    | The href to resolve                                                                                                                 |
-| `relativeTo?`               | `string`                    | Optional - The href to resolve this href relative to. Use if resolving a relative href from a file other than the package document. |
-| `__namedParameters?`        | \{ `toRoot?`: `boolean`; \} | -                                                                                                                                   |
-| `__namedParameters.toRoot?` | `boolean`                   | -                                                                                                                                   |
-
-##### Returns
-
-`Promise`\<`string`\>
-
-#### saveAndClose()
-
-> **saveAndClose**(): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2960](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2960)
-
-Write the current contents of the Epub to a new EPUB archive on disk.
-
-When this method is called, the "dcterms:modified" meta tag is automatically
-updated to the current UTC timestamp.
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### setCoverImage()
-
-> **setCoverImage**(`href`, `data`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1089](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1089)
-
-Set the cover image for the EPUB.
-
-Adds a manifest item with the `cover-image` property, per the EPUB 3 spec, and
-then writes the provided image data to the provided href within the publication.
-
-##### Parameters
-
-| Parameter | Type         |
-| --------- | ------------ |
-| `href`    | `string`     |
-| `data`    | `Uint8Array` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### setDescription()
-
-> **setDescription**(`description`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1491](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1491)
-
-Update the Epub's description metadata entry.
-
-Updates the existing dc:description element if one exists. Otherwise creates a
-new element. Any non-ASCII symbols, `&`, `<`, `>`, `"`, `'`, and ```` will be
-encoded as HTML entities.
-
-##### Parameters
-
-| Parameter     | Type     |
-| ------------- | -------- |
-| `description` | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### setIdentifier()
-
-> **setIdentifier**(`identifier`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1004](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1004)
-
-Set the dc:identifier metadata element with the provided string.
-
-Updates the existing dc:identifier element if one exists. Otherwise creates a
-new element
-
-##### Parameters
-
-| Parameter    | Type     |
-| ------------ | -------- |
-| `identifier` | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dcidentifier
-
-#### setLanguage()
-
-> **setLanguage**(`locale`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1373](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1373)
-
-Update the Epub's language metadata entry.
-
-Updates the existing dc:language element if one exists. Otherwise creates a new
-element
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `locale`  | `Locale` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dclanguage
-
-#### setPackageVocabularyPrefix()
-
-> **setPackageVocabularyPrefix**(`prefix`, `uri`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1542](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1542)
-
-Set a custom vocabulary prefix on the root package element.
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `prefix`  | `string` |
-| `uri`     | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-prefix-attr
-
-#### setPublicationDate()
-
-> **setPublicationDate**(`date`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1127](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1127)
-
-Set the dc:date metadata element with the provided date.
-
-Updates the existing dc:date element if one exists. Otherwise creates a new
-element
-
-##### Parameters
-
-| Parameter | Type   |
-| --------- | ------ |
-| `date`    | `Date` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dcdate
-
-#### setTitle()
-
-> **setTitle**(`title`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1566](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1566)
-
-Set the title of the Epub.
-
-This will replace all existing dc:title elements with this title. It will be
-given title-type "main".
-
-To set specific titles and their types, use epub.setTitles().
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `title`   | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dctitle
-
-#### setTitles()
-
-> **setTitles**(`entries`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1594](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1594)
-
-##### Parameters
-
-| Parameter | Type       |
-| --------- | ---------- |
-| `entries` | `object`[] |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### setType()
-
-> **setType**(`type`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:1196](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L1196)
-
-Set the dc:type metadata element.
-
-Updates the existing dc:type element if one exists. Otherwise creates a new
-element.
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `type`    | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-opf-dctype
-
-#### updateManifestItem()
-
-> **updateManifestItem**(`id`, `newItem`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2653](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2653)
-
-Update the manifest entry for an existing item.
-
-To update the contents of an entry, use `epub.writeItemContents()` or
-`epub.writeXhtmlItemContents()`
-
-##### Parameters
-
-| Parameter | Type                                              |
-| --------- | ------------------------------------------------- |
-| `id`      | `string`                                          |
-| `newItem` | `Omit`\<[`ManifestItem`](#manifestitem), `"id"`\> |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-pkg-manifest
-
-#### withPackage()
-
-> **withPackage**(`producer`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:772](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L772)
-
-Safely modify the package document, without race conditions.
-
-Since the reading the package document is an async process, multiple
-simultaneously dispatched function calls that all attempt to modify it can
-clobber each other's changes. This method uses a mutex to ensure that each
-update runs exclusively.
-
-##### Parameters
-
-| Parameter  | Type                                                                                                                                                                                                             | Description                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `producer` | (`packageElement`) => `void` \| (`packageElement`) => [`PackageElement`](#packageelement) \| (`packageElement`) => `Promise`\<[`PackageElement`](#packageelement)\> \| (`packageElement`) => `Promise`\<`void`\> | The function to update the package document. If it returns a new package document, that will be persisted, otherwise it will be assumed that the package document was modified in place. |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### writeItemContents()
-
-##### Call Signature
-
-> **writeItemContents**(`id`, `contents`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2490](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2490)
-
-Write new contents for an existing manifest item, specified by its id.
-
-The id must reference an existing manifest item. If creating a new item, use
-`epub.addManifestItem()` instead.
-
-###### Parameters
-
-| Parameter  | Type         | Description                                                                                           |
-| ---------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| `id`       | `string`     | The id of the manifest item to write new contents for                                                 |
-| `contents` | `Uint8Array` | The new contents. May be either a utf-8 encoded string or a byte array, as determined by the encoding |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-contentdocs
-
-##### Call Signature
-
-> **writeItemContents**(`id`, `contents`, `encoding`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2491](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2491)
-
-Write new contents for an existing manifest item, specified by its id.
-
-The id must reference an existing manifest item. If creating a new item, use
-`epub.addManifestItem()` instead.
-
-###### Parameters
-
-| Parameter  | Type      | Description                                                                                                                                             |
-| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`       | `string`  | The id of the manifest item to write new contents for                                                                                                   |
-| `contents` | `string`  | The new contents. May be either a utf-8 encoded string or a byte array, as determined by the encoding                                                   |
-| `encoding` | `"utf-8"` | Optional - must be the string "utf-8". If provided, the contents will be interpreted as a unicode string. Otherwise, the contents must be a byte array. |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Link
-
-https://www.w3.org/TR/epub-33/#sec-contentdocs
-
-#### writeXhtmlItemContents()
-
-> **writeXhtmlItemContents**(`id`, `contents`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:2530](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2530)
-
-Write new contents for an existing XHTML item, specified by its id.
-
-The id must reference an existing manifest item. If creating a new item, use
-`epub.addManifestItem()` instead.
-
-##### Parameters
-
-| Parameter  | Type                      | Description                                           |
-| ---------- | ------------------------- | ----------------------------------------------------- |
-| `id`       | `string`                  | The id of the manifest item to write new contents for |
-| `contents` | [`ParsedXml`](#parsedxml) | The new contents. Must be a parsed XML tree.          |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-xhtml
-
-#### addLinkToXhtmlHead()
-
-> `static` **addLinkToXhtmlHead**(`xml`, `link`): `void`
-
-Defined in:
-[epub/index.ts:345](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L345)
-
-Given an XML structure representing a complete XHTML document, add a `link`
-element to the `head` of the document.
-
-This method modifies the provided XML structure.
-
-##### Parameters
-
-| Parameter   | Type                                                       |
-| ----------- | ---------------------------------------------------------- |
-| `xml`       | [`ParsedXml`](#parsedxml)                                  |
-| `link`      | \{ `href`: `string`; `rel`: `string`; `type`: `string`; \} |
-| `link.href` | `string`                                                   |
-| `link.rel`  | `string`                                                   |
-| `link.type` | `string`                                                   |
-
-##### Returns
-
-`void`
-
-#### assertEpub3()
-
-> `static` **assertEpub3**(`epub`): `Promise`\<`void`\>
-
-Defined in:
-[epub/index.ts:620](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L620)
-
-##### Parameters
-
-| Parameter | Type            |
-| --------- | --------------- |
-| `epub`    | [`Epub`](#epub) |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### create()
-
-> `static` **create**(`path`, `dublinCore`, `additionalMetadata`):
-> `Promise`\<[`Epub`](#epub)\>
-
-Defined in:
-[epub/index.ts:568](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L568)
-
-Construct a new EPUB on a writable backend, optionally seeded with the provided
-metadata. Equivalent to `Epub.using(TmpFsAdapter).create(...)`.
-
-##### Parameters
-
-| Parameter            | Type                            | Default value | Description                             |
-| -------------------- | ------------------------------- | ------------- | --------------------------------------- |
-| `path`               | `string`                        | `undefined`   | -                                       |
-| `dublinCore`         | [`DublinCore`](#dublincore)     | `undefined`   | Core metadata terms                     |
-| `additionalMetadata` | [`EpubMetadata`](#epubmetadata) | `[]`          | An array of additional metadata entries |
-
-##### Returns
-
-`Promise`\<[`Epub`](#epub)\>
-
-#### createXmlElement()
-
-> `static` **createXmlElement**\<`Name`\>(`name`, `properties`, `children`):
-> [`XmlElement`](#xmlelement)\<`Name`\>
-
-Defined in:
-[epub/index.ts:380](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L380)
-
-##### Type Parameters
-
-| Type Parameter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name` _extends_ `` `a${string}` `` \| `` `b${string}` `` \| `` `c${string}` `` \| `` `d${string}` `` \| `` `e${string}` `` \| `` `f${string}` `` \| `` `g${string}` `` \| `` `h${string}` `` \| `` `i${string}` `` \| `` `j${string}` `` \| `` `k${string}` `` \| `` `l${string}` `` \| `` `m${string}` `` \| `` `n${string}` `` \| `` `o${string}` `` \| `` `p${string}` `` \| `` `q${string}` `` \| `` `r${string}` `` \| `` `s${string}` `` \| `` `t${string}` `` \| `` `u${string}` `` \| `` `v${string}` `` \| `` `w${string}` `` \| `` `x${string}` `` \| `` `y${string}` `` \| `` `z${string}` `` \| `` `A${string}` `` \| `` `B${string}` `` \| `` `C${string}` `` \| `` `D${string}` `` \| `` `E${string}` `` \| `` `F${string}` `` \| `` `G${string}` `` \| `` `H${string}` `` \| `` `I${string}` `` \| `` `J${string}` `` \| `` `K${string}` `` \| `` `L${string}` `` \| `` `M${string}` `` \| `` `N${string}` `` \| `` `O${string}` `` \| `` `P${string}` `` \| `` `Q${string}` `` \| `` `R${string}` `` \| `` `S${string}` `` \| `` `T${string}` `` \| `` `U${string}` `` \| `` `V${string}` `` \| `` `W${string}` `` \| `` `X${string}` `` \| `` `Y${string}` `` \| `` `Z${string}` `` \| `` `?${string}` `` |
-
-##### Parameters
-
-| Parameter    | Type                           | Default value |
-| ------------ | ------------------------------ | ------------- |
-| `name`       | `Name`                         | `undefined`   |
-| `properties` | `Record`\<`string`, `string`\> | `undefined`   |
-| `children`   | [`XmlNode`](#xmlnode)[]        | `[]`          |
-
-##### Returns
-
-[`XmlElement`](#xmlelement)\<`Name`\>
-
-#### createXmlTextNode()
-
-> `static` **createXmlTextNode**(`text`): [`XmlTextNode`](#xmltextnode)
-
-Defined in:
-[epub/index.ts:393](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L393)
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `text`    | `string` |
-
-##### Returns
-
-[`XmlTextNode`](#xmltextnode)
-
-#### findXmlChildByName()
-
-> `static` **findXmlChildByName**\<`Name`\>(`name`, `xml`, `filter?`):
-> `undefined` \| [`XmlElement`](#xmlelement)\<`Name`\>
-
-Defined in:
-[epub/index.ts:466](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L466)
-
-Given an XML structure, find the first child matching the provided name and
-optional filter.
-
-##### Type Parameters
-
-| Type Parameter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name` _extends_ `` `a${string}` `` \| `` `b${string}` `` \| `` `c${string}` `` \| `` `d${string}` `` \| `` `e${string}` `` \| `` `f${string}` `` \| `` `g${string}` `` \| `` `h${string}` `` \| `` `i${string}` `` \| `` `j${string}` `` \| `` `k${string}` `` \| `` `l${string}` `` \| `` `m${string}` `` \| `` `n${string}` `` \| `` `o${string}` `` \| `` `p${string}` `` \| `` `q${string}` `` \| `` `r${string}` `` \| `` `s${string}` `` \| `` `t${string}` `` \| `` `u${string}` `` \| `` `v${string}` `` \| `` `w${string}` `` \| `` `x${string}` `` \| `` `y${string}` `` \| `` `z${string}` `` \| `` `A${string}` `` \| `` `B${string}` `` \| `` `C${string}` `` \| `` `D${string}` `` \| `` `E${string}` `` \| `` `F${string}` `` \| `` `G${string}` `` \| `` `H${string}` `` \| `` `I${string}` `` \| `` `J${string}` `` \| `` `K${string}` `` \| `` `L${string}` `` \| `` `M${string}` `` \| `` `N${string}` `` \| `` `O${string}` `` \| `` `P${string}` `` \| `` `Q${string}` `` \| `` `R${string}` `` \| `` `S${string}` `` \| `` `T${string}` `` \| `` `U${string}` `` \| `` `V${string}` `` \| `` `W${string}` `` \| `` `X${string}` `` \| `` `Y${string}` `` \| `` `Z${string}` `` \| `` `?${string}` `` |
-
-##### Parameters
-
-| Parameter | Type                      |
-| --------- | ------------------------- |
-| `name`    | `Name`                    |
-| `xml`     | [`ParsedXml`](#parsedxml) |
-| `filter?` | (`node`) => `boolean`     |
-
-##### Returns
-
-`undefined` \| [`XmlElement`](#xmlelement)\<`Name`\>
-
-#### findXmlDescendantByName()
-
-> `static` **findXmlDescendantByName**\<`Name`\>(`name`, `xml`, `filter?`):
-> `undefined` \| [`XmlElement`](#xmlelement)\<`Name`\>
-
-Defined in:
-[epub/index.ts:484](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L484)
-
-Given an XML structure, find the first descendant matching the provided name and
-optional filter.
-
-Will perform a breadth first search for the element, returning the highest
-element in the tree matching the name and filter.
-
-##### Type Parameters
-
-| Type Parameter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name` _extends_ `` `a${string}` `` \| `` `b${string}` `` \| `` `c${string}` `` \| `` `d${string}` `` \| `` `e${string}` `` \| `` `f${string}` `` \| `` `g${string}` `` \| `` `h${string}` `` \| `` `i${string}` `` \| `` `j${string}` `` \| `` `k${string}` `` \| `` `l${string}` `` \| `` `m${string}` `` \| `` `n${string}` `` \| `` `o${string}` `` \| `` `p${string}` `` \| `` `q${string}` `` \| `` `r${string}` `` \| `` `s${string}` `` \| `` `t${string}` `` \| `` `u${string}` `` \| `` `v${string}` `` \| `` `w${string}` `` \| `` `x${string}` `` \| `` `y${string}` `` \| `` `z${string}` `` \| `` `A${string}` `` \| `` `B${string}` `` \| `` `C${string}` `` \| `` `D${string}` `` \| `` `E${string}` `` \| `` `F${string}` `` \| `` `G${string}` `` \| `` `H${string}` `` \| `` `I${string}` `` \| `` `J${string}` `` \| `` `K${string}` `` \| `` `L${string}` `` \| `` `M${string}` `` \| `` `N${string}` `` \| `` `O${string}` `` \| `` `P${string}` `` \| `` `Q${string}` `` \| `` `R${string}` `` \| `` `S${string}` `` \| `` `T${string}` `` \| `` `U${string}` `` \| `` `V${string}` `` \| `` `W${string}` `` \| `` `X${string}` `` \| `` `Y${string}` `` \| `` `Z${string}` `` \| `` `?${string}` `` |
-
-##### Parameters
-
-| Parameter | Type                      |
-| --------- | ------------------------- |
-| `name`    | `Name`                    |
-| `xml`     | [`ParsedXml`](#parsedxml) |
-| `filter?` | (`node`) => `boolean`     |
-
-##### Returns
-
-`undefined` \| [`XmlElement`](#xmlelement)\<`Name`\>
-
-#### formatSmilDuration()
-
-> `static` **formatSmilDuration**(`duration`): `string`
-
-Defined in:
-[epub/index.ts:328](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L328)
-
-Format a duration, provided as a number of seconds, as a SMIL clock value, to be
-used for Media Overlays.
-
-##### Parameters
-
-| Parameter  | Type     |
-| ---------- | -------- |
-| `duration` | `number` |
-
-##### Returns
-
-`string`
-
-##### Link
-
-https://www.w3.org/TR/epub-33/#sec-duration
-
-#### from()
-
-##### Call Signature
-
-> `static` **from**(`pathOrData`): `Promise`\<[`Epub`](#epub)\>
-
-Defined in:
-[epub/index.ts:604](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L604)
-
-Open an existing EPUB publication, extracting it to a temp directory so writes
-can mutate the unpacked tree and rezip with `saveAndClose`.
-
-Pass `{ readonly: true }` to gate mutations at runtime.
-
-prefer `Epub.using(TmpFsAdapter).from(path)` (or
-`Epub.using(MemoryAdapter).from(path)` for read-only, in-memory access)
-
-###### Parameters
-
-| Parameter    | Type                                          |
-| ------------ | --------------------------------------------- |
-| `pathOrData` | `string` \| `Uint8Array`\<`ArrayBufferLike`\> |
-
-###### Returns
-
-`Promise`\<[`Epub`](#epub)\>
-
-###### Throws
-
-when the archive is not a valid EPUB 3
-
-##### Call Signature
-
-> `static` **from**(`pathOrData`, `options`):
-> `Promise`\<[`EpubReader`](#epubreader)\>
-
-Defined in:
-[epub/index.ts:605](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L605)
-
-Open an existing EPUB publication, extracting it to a temp directory so writes
-can mutate the unpacked tree and rezip with `saveAndClose`.
-
-Pass `{ readonly: true }` to gate mutations at runtime.
-
-prefer `Epub.using(TmpFsAdapter).from(path)` (or
-`Epub.using(MemoryAdapter).from(path)` for read-only, in-memory access)
-
-###### Parameters
-
-| Parameter    | Type                                          |
-| ------------ | --------------------------------------------- |
-| `pathOrData` | `string` \| `Uint8Array`\<`ArrayBufferLike`\> |
-| `options`    | [`FromOptions`](#fromoptions) & `object`      |
-
-###### Returns
-
-`Promise`\<[`EpubReader`](#epubreader)\>
-
-###### Throws
-
-when the archive is not a valid EPUB 3
-
-##### Call Signature
-
-> `static` **from**(`pathOrData`, `options?`): `Promise`\<[`Epub`](#epub) \|
-> [`EpubReader`](#epubreader)\>
-
-Defined in:
-[epub/index.ts:609](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L609)
-
-Open an existing EPUB publication, extracting it to a temp directory so writes
-can mutate the unpacked tree and rezip with `saveAndClose`.
-
-Pass `{ readonly: true }` to gate mutations at runtime.
-
-prefer `Epub.using(TmpFsAdapter).from(path)` (or
-`Epub.using(MemoryAdapter).from(path)` for read-only, in-memory access)
-
-###### Parameters
-
-| Parameter    | Type                                          |
-| ------------ | --------------------------------------------- |
-| `pathOrData` | `string` \| `Uint8Array`\<`ArrayBufferLike`\> |
-| `options?`   | [`FromOptions`](#fromoptions)                 |
-
-###### Returns
-
-`Promise`\<[`Epub`](#epub) \| [`EpubReader`](#epubreader)\>
-
-###### Throws
-
-when the archive is not a valid EPUB 3
-
-#### getXhtmlBody()
-
-> `static` **getXhtmlBody**(`xml`): [`ParsedXml`](#parsedxml)
-
-Defined in:
-[epub/index.ts:370](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L370)
-
-Given an XML structure representing a complete XHTML document, return the
-sub-structure representing the children of the document's body element.
-
-##### Parameters
-
-| Parameter | Type                      |
-| --------- | ------------------------- |
-| `xml`     | [`ParsedXml`](#parsedxml) |
-
-##### Returns
-
-[`ParsedXml`](#parsedxml)
-
-#### getXhtmlTextContent()
-
-> `static` **getXhtmlTextContent**(`xml`): `string`
-
-Defined in:
-[epub/index.ts:402](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L402)
-
-Given an XML structure representing a complete XHTML document, return a string
-representing the concatenation of all text nodes in the document.
-
-##### Parameters
-
-| Parameter | Type                      |
-| --------- | ------------------------- |
-| `xml`     | [`ParsedXml`](#parsedxml) |
-
-##### Returns
-
-`string`
-
-#### getXmlAttributes()
-
-> `static` **getXmlAttributes**(`element`): `Record`\<`string`, `string`\>
-
-Defined in:
-[epub/index.ts:419](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L419)
-
-Given an XMLElement, return its attributes.
-
-##### Parameters
-
-| Parameter | Type                        |
-| --------- | --------------------------- |
-| `element` | [`XmlElement`](#xmlelement) |
-
-##### Returns
-
-`Record`\<`string`, `string`\>
-
-#### getXmlChildren()
-
-> `static` **getXmlChildren**\<`Name`\>(`element`): [`ParsedXml`](#parsedxml)
-
-Defined in:
-[epub/index.ts:446](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L446)
-
-Given an XMLElement, return a list of its children
-
-##### Type Parameters
-
-| Type Parameter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name` _extends_ `` `a${string}` `` \| `` `b${string}` `` \| `` `c${string}` `` \| `` `d${string}` `` \| `` `e${string}` `` \| `` `f${string}` `` \| `` `g${string}` `` \| `` `h${string}` `` \| `` `i${string}` `` \| `` `j${string}` `` \| `` `k${string}` `` \| `` `l${string}` `` \| `` `m${string}` `` \| `` `n${string}` `` \| `` `o${string}` `` \| `` `p${string}` `` \| `` `q${string}` `` \| `` `r${string}` `` \| `` `s${string}` `` \| `` `t${string}` `` \| `` `u${string}` `` \| `` `v${string}` `` \| `` `w${string}` `` \| `` `x${string}` `` \| `` `y${string}` `` \| `` `z${string}` `` \| `` `A${string}` `` \| `` `B${string}` `` \| `` `C${string}` `` \| `` `D${string}` `` \| `` `E${string}` `` \| `` `F${string}` `` \| `` `G${string}` `` \| `` `H${string}` `` \| `` `I${string}` `` \| `` `J${string}` `` \| `` `K${string}` `` \| `` `L${string}` `` \| `` `M${string}` `` \| `` `N${string}` `` \| `` `O${string}` `` \| `` `P${string}` `` \| `` `Q${string}` `` \| `` `R${string}` `` \| `` `S${string}` `` \| `` `T${string}` `` \| `` `U${string}` `` \| `` `V${string}` `` \| `` `W${string}` `` \| `` `X${string}` `` \| `` `Y${string}` `` \| `` `Z${string}` `` \| `` `?${string}` `` |
-
-##### Parameters
-
-| Parameter | Type                                  |
-| --------- | ------------------------------------- |
-| `element` | [`XmlElement`](#xmlelement)\<`Name`\> |
-
-##### Returns
-
-[`ParsedXml`](#parsedxml)
-
-#### getXmlElementName()
-
-> `static` **getXmlElementName**\<`Name`\>(`element`): `Name`
-
-Defined in:
-[epub/index.ts:431](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L431)
-
-Given an XMLElement, return its tag name.
-
-##### Type Parameters
-
-| Type Parameter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name` _extends_ `` `a${string}` `` \| `` `b${string}` `` \| `` `c${string}` `` \| `` `d${string}` `` \| `` `e${string}` `` \| `` `f${string}` `` \| `` `g${string}` `` \| `` `h${string}` `` \| `` `i${string}` `` \| `` `j${string}` `` \| `` `k${string}` `` \| `` `l${string}` `` \| `` `m${string}` `` \| `` `n${string}` `` \| `` `o${string}` `` \| `` `p${string}` `` \| `` `q${string}` `` \| `` `r${string}` `` \| `` `s${string}` `` \| `` `t${string}` `` \| `` `u${string}` `` \| `` `v${string}` `` \| `` `w${string}` `` \| `` `x${string}` `` \| `` `y${string}` `` \| `` `z${string}` `` \| `` `A${string}` `` \| `` `B${string}` `` \| `` `C${string}` `` \| `` `D${string}` `` \| `` `E${string}` `` \| `` `F${string}` `` \| `` `G${string}` `` \| `` `H${string}` `` \| `` `I${string}` `` \| `` `J${string}` `` \| `` `K${string}` `` \| `` `L${string}` `` \| `` `M${string}` `` \| `` `N${string}` `` \| `` `O${string}` `` \| `` `P${string}` `` \| `` `Q${string}` `` \| `` `R${string}` `` \| `` `S${string}` `` \| `` `T${string}` `` \| `` `U${string}` `` \| `` `V${string}` `` \| `` `W${string}` `` \| `` `X${string}` `` \| `` `Y${string}` `` \| `` `Z${string}` `` \| `` `?${string}` `` |
-
-##### Parameters
-
-| Parameter | Type                                  |
-| --------- | ------------------------------------- |
-| `element` | [`XmlElement`](#xmlelement)\<`Name`\> |
-
-##### Returns
-
-`Name`
-
-#### isXmlTextNode()
-
-> `static` **isXmlTextNode**(`node`): `node is XmlTextNode`
-
-Defined in:
-[epub/index.ts:506](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L506)
-
-Given an XMLNode, determine whether it represents a text node or an XML element.
-
-##### Parameters
-
-| Parameter | Type                  |
-| --------- | --------------------- |
-| `node`    | [`XmlNode`](#xmlnode) |
-
-##### Returns
-
-`node is XmlTextNode`
-
-#### replaceXmlChildren()
-
-> `static` **replaceXmlChildren**\<`Name`\>(`element`, `children`): `void`
-
-Defined in:
-[epub/index.ts:454](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L454)
-
-##### Type Parameters
-
-| Type Parameter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name` _extends_ `` `a${string}` `` \| `` `b${string}` `` \| `` `c${string}` `` \| `` `d${string}` `` \| `` `e${string}` `` \| `` `f${string}` `` \| `` `g${string}` `` \| `` `h${string}` `` \| `` `i${string}` `` \| `` `j${string}` `` \| `` `k${string}` `` \| `` `l${string}` `` \| `` `m${string}` `` \| `` `n${string}` `` \| `` `o${string}` `` \| `` `p${string}` `` \| `` `q${string}` `` \| `` `r${string}` `` \| `` `s${string}` `` \| `` `t${string}` `` \| `` `u${string}` `` \| `` `v${string}` `` \| `` `w${string}` `` \| `` `x${string}` `` \| `` `y${string}` `` \| `` `z${string}` `` \| `` `A${string}` `` \| `` `B${string}` `` \| `` `C${string}` `` \| `` `D${string}` `` \| `` `E${string}` `` \| `` `F${string}` `` \| `` `G${string}` `` \| `` `H${string}` `` \| `` `I${string}` `` \| `` `J${string}` `` \| `` `K${string}` `` \| `` `L${string}` `` \| `` `M${string}` `` \| `` `N${string}` `` \| `` `O${string}` `` \| `` `P${string}` `` \| `` `Q${string}` `` \| `` `R${string}` `` \| `` `S${string}` `` \| `` `T${string}` `` \| `` `U${string}` `` \| `` `V${string}` `` \| `` `W${string}` `` \| `` `X${string}` `` \| `` `Y${string}` `` \| `` `Z${string}` `` \| `` `?${string}` `` |
-
-##### Parameters
-
-| Parameter  | Type                                  |
-| ---------- | ------------------------------------- |
-| `element`  | [`XmlElement`](#xmlelement)\<`Name`\> |
-| `children` | [`XmlNode`](#xmlnode)[]               |
-
-##### Returns
-
-`void`
-
-#### upgrade()
-
-> `static` **upgrade**(`path`, `options`): `Promise`\<[`Epub`](#epub)\>
-
-Defined in:
-[epub/index.ts:2988](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L2988)
-
-Upgrade an EPUB 2 publication to EPUB 3 in place, returning a new, valid Epub 3
-instance. Equivalent to `Epub.using(TmpFsAdapter).upgrade(...)`.
-
-##### Parameters
-
-| Parameter | Type                                          |
-| --------- | --------------------------------------------- |
-| `path`    | `string`                                      |
-| `options` | [`Epub2UpgradeOptions`](#epub2upgradeoptions) |
-
-##### Returns
-
-`Promise`\<[`Epub`](#epub)\>
-
-#### using()
-
-> `static` **using**\<`A`\>(`adapterClass`):
-> [`EpubFactory`](#epubfactory)\<`A`\>
-
-Defined in:
-[epub/index.ts:588](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L588)
-
-Specify the storage backend to use for the EPUB
-
-The returned factory exposes `from`, `create`, and `upgrade`, which route
-through the supplied adapter.
-
-##### Type Parameters
-
-| Type Parameter                                                                  |
-| ------------------------------------------------------------------------------- |
-| `A` _extends_ [`EpubStorageAdapterClass`](#epubstorageadapterclass)\<`object`\> |
-
-##### Parameters
-
-| Parameter      | Type |
-| -------------- | ---- |
-| `adapterClass` | `A`  |
-
-##### Returns
-
-[`EpubFactory`](#epubfactory)\<`A`\>
-
-##### Example
+You can use it standalone like this
 
 ```ts
-using epub = await Epub.using(TmpFsAdapter).from(path)
-using reader = await Epub.using(MemoryAdapter).from(buffer, { cache: false })
+import { validateFeed } from "@storyteller-platform/opds"
+
+const result = validateFeed(feed.value.serialize())
+if (result.ok) {
+  console.log("feed is valid")
+} else {
+  console.error(result.errors)
+}
 ```
 
----
+or when you are consuming a feed from an external source
 
-## EpubFactory\<A\>
+```ts
+import { Feed, validateFeed } from "@storyteller-platform/opds"
 
-Defined in:
-[epub/index.ts:3017](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3017)
+const feed = Feed.deserialize(json, { validate: validateFeed })
+if (feed.ok) {
+  console.log("feed is valid")
+} else {
+  console.error(feed.errors)
+}
+```
 
-Adapter-bound factory returned by [Epub.using](#using).
+## API Docs
 
-Mirrors the static factory surface (`from`, `create`, `upgrade`) but routes all
-I/O through the supplied adapter. Each method's signature degrades gracefully
-when the adapter doesn't support the operation: `create` and `upgrade` throw at
-runtime if the adapter is read-only or lacks `initEmpty`.
+## Acquisition
 
-### Type Parameters
+Defined in: node_modules/@readium/shared/types/src/opds/Acquisition.d.ts:6
 
-| Type Parameter                                                      |
-| ------------------------------------------------------------------- |
-| `A` _extends_ [`EpubStorageAdapterClass`](#epubstorageadapterclass) |
+OPDS Acquisition Object.
+
+https://drafts.opds.io/schema/acquisition-object.schema.json
 
 ### Constructors
 
 #### Constructor
 
-> **new EpubFactory**\<`A`\>(`adapterClass`):
-> [`EpubFactory`](#epubfactory)\<`A`\>
+> **new Acquisition**(`values`): [`Acquisition`](#acquisition)
 
-Defined in:
-[epub/index.ts:3018](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3018)
+Defined in: node_modules/@readium/shared/types/src/opds/Acquisition.d.ts:13
+
+Creates a [Acquisition].
 
 ##### Parameters
 
-| Parameter      | Type |
-| -------------- | ---- |
-| `adapterClass` | `A`  |
+| Parameter          | Type                                                                  |
+| ------------------ | --------------------------------------------------------------------- |
+| `values`           | \{ `children?`: [`Acquisition`](#acquisition)[]; `type`: `string`; \} |
+| `values.children?` | [`Acquisition`](#acquisition)[]                                       |
+| `values.type`      | `string`                                                              |
 
 ##### Returns
 
-[`EpubFactory`](#epubfactory)\<`A`\>
+[`Acquisition`](#acquisition)
 
 ### Properties
 
-#### adapterClass
+#### children?
 
-> `readonly` **adapterClass**: `A`
+> `optional` **children**: [`Acquisition`](#acquisition)[]
 
-Defined in:
-[epub/index.ts:3018](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3018)
+Defined in: node_modules/@readium/shared/types/src/opds/Acquisition.d.ts:11
+
+Price value, should only be used for display purposes, because of precision
+issues inherent with Double and the JSON parsing.
+
+#### type
+
+> **type**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Acquisition.d.ts:8
+
+Currency for the price, eg. EUR.
 
 ### Methods
-
-#### create()
-
-> **create**(`path`, `__namedParameters`, `additionalMetadata`):
-> `Promise`\<[`EpubInstanceFor`](#epubinstancefor)\<`A`\>\>
-
-Defined in:
-[epub/index.ts:3074](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3074)
-
-Construct a new EPUB on this factory's adapter, optionally seeded with the
-provided metadata. Requires a writable adapter that implements `initEmpty`
-(today: [TmpFsAdapter](#tmpfsadapter)).
-
-##### Parameters
-
-| Parameter            | Type                            | Default value |
-| -------------------- | ------------------------------- | ------------- |
-| `path`               | `string`                        | `undefined`   |
-| `__namedParameters`  | [`DublinCore`](#dublincore)     | `undefined`   |
-| `additionalMetadata` | [`EpubMetadata`](#epubmetadata) | `[]`          |
-
-##### Returns
-
-`Promise`\<[`EpubInstanceFor`](#epubinstancefor)\<`A`\>\>
-
-##### Throws
-
-when the adapter is read-only or does not implement initEmpty
-
-#### from()
-
-##### Call Signature
-
-> **from**(`source`, `options`): `Promise`\<`Pick`\<[`Epub`](#epub), `"storage"`
-> \| `"getManifest"` \| `"getVersion"` \| `"getLayout"` \| `"getBaseDirection"`
-> \| `"getMetadata"` \| `"findMetadataItem"` \| `"findAllMetadataItems"` \|
-> `"getIdentifier"` \| `"getTitle"` \| `"getSubtitle"` \| `"getTitles"` \|
-> `"getLanguage"` \| `"getPublicationDate"` \| `"getModifiedDate"` \|
-> `"getDescription"` \| `"getType"` \| `"getCreators"` \| `"getContributors"` \|
-> `"getSubjects"` \| `"getCollections"` \| `"getPackageVocabularyPrefixes"` \|
-> `"getCoverImageItem"` \| `"getCoverImage"` \| `"getSpineItems"` \|
-> `"getNcxTableOfContents"` \| `"getGuideEntries"` \| `"getTableOfContents"` \|
-> `"getLandmarks"` \| `"getPageList"` \| `"resolveHref"` \| `"readFileContents"`
-> \| `"readItemContents"` \| `"readXhtmlItemContents"` \|
-> `"getItemArchiveLength"` \| `"discardAndClose"`\> & `Disposable` & `object`\>
-
-Defined in:
-[epub/index.ts:3025](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3025)
-
-Open an existing EPUB through this factory's adapter
-
-###### Parameters
-
-| Parameter | Type                                                                                  |
-| --------- | ------------------------------------------------------------------------------------- |
-| `source`  | `string` \| `Uint8Array`\<`ArrayBufferLike`\>                                         |
-| `options` | [`FromOptions`](#fromoptions) & `object` & [`AdapterOptions`](#adapteroptions)\<`A`\> |
-
-###### Returns
-
-`Promise`\<`Pick`\<[`Epub`](#epub), `"storage"` \| `"getManifest"` \|
-`"getVersion"` \| `"getLayout"` \| `"getBaseDirection"` \| `"getMetadata"` \|
-`"findMetadataItem"` \| `"findAllMetadataItems"` \| `"getIdentifier"` \|
-`"getTitle"` \| `"getSubtitle"` \| `"getTitles"` \| `"getLanguage"` \|
-`"getPublicationDate"` \| `"getModifiedDate"` \| `"getDescription"` \|
-`"getType"` \| `"getCreators"` \| `"getContributors"` \| `"getSubjects"` \|
-`"getCollections"` \| `"getPackageVocabularyPrefixes"` \| `"getCoverImageItem"`
-\| `"getCoverImage"` \| `"getSpineItems"` \| `"getNcxTableOfContents"` \|
-`"getGuideEntries"` \| `"getTableOfContents"` \| `"getLandmarks"` \|
-`"getPageList"` \| `"resolveHref"` \| `"readFileContents"` \|
-`"readItemContents"` \| `"readXhtmlItemContents"` \| `"getItemArchiveLength"` \|
-`"discardAndClose"`\> & `Disposable` & `object`\>
-
-###### Throws
-
-when the archive is not a valid EPUB 3
-
-##### Call Signature
-
-> **from**(`source`, `options?`):
-> `Promise`\<[`EpubInstanceFor`](#epubinstancefor)\<`A`\> & `object`\>
-
-Defined in:
-[epub/index.ts:3029](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3029)
-
-Open an existing EPUB through this factory's adapter
-
-###### Parameters
-
-| Parameter  | Type                                                                       |
-| ---------- | -------------------------------------------------------------------------- |
-| `source`   | `string` \| `Uint8Array`\<`ArrayBufferLike`\>                              |
-| `options?` | [`FromOptions`](#fromoptions) & [`AdapterOptions`](#adapteroptions)\<`A`\> |
-
-###### Returns
-
-`Promise`\<[`EpubInstanceFor`](#epubinstancefor)\<`A`\> & `object`\>
-
-###### Throws
-
-when the archive is not a valid EPUB 3
-
-#### upgrade()
-
-> **upgrade**(`path`, `options`):
-> `Promise`\<[`EpubInstanceFor`](#epubinstancefor)\<`A`\>\>
-
-Defined in:
-[epub/index.ts:3187](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3187)
-
-Upgrade an EPUB 2 publication to EPUB 3 in place using this factory's adapter,
-returning a new, valid Epub 3 instance.
-
-Performs the following transformations:
-
-- upgrades OPF metadata to EPUB 3 conventions
-- scans XHTML documents and adds manifest item properties
-- parses the NCX into a TOC tree and generates a nav.xhtml
-- removes the NCX file and the guide element (configurable)
-- fixes common font MIME types
-- bumps the package version to 3.0
-- goes over each xhtml item and rewrites it using XMLParser to make sure the
-  output is valid XHTML
-
-Requires a writable adapter. When
-[Upgrade.Epub2UpgradeOptions.outputPath](#outputpath) is set, the source file is
-copied to that path on disk first; this only makes sense for adapters whose
-`source` is a real fs path.
-
-##### Parameters
-
-| Parameter | Type                                          |
-| --------- | --------------------------------------------- |
-| `path`    | `string`                                      |
-| `options` | [`Epub2UpgradeOptions`](#epub2upgradeoptions) |
-
-##### Returns
-
-`Promise`\<[`EpubInstanceFor`](#epubinstancefor)\<`A`\>\>
-
-##### Throws
-
-when the adapter is read-only
-
----
-
-## EpubReadOnlyError
-
-Defined in:
-[epub/index.ts:238](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L238)
-
-### Extends
-
-- `Error`
-
-### Constructors
-
-#### Constructor
-
-> **new EpubReadOnlyError**(`message?`):
-> [`EpubReadOnlyError`](#epubreadonlyerror)
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1082
-
-##### Parameters
-
-| Parameter  | Type     |
-| ---------- | -------- |
-| `message?` | `string` |
-
-##### Returns
-
-[`EpubReadOnlyError`](#epubreadonlyerror)
-
-##### Inherited from
-
-`Error.constructor`
-
-#### Constructor
-
-> **new EpubReadOnlyError**(`message?`, `options?`):
-> [`EpubReadOnlyError`](#epubreadonlyerror)
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1082
-
-##### Parameters
-
-| Parameter  | Type           |
-| ---------- | -------------- |
-| `message?` | `string`       |
-| `options?` | `ErrorOptions` |
-
-##### Returns
-
-[`EpubReadOnlyError`](#epubreadonlyerror)
-
-##### Inherited from
-
-`Error.constructor`
-
-### Properties
-
-#### cause?
-
-> `optional` **cause**: `unknown`
-
-Defined in: node_modules/typescript/lib/lib.es2022.error.d.ts:26
-
-##### Inherited from
-
-`Error.cause`
-
-#### message
-
-> **message**: `string`
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1077
-
-##### Inherited from
-
-`Error.message`
-
-#### name
-
-> **name**: `string`
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1076
-
-##### Inherited from
-
-`Error.name`
-
-#### stack?
-
-> `optional` **stack**: `string`
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1078
-
-##### Inherited from
-
-`Error.stack`
-
-#### stackTraceLimit
-
-> `static` **stackTraceLimit**: `number`
-
-Defined in: node_modules/@types/node/globals.d.ts:68
-
-The `Error.stackTraceLimit` property specifies the number of stack frames
-collected by a stack trace (whether generated by `new Error().stack` or
-`Error.captureStackTrace(obj)`).
-
-The default value is `10` but may be set to any valid JavaScript number. Changes
-will affect any stack trace captured _after_ the value has been changed.
-
-If set to a non-number value, or set to a negative number, stack traces will not
-capture any frames.
-
-##### Inherited from
-
-`Error.stackTraceLimit`
-
-### Methods
-
-#### captureStackTrace()
-
-> `static` **captureStackTrace**(`targetObject`, `constructorOpt?`): `void`
-
-Defined in: node_modules/@types/node/globals.d.ts:52
-
-Creates a `.stack` property on `targetObject`, which when accessed returns a
-string representing the location in the code at which
-`Error.captureStackTrace()` was called.
-
-```js
-const myObject = {}
-Error.captureStackTrace(myObject)
-myObject.stack // Similar to `new Error().stack`
-```
-
-The first line of the trace will be prefixed with
-`${myObject.name}: ${myObject.message}`.
-
-The optional `constructorOpt` argument accepts a function. If given, all frames
-above `constructorOpt`, including `constructorOpt`, will be omitted from the
-generated stack trace.
-
-The `constructorOpt` argument is useful for hiding implementation details of
-error generation from the user. For instance:
-
-```js
-function a() {
-  b()
-}
-
-function b() {
-  c()
-}
-
-function c() {
-  // Create an error without stack trace to avoid calculating the stack trace twice.
-  const { stackTraceLimit } = Error
-  Error.stackTraceLimit = 0
-  const error = new Error()
-  Error.stackTraceLimit = stackTraceLimit
-
-  // Capture the stack trace above function b
-  Error.captureStackTrace(error, b) // Neither function c, nor b is included in the stack trace
-  throw error
-}
-
-a()
-```
-
-##### Parameters
-
-| Parameter         | Type       |
-| ----------------- | ---------- |
-| `targetObject`    | `object`   |
-| `constructorOpt?` | `Function` |
-
-##### Returns
-
-`void`
-
-##### Inherited from
-
-`Error.captureStackTrace`
-
-#### isError()
-
-> `static` **isError**(`error`): `error is Error`
-
-Defined in: node_modules/typescript/lib/lib.esnext.error.d.ts:23
-
-Indicates whether the argument provided is a built-in Error instance or not.
-
-##### Parameters
-
-| Parameter | Type      |
-| --------- | --------- |
-| `error`   | `unknown` |
-
-##### Returns
-
-`error is Error`
-
-##### Inherited from
-
-`Error.isError`
-
-#### prepareStackTrace()
-
-> `static` **prepareStackTrace**(`err`, `stackTraces`): `any`
-
-Defined in: node_modules/@types/node/globals.d.ts:56
-
-##### Parameters
-
-| Parameter     | Type         |
-| ------------- | ------------ |
-| `err`         | `Error`      |
-| `stackTraces` | `CallSite`[] |
-
-##### Returns
-
-`any`
-
-##### See
-
-https://v8.dev/docs/stack-trace-api#customizing-stack-traces
-
-##### Inherited from
-
-`Error.prepareStackTrace`
-
----
-
-## EpubVersionError
-
-Defined in:
-[epub/index.ts:237](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L237)
-
-### Extends
-
-- `Error`
-
-### Constructors
-
-#### Constructor
-
-> **new EpubVersionError**(`message?`): [`EpubVersionError`](#epubversionerror)
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1082
-
-##### Parameters
-
-| Parameter  | Type     |
-| ---------- | -------- |
-| `message?` | `string` |
-
-##### Returns
-
-[`EpubVersionError`](#epubversionerror)
-
-##### Inherited from
-
-`Error.constructor`
-
-#### Constructor
-
-> **new EpubVersionError**(`message?`, `options?`):
-> [`EpubVersionError`](#epubversionerror)
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1082
-
-##### Parameters
-
-| Parameter  | Type           |
-| ---------- | -------------- |
-| `message?` | `string`       |
-| `options?` | `ErrorOptions` |
-
-##### Returns
-
-[`EpubVersionError`](#epubversionerror)
-
-##### Inherited from
-
-`Error.constructor`
-
-### Properties
-
-#### cause?
-
-> `optional` **cause**: `unknown`
-
-Defined in: node_modules/typescript/lib/lib.es2022.error.d.ts:26
-
-##### Inherited from
-
-`Error.cause`
-
-#### message
-
-> **message**: `string`
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1077
-
-##### Inherited from
-
-`Error.message`
-
-#### name
-
-> **name**: `string`
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1076
-
-##### Inherited from
-
-`Error.name`
-
-#### stack?
-
-> `optional` **stack**: `string`
-
-Defined in: node_modules/typescript/lib/lib.es5.d.ts:1078
-
-##### Inherited from
-
-`Error.stack`
-
-#### stackTraceLimit
-
-> `static` **stackTraceLimit**: `number`
-
-Defined in: node_modules/@types/node/globals.d.ts:68
-
-The `Error.stackTraceLimit` property specifies the number of stack frames
-collected by a stack trace (whether generated by `new Error().stack` or
-`Error.captureStackTrace(obj)`).
-
-The default value is `10` but may be set to any valid JavaScript number. Changes
-will affect any stack trace captured _after_ the value has been changed.
-
-If set to a non-number value, or set to a negative number, stack traces will not
-capture any frames.
-
-##### Inherited from
-
-`Error.stackTraceLimit`
-
-### Methods
-
-#### captureStackTrace()
-
-> `static` **captureStackTrace**(`targetObject`, `constructorOpt?`): `void`
-
-Defined in: node_modules/@types/node/globals.d.ts:52
-
-Creates a `.stack` property on `targetObject`, which when accessed returns a
-string representing the location in the code at which
-`Error.captureStackTrace()` was called.
-
-```js
-const myObject = {}
-Error.captureStackTrace(myObject)
-myObject.stack // Similar to `new Error().stack`
-```
-
-The first line of the trace will be prefixed with
-`${myObject.name}: ${myObject.message}`.
-
-The optional `constructorOpt` argument accepts a function. If given, all frames
-above `constructorOpt`, including `constructorOpt`, will be omitted from the
-generated stack trace.
-
-The `constructorOpt` argument is useful for hiding implementation details of
-error generation from the user. For instance:
-
-```js
-function a() {
-  b()
-}
-
-function b() {
-  c()
-}
-
-function c() {
-  // Create an error without stack trace to avoid calculating the stack trace twice.
-  const { stackTraceLimit } = Error
-  Error.stackTraceLimit = 0
-  const error = new Error()
-  Error.stackTraceLimit = stackTraceLimit
-
-  // Capture the stack trace above function b
-  Error.captureStackTrace(error, b) // Neither function c, nor b is included in the stack trace
-  throw error
-}
-
-a()
-```
-
-##### Parameters
-
-| Parameter         | Type       |
-| ----------------- | ---------- |
-| `targetObject`    | `object`   |
-| `constructorOpt?` | `Function` |
-
-##### Returns
-
-`void`
-
-##### Inherited from
-
-`Error.captureStackTrace`
-
-#### isError()
-
-> `static` **isError**(`error`): `error is Error`
-
-Defined in: node_modules/typescript/lib/lib.esnext.error.d.ts:23
-
-Indicates whether the argument provided is a built-in Error instance or not.
-
-##### Parameters
-
-| Parameter | Type      |
-| --------- | --------- |
-| `error`   | `unknown` |
-
-##### Returns
-
-`error is Error`
-
-##### Inherited from
-
-`Error.isError`
-
-#### prepareStackTrace()
-
-> `static` **prepareStackTrace**(`err`, `stackTraces`): `any`
-
-Defined in: node_modules/@types/node/globals.d.ts:56
-
-##### Parameters
-
-| Parameter     | Type         |
-| ------------- | ------------ |
-| `err`         | `Error`      |
-| `stackTraces` | `CallSite`[] |
-
-##### Returns
-
-`any`
-
-##### See
-
-https://v8.dev/docs/stack-trace-api#customizing-stack-traces
-
-##### Inherited from
-
-`Error.prepareStackTrace`
-
----
-
-## MemoryAdapter
-
-Defined in:
-[epub/adapters/memory.ts:32](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L32)
-
-Loads an EPUB archive into memory and serves all I/O off the in-memory zip
-handle.
-
-read only
-
-### Implements
-
-- [`EpubStorageAdapter`](#epubstorageadapter)
-
-### Properties
-
-#### rootPath
-
-> `readonly` **rootPath**: `string`
-
-Defined in:
-[epub/adapters/memory.ts:71](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L71)
-
-Opaque path prefix used by `resolveInternalHref` to anchor absolute paths within
-the archive. For TmpFsAdapter this is the tmp dir; for MemoryAdapter it's a
-virtual prefix that's never written to disk
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`rootPath`](#rootpath-2)
-
-#### capabilities
-
-> `readonly` `static` **capabilities**: `object`
-
-Defined in:
-[epub/adapters/memory.ts:34](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L34)
-
-##### writable
-
-> `readonly` **writable**: `false` = `false`
-
-#### kind
-
-> `readonly` `static` **kind**: `"in-memory"`
-
-Defined in:
-[epub/adapters/memory.ts:33](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L33)
-
-### Methods
-
-#### archiveLength()
-
-> **archiveLength**(`path`): `Promise`\<`number`\>
-
-Defined in:
-[epub/adapters/memory.ts:114](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L114)
-
-Length of an entry in bytes, for the readium page-count heuristic which expects
-compressed size when available
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
-
-##### Returns
-
-`Promise`\<`number`\>
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`archiveLength`](#archivelength-4)
-
-#### dispose()
-
-> **dispose**(): `void`
-
-Defined in:
-[epub/adapters/memory.ts:120](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L120)
-
-Always called on close or error
-
-##### Returns
-
-`void`
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`dispose`](#dispose-6)
-
-#### read()
-
-##### Call Signature
-
-> **read**(`path`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-Defined in:
-[epub/adapters/memory.ts:85](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L85)
-
-###### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
-
-###### Returns
-
-`Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-###### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`read`](#read-6)
-
-##### Call Signature
-
-> **read**(`path`, `encoding`): `Promise`\<`string`\>
-
-Defined in:
-[epub/adapters/memory.ts:86](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L86)
-
-###### Parameters
-
-| Parameter  | Type      |
-| ---------- | --------- |
-| `path`     | `string`  |
-| `encoding` | `"utf-8"` |
-
-###### Returns
-
-`Promise`\<`string`\>
-
-###### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`read`](#read-6)
-
-#### init()
-
-> `static` **init**(`source`, `opts`):
-> `Promise`\<[`MemoryAdapter`](#memoryadapter)\>
-
-Defined in:
-[epub/adapters/memory.ts:36](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L36)
-
-##### Parameters
-
-| Parameter | Type                                            |
-| --------- | ----------------------------------------------- |
-| `source`  | `string` \| `Uint8Array`\<`ArrayBufferLike`\>   |
-| `opts`    | [`MemoryAdapterOptions`](#memoryadapteroptions) |
-
-##### Returns
-
-`Promise`\<[`MemoryAdapter`](#memoryadapter)\>
-
----
-
-## TmpFsAdapter
-
-Defined in:
-[epub/adapters/tmpfs.ts:59](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L59)
-
-Extracts an EPUB archive to a temp directory and serves all I/O off the real
-filesystem. `Epub.using(TmpFsAdapter).from(...)` returns a writable
-[Epub](#epub).
-
-### Implements
-
-- [`EpubStorageAdapter`](#epubstorageadapter)
-
-### Properties
-
-#### rootPath
-
-> `readonly` **rootPath**: `string`
-
-Defined in:
-[epub/adapters/tmpfs.ts:102](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L102)
-
-Opaque path prefix used by `resolveInternalHref` to anchor absolute paths within
-the archive. For TmpFsAdapter this is the tmp dir; for MemoryAdapter it's a
-virtual prefix that's never written to disk
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`rootPath`](#rootpath-2)
-
-#### capabilities
-
-> `readonly` `static` **capabilities**: `object`
-
-Defined in:
-[epub/adapters/tmpfs.ts:61](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L61)
-
-##### writable
-
-> `readonly` **writable**: `true` = `true`
-
-#### kind
-
-> `readonly` `static` **kind**: `"extracted-dir"`
-
-Defined in:
-[epub/adapters/tmpfs.ts:60](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L60)
-
-### Methods
-
-#### archiveLength()
-
-> **archiveLength**(`path`): `Promise`\<`number`\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:125](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L125)
-
-Length of an entry in bytes, for the readium page-count heuristic which expects
-compressed size when available
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
-
-##### Returns
-
-`Promise`\<`number`\>
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`archiveLength`](#archivelength-4)
-
-#### dispose()
-
-> **dispose**(): `void`
-
-Defined in:
-[epub/adapters/tmpfs.ts:198](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L198)
-
-Always called on close or error
-
-##### Returns
-
-`void`
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`dispose`](#dispose-6)
-
-#### duplicate()
-
-> **duplicate**(): `Promise`\<[`TmpFsAdapter`](#tmpfsadapter)\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:149](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L149)
-
-Required for Epub.copy
-
-##### Returns
-
-`Promise`\<[`TmpFsAdapter`](#tmpfsadapter)\>
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`duplicate`](#duplicate-2)
-
-#### list()
-
-> **list**(): `AsyncIterable`\<[`EpubListEntry`](#epublistentry)\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:134](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L134)
-
-Required for Epub.saveAndClose to walk the contents
-
-##### Returns
-
-`AsyncIterable`\<[`EpubListEntry`](#epublistentry)\>
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`list`](#list-2)
-
-#### read()
-
-##### Call Signature
-
-> **read**(`path`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:104](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L104)
-
-###### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
-
-###### Returns
-
-`Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-###### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`read`](#read-6)
-
-##### Call Signature
-
-> **read**(`path`, `encoding`): `Promise`\<`string`\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:105](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L105)
-
-###### Parameters
-
-| Parameter  | Type      |
-| ---------- | --------- |
-| `path`     | `string`  |
-| `encoding` | `"utf-8"` |
-
-###### Returns
-
-`Promise`\<`string`\>
-
-###### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`read`](#read-6)
-
-#### remove()
-
-> **remove**(`path`): `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:121](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L121)
-
-Required for removeManifestItem / setCoverImage replacement
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-##### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`remove`](#remove-2)
 
 #### serialize()
 
-> **serialize**(`targetPath`): `Promise`\<`void`\>
+> **serialize**(): `any`
 
-Defined in:
-[epub/adapters/tmpfs.ts:160](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L160)
+Defined in: node_modules/@readium/shared/types/src/opds/Acquisition.d.ts:25
 
-Required for Epub.saveAndClose
+Serializes a [Acquisition] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| [`Acquisition`](#acquisition)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Acquisition.d.ts:20
+
+Parses a [Acquisition] from its RWPM JSON representation.
 
 ##### Parameters
 
-| Parameter    | Type     |
-| ------------ | -------- |
-| `targetPath` | `string` |
+| Parameter | Type  |
+| --------- | ----- |
+| `json`    | `any` |
 
 ##### Returns
 
-`Promise`\<`void`\>
+`undefined` \| [`Acquisition`](#acquisition)
 
-##### Implementation of
+#### deserializeArray()
 
-[`EpubStorageAdapter`](#epubstorageadapter).[`serialize`](#serialize-2)
+> `static` **deserializeArray**(`json`): `undefined` \| >
+> [`Acquisition`](#acquisition)[]
 
-#### write()
-
-##### Call Signature
-
-> **write**(`path`, `data`): `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:110](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L110)
-
-Required for any mutation method on Epub
-
-###### Parameters
-
-| Parameter | Type         |
-| --------- | ------------ |
-| `path`    | `string`     |
-| `data`    | `Uint8Array` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`write`](#write-3)
-
-##### Call Signature
-
-> **write**(`path`, `data`, `encoding`): `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:111](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L111)
-
-###### Parameters
-
-| Parameter  | Type      |
-| ---------- | --------- |
-| `path`     | `string`  |
-| `data`     | `string`  |
-| `encoding` | `"utf-8"` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Implementation of
-
-[`EpubStorageAdapter`](#epubstorageadapter).[`write`](#write-3)
-
-#### init()
-
-> `static` **init**(`source`): `Promise`\<[`TmpFsAdapter`](#tmpfsadapter)\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:63](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L63)
+Defined in: node_modules/@readium/shared/types/src/opds/Acquisition.d.ts:21
 
 ##### Parameters
 
-| Parameter | Type                                          |
-| --------- | --------------------------------------------- |
-| `source`  | `string` \| `Uint8Array`\<`ArrayBufferLike`\> |
+| Parameter | Type  |
+| --------- | ----- |
+| `json`    | `any` |
 
 ##### Returns
 
-`Promise`\<[`TmpFsAdapter`](#tmpfsadapter)\>
-
-#### initEmpty()
-
-> `static` **initEmpty**(): `Promise`\<[`TmpFsAdapter`](#tmpfsadapter)\>
-
-Defined in:
-[epub/adapters/tmpfs.ts:96](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/tmpfs.ts#L96)
-
-##### Returns
-
-`Promise`\<[`TmpFsAdapter`](#tmpfsadapter)\>
+`undefined` \| [`Acquisition`](#acquisition)[]
 
 ---
 
-## AlternateScript
+## AcquisitionLink
 
 Defined in:
-[epub/index.ts:127](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L127)
+[opds/model/OPDSPublication.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L14)
 
-### Properties
+A link that represents an acquisition of a publication Since this extends Link,
+it does not follow the same Result pattern as other models.
 
-#### locale
+### Extends
 
-> **locale**: `Locale`
+- `Link`
 
-Defined in:
-[epub/index.ts:129](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L129)
+### Constructors
 
-#### name
+#### Constructor
 
-> **name**: `string`
-
-Defined in:
-[epub/index.ts:128](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L128)
-
----
-
-## Collection
+> **new AcquisitionLink**(`values`): [`AcquisitionLink`](#acquisitionlink)
 
 Defined in:
-[epub/index.ts:151](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L151)
-
-### Properties
-
-#### name
-
-> **name**: `string`
-
-Defined in:
-[epub/index.ts:152](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L152)
-
-#### position?
-
-> `optional` **position**: `string`
-
-Defined in:
-[epub/index.ts:154](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L154)
-
-#### type?
-
-> `optional` **type**: `string`
-
-Defined in:
-[epub/index.ts:153](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L153)
-
----
-
-## DcCreator
-
-Defined in:
-[epub/index.ts:132](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L132)
-
-### Properties
-
-#### alternateScripts?
-
-> `optional` **alternateScripts**: [`AlternateScript`](#alternatescript)[]
-
-Defined in:
-[epub/index.ts:137](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L137)
-
-#### fileAs?
-
-> `optional` **fileAs**: `string`
-
-Defined in:
-[epub/index.ts:136](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L136)
-
-#### name
-
-> **name**: `string`
-
-Defined in:
-[epub/index.ts:133](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L133)
-
-#### role?
-
-> `optional` **role**: `string`
-
-Defined in:
-[epub/index.ts:134](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L134)
-
-#### roleScheme?
-
-> `optional` **roleScheme**: `string`
-
-Defined in:
-[epub/index.ts:135](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L135)
-
----
-
-## DcSubject
-
-Defined in:
-[epub/index.ts:121](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L121)
-
-### Properties
-
-#### authority
-
-> **authority**: `string`
-
-Defined in:
-[epub/index.ts:123](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L123)
-
-#### term
-
-> **term**: `string`
-
-Defined in:
-[epub/index.ts:124](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L124)
-
-#### value
-
-> **value**: `string`
-
-Defined in:
-[epub/index.ts:122](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L122)
-
----
-
-## DublinCore
-
-Defined in:
-[epub/index.ts:140](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L140)
-
-### Properties
-
-#### contributors?
-
-> `optional` **contributors**: [`DcCreator`](#dccreator)[]
-
-Defined in:
-[epub/index.ts:147](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L147)
-
-#### creators?
-
-> `optional` **creators**: [`DcCreator`](#dccreator)[]
-
-Defined in:
-[epub/index.ts:146](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L146)
-
-#### date?
-
-> `optional` **date**: `Date`
-
-Defined in:
-[epub/index.ts:144](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L144)
-
-#### identifier
-
-> **identifier**: `string`
-
-Defined in:
-[epub/index.ts:143](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L143)
-
-#### language
-
-> **language**: `Locale`
-
-Defined in:
-[epub/index.ts:142](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L142)
-
-#### subjects?
-
-> `optional` **subjects**: (`string` \| [`DcSubject`](#dcsubject))[]
-
-Defined in:
-[epub/index.ts:145](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L145)
-
-#### title
-
-> **title**: `string`
-
-Defined in:
-[epub/index.ts:141](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L141)
-
-#### type?
-
-> `optional` **type**: `string`
-
-Defined in:
-[epub/index.ts:148](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L148)
-
----
-
-## Epub2UpgradeOptions
-
-Defined in:
-[epub/upgrade.ts:93](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/upgrade.ts#L93)
-
-### Properties
-
-#### outputPath?
-
-> `optional` **outputPath**: `string`
-
-Defined in:
-[epub/upgrade.ts:97](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/upgrade.ts#L97)
-
-The path to the output file. If provided, the input file will be copied to the
-output path.
-
-#### removeNcx?
-
-> `optional` **removeNcx**: `boolean`
-
-Defined in:
-[epub/upgrade.ts:101](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/upgrade.ts#L101)
-
-Whether to remove the NCX file, as it's technically optional in EPUB 3.
-
----
-
-## EpubListEntry
-
-Defined in:
-[epub/adapters/interface.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L17)
-
-### Properties
-
-#### absolutePath
-
-> **absolutePath**: `string`
-
-Defined in:
-[epub/adapters/interface.ts:19](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L19)
-
-absolute path under [EpubStorageAdapter.rootPath](#rootpath-2)
-
-#### relativePath
-
-> **relativePath**: `string`
-
-Defined in:
-[epub/adapters/interface.ts:21](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L21)
-
-path relative to [EpubStorageAdapter.rootPath](#rootpath-2), slash-separated
-
----
-
-## EpubStorageAdapter
-
-Defined in:
-[epub/adapters/interface.ts:24](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L24)
-
-### Properties
-
-#### rootPath
-
-> `readonly` **rootPath**: `string`
-
-Defined in:
-[epub/adapters/interface.ts:30](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L30)
-
-Opaque path prefix used by `resolveInternalHref` to anchor absolute paths within
-the archive. For TmpFsAdapter this is the tmp dir; for MemoryAdapter it's a
-virtual prefix that's never written to disk
-
-### Methods
-
-#### archiveLength()
-
-> **archiveLength**(`path`): `Promise`\<`number`\>
-
-Defined in:
-[epub/adapters/interface.ts:39](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L39)
-
-Length of an entry in bytes, for the readium page-count heuristic which expects
-compressed size when available
+[opds/model/OPDSPublication.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L15)
 
 ##### Parameters
 
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
+| Parameter     | Type                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `values`      | \{ `href`: `string`; `rel`: `"acquisition"` \| `"buy"` \| `"borrow"` \| `"download"` \| `"preview"` \| `"subscribe"`; `type`: `string`; \} |
+| `values.href` | `string`                                                                                                                                   |
+| `values.rel`  | `"acquisition"` \| `"buy"` \| `"borrow"` \| `"download"` \| `"preview"` \| `"subscribe"`                                                   |
+| `values.type` | `string`                                                                                                                                   |
 
 ##### Returns
 
-`Promise`\<`number`\>
+[`AcquisitionLink`](#acquisitionlink)
 
-#### dispose()
+##### Overrides
 
-> **dispose**(): `void` \| `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/interface.ts:58](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L58)
-
-Always called on close or error
-
-##### Returns
-
-`void` \| `Promise`\<`void`\>
-
-#### duplicate()?
-
-> `optional` **duplicate**():
-> `Promise`\<[`EpubStorageAdapter`](#epubstorageadapter)\>
-
-Defined in:
-[epub/adapters/interface.ts:52](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L52)
-
-Required for Epub.copy
-
-##### Returns
-
-`Promise`\<[`EpubStorageAdapter`](#epubstorageadapter)\>
-
-#### list()?
-
-> `optional` **list**(): `AsyncIterable`\<[`EpubListEntry`](#epublistentry)\>
-
-Defined in:
-[epub/adapters/interface.ts:49](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L49)
-
-Required for Epub.saveAndClose to walk the contents
-
-##### Returns
-
-`AsyncIterable`\<[`EpubListEntry`](#epublistentry)\>
-
-#### read()
-
-##### Call Signature
-
-> **read**(`path`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-Defined in:
-[epub/adapters/interface.ts:32](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L32)
-
-###### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
-
-###### Returns
-
-`Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
-
-##### Call Signature
-
-> **read**(`path`, `encoding`): `Promise`\<`string`\>
-
-Defined in:
-[epub/adapters/interface.ts:33](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L33)
-
-###### Parameters
-
-| Parameter  | Type      |
-| ---------- | --------- |
-| `path`     | `string`  |
-| `encoding` | `"utf-8"` |
-
-###### Returns
-
-`Promise`\<`string`\>
-
-#### remove()?
-
-> `optional` **remove**(`path`): `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/interface.ts:46](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L46)
-
-Required for removeManifestItem / setCoverImage replacement
-
-##### Parameters
-
-| Parameter | Type     |
-| --------- | -------- |
-| `path`    | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### serialize()?
-
-> `optional` **serialize**(`targetPath`): `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/interface.ts:55](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L55)
-
-Required for Epub.saveAndClose
-
-##### Parameters
-
-| Parameter    | Type     |
-| ------------ | -------- |
-| `targetPath` | `string` |
-
-##### Returns
-
-`Promise`\<`void`\>
-
-#### write()?
-
-##### Call Signature
-
-> `optional` **write**(`path`, `data`): `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/interface.ts:42](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L42)
-
-Required for any mutation method on Epub
-
-###### Parameters
-
-| Parameter | Type         |
-| --------- | ------------ |
-| `path`    | `string`     |
-| `data`    | `Uint8Array` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-##### Call Signature
-
-> `optional` **write**(`path`, `data`, `encoding`): `Promise`\<`void`\>
-
-Defined in:
-[epub/adapters/interface.ts:43](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L43)
-
-###### Parameters
-
-| Parameter  | Type      |
-| ---------- | --------- |
-| `path`     | `string`  |
-| `data`     | `string`  |
-| `encoding` | `"utf-8"` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
----
-
-## EpubStorageAdapterClass\<Opts\>
-
-Defined in:
-[epub/adapters/interface.ts:61](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L61)
-
-### Type Parameters
-
-| Type Parameter            | Default type |
-| ------------------------- | ------------ |
-| `Opts` _extends_ `object` | `object`     |
+`Link.constructor`
 
 ### Properties
 
-#### capabilities
+#### alternates?
 
-> `readonly` **capabilities**:
-> [`EpubStorageCapabilities`](#epubstoragecapabilities)
+> `readonly` `optional` **alternates**: `Links`
 
-Defined in:
-[epub/adapters/interface.ts:63](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L63)
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:34
 
-#### kind
+Alternate resources for the linked resource.
 
-> `readonly` **kind**: [`EpubStorageKind`](#epubstoragekind)
+##### Inherited from
 
-Defined in:
-[epub/adapters/interface.ts:62](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L62)
+`Link.alternates`
 
-### Methods
+#### bitrate?
 
-#### init()
+> `readonly` `optional` **bitrate**: `number`
 
-> **init**(`source`, `opts?`):
-> `Promise`\<[`EpubStorageAdapter`](#epubstorageadapter)\>
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:30
 
-Defined in:
-[epub/adapters/interface.ts:70](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L70)
+Bitrate of the linked resource in kbps.
 
-Open an archive from a path or buffer. The returned adapter is ready to read;
-the Epub class will assert it's a valid EPUB 3 afterwards.
+##### Inherited from
 
-##### Parameters
+`Link.bitrate`
 
-| Parameter | Type                                          |
-| --------- | --------------------------------------------- |
-| `source`  | `string` \| `Uint8Array`\<`ArrayBufferLike`\> |
-| `opts?`   | `Opts`                                        |
+#### children?
 
-##### Returns
+> `readonly` `optional` **children**: `Links`
 
-`Promise`\<[`EpubStorageAdapter`](#epubstorageadapter)\>
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:36
 
-#### initEmpty()?
+Resources that are children of the linked resource, in the context of a given
+collection role.
 
-> `optional` **initEmpty**(`opts?`):
-> `Promise`\<[`EpubStorageAdapter`](#epubstorageadapter)\>
+##### Inherited from
 
-Defined in:
-[epub/adapters/interface.ts:79](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L79)
+`Link.children`
 
-Initialize an empty extract root for [Epub.create](#create).
+#### duration?
 
-Optional — adapters that can't be written to from scratch (e.g. read-only zip
-handles) should leave this off, and `Epub.using(...).create(...)` will throw.
+> `readonly` `optional` **duration**: `number`
 
-##### Parameters
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:28
 
-| Parameter | Type   |
-| --------- | ------ |
-| `opts?`   | `Opts` |
+Length of the linked resource in seconds.
 
-##### Returns
+##### Inherited from
 
-`Promise`\<[`EpubStorageAdapter`](#epubstorageadapter)\>
+`Link.duration`
 
----
+#### height?
 
-## EpubStorageCapabilities
+> `readonly` `optional` **height**: `number`
 
-Defined in:
-[epub/adapters/interface.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L12)
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:22
 
-### Properties
+Height of the linked resource in pixels.
 
-#### writable
+##### Inherited from
 
-> `readonly` **writable**: `boolean`
-
-Defined in:
-[epub/adapters/interface.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L14)
-
-when false, the Epub class refuses every mutation method at runtime
-
----
-
-## FromOptions
-
-Defined in:
-[epub/index.ts:178](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L178)
-
-### Properties
-
-#### readonly?
-
-> `optional` **readonly**: `boolean`
-
-Defined in:
-[epub/index.ts:183](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L183)
-
-when true, mutation methods throw [EpubReadOnlyError](#epubreadonlyerror) at
-runtime
-
-##### Default
-
-```ts
-false
-```
-
----
-
-## Landmark
-
-Defined in:
-[epub/upgrade.ts:87](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/upgrade.ts#L87)
-
-### Properties
+`Link.height`
 
 #### href
 
-> **href**: `string`
+> `readonly` **href**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:10
+
+URI or URI template of the linked resource.
+
+##### Inherited from
+
+`Link.href`
+
+#### languages?
+
+> `readonly` `optional` **languages**: `string`[]
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:32
+
+Expected language of the linked resource.
+
+##### Inherited from
+
+`Link.languages`
+
+#### properties?
+
+> `optional` **properties**: `Properties`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:20
+
+Properties associated to the linked resource.
+
+##### Inherited from
+
+`Link.properties`
+
+#### rels?
+
+> `readonly` `optional` **rels**: `Set`\<`string`\>
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:18
+
+Relation between the linked resource and its containing collection.
+
+##### Inherited from
+
+`Link.rels`
+
+#### size?
+
+> `readonly` `optional` **size**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:26
+
+Size of the linked resource in bytes.
+
+##### Inherited from
+
+`Link.size`
+
+#### templated?
+
+> `readonly` `optional` **templated**: `boolean`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:12
+
+Indicates that a URI template is used in href.
+
+##### Inherited from
+
+`Link.templated`
+
+#### title?
+
+> `readonly` `optional` **title**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:16
+
+Title of the linked resource.
+
+##### Inherited from
+
+`Link.title`
+
+#### type?
+
+> `readonly` `optional` **type**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:14
+
+MIME type of the linked resource.
+
+##### Inherited from
+
+`Link.type`
+
+#### width?
+
+> `readonly` `optional` **width**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:24
+
+Width of the linked resource in pixels.
+
+##### Inherited from
+
+`Link.width`
+
+### Accessors
+
+#### locator
+
+##### Get Signature
+
+> **get** **locator**(): `Locator`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:87
+
+Creates a [Locator] from a reading order [Link].
+
+###### Returns
+
+`Locator`
+
+##### Inherited from
+
+`Link.locator`
+
+#### mediaType
+
+##### Get Signature
+
+> **get** **mediaType**(): `MediaType`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:65
+
+MediaType of the linked resource.
+
+###### Returns
+
+`MediaType`
+
+##### Inherited from
+
+`Link.mediaType`
+
+#### templateParameters
+
+##### Get Signature
+
+> **get** **templateParameters**(): `Set`\<`string`\>
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:71
+
+List of URI template parameter keys, if the `Link` is templated.
+
+###### Returns
+
+`Set`\<`string`\>
+
+##### Inherited from
+
+`Link.templateParameters`
+
+### Methods
+
+#### addProperties()
+
+> **addProperties**(`properties`): `Link`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:81
+
+Makes a copy of this [Link] after merging in the given additional other
+[properties].
+
+##### Parameters
+
+| Parameter    | Type                           |
+| ------------ | ------------------------------ |
+| `properties` | \{[`key`: `string`]: `any`; \} |
+
+##### Returns
+
+`Link`
+
+##### Inherited from
+
+`Link.addProperties`
+
+#### expandTemplate()
+
+> **expandTemplate**(`parameters`): `Link`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:75
+
+Expands the `Link`'s HREF by replacing URI template variables by the given
+parameters. See RFC 6570 on URI template: https://tools.ietf.org/html/rfc6570
+
+##### Parameters
+
+| Parameter    | Type                                |
+| ------------ | ----------------------------------- |
+| `parameters` | \{[`param`: `string`]: `string`; \} |
+
+##### Returns
+
+`Link`
+
+##### Inherited from
+
+`Link.expandTemplate`
+
+#### serialize()
+
+> **serialize**(): `any`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:63
+
+Serializes a [Link] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+##### Inherited from
+
+`Link.serialize`
+
+#### toURL()
+
+> **toURL**(`baseUrl?`): `undefined` \| `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:69
+
+Computes an absolute URL to the link, relative to the given `baseURL`. If the
+link's `href` is already absolute, the `baseURL` is ignored.
+
+##### Parameters
+
+| Parameter  | Type     |
+| ---------- | -------- |
+| `baseUrl?` | `string` |
+
+##### Returns
+
+`undefined` \| `string`
+
+##### Inherited from
+
+`Link.toURL`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| >
+> [`AcquisitionLink`](#acquisitionlink)
 
 Defined in:
-[epub/upgrade.ts:88](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/upgrade.ts#L88)
+[opds/model/OPDSPublication.ts:27](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L27)
+
+Parses a [Link] from its RWPM JSON representation.
+
+##### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `json`    | `unknown` |
+
+##### Returns
+
+`undefined` \| [`AcquisitionLink`](#acquisitionlink)
+
+##### Overrides
+
+`Link.deserialize`
+
+---
+
+## AuthDocument
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:56](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L56)
+
+an OPDS authentication document, served with a 401 to tell a client how to
+authenticate. https://drafts.opds.io/authentication-for-opds-1.0.html
+
+### Constructors
+
+#### Constructor
+
+> **new AuthDocument**(`values`): [`AuthDocument`](#authdocument)
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:63](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L63)
+
+##### Parameters
+
+| Parameter               | Type                                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `values`                | \{ `authentication`: [`AuthFlow`](#authflow)[]; `description?`: `string`; `id`: `string`; `links?`: `Links`; `title`: `string`; \} |
+| `values.authentication` | [`AuthFlow`](#authflow)[]                                                                                                          |
+| `values.description?`   | `string`                                                                                                                           |
+| `values.id`             | `string`                                                                                                                           |
+| `values.links?`         | `Links`                                                                                                                            |
+| `values.title`          | `string`                                                                                                                           |
+
+##### Returns
+
+[`AuthDocument`](#authdocument)
+
+### Properties
+
+#### authentication
+
+> `readonly` **authentication**: [`AuthFlow`](#authflow)[]
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:59](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L59)
+
+#### description?
+
+> `readonly` `optional` **description**: `string`
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:60](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L60)
+
+#### id
+
+> `readonly` **id**: `string`
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:57](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L57)
+
+#### links?
+
+> `readonly` `optional` **links**: `Links`
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:61](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L61)
 
 #### title
 
-> **title**: `string`
+> `readonly` **title**: `string`
 
 Defined in:
-[epub/upgrade.ts:89](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/upgrade.ts#L89)
+[opds/model/auth/AuthDocument.ts:58](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L58)
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): [`OPDSAuthenticationDocument`](#opdsauthenticationdocument)
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:107](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L107)
+
+##### Returns
+
+[`OPDSAuthenticationDocument`](#opdsauthenticationdocument)
+
+#### deserialize()
+
+> `static` **deserialize**(`json`, `options`):
+> [`Result`](#result)\<[`AuthDocument`](#authdocument)\>
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:77](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L77)
+
+##### Parameters
+
+| Parameter           | Type                                                                  |
+| ------------------- | --------------------------------------------------------------------- |
+| `json`              | `unknown`                                                             |
+| `options`           | \{ `validate?`: (`json`) => `null` \| [`OPDSError`](#opdserror)[]; \} |
+| `options.validate?` | (`json`) => `null` \| [`OPDSError`](#opdserror)[]                     |
+
+##### Returns
+
+[`Result`](#result)\<[`AuthDocument`](#authdocument)\>
+
+---
+
+## Availability
+
+Defined in: node_modules/@readium/shared/types/src/opds/Availability.d.ts:12
+
+Indicated the availability of a given resource.
+
+https://drafts.opds.io/schema/properties.schema.json
+
+### Constructors
+
+#### Constructor
+
+> **new Availability**(`values`): [`Availability`](#availability)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Availability.d.ts:19
+
+Creates a [Availability].
+
+##### Parameters
+
+| Parameter       | Type                                                                     |
+| --------------- | ------------------------------------------------------------------------ |
+| `values`        | \{ `since?`: `Date`; `state`: `AvailabilityStatus`; `until?`: `Date`; \} |
+| `values.since?` | `Date`                                                                   |
+| `values.state`  | `AvailabilityStatus`                                                     |
+| `values.until?` | `Date`                                                                   |
+
+##### Returns
+
+[`Availability`](#availability)
+
+### Properties
+
+#### since?
+
+> `optional` **since**: `Date`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Availability.d.ts:14
+
+Timestamp for the previous state change.
+
+#### state
+
+> **state**: `AvailabilityStatus`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Availability.d.ts:17
+
+#### until?
+
+> `optional` **until**: `Date`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Availability.d.ts:16
+
+Timestamp for the next state change.
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): `any`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Availability.d.ts:31
+
+Serializes a [Availability] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| >
+> [`Availability`](#availability)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Availability.d.ts:27
+
+Parses a [Availability] from its RWPM JSON representation.
+
+##### Parameters
+
+| Parameter | Type  |
+| --------- | ----- |
+| `json`    | `any` |
+
+##### Returns
+
+`undefined` \| [`Availability`](#availability)
+
+---
+
+## Copies
+
+Defined in: node_modules/@readium/shared/types/src/opds/Copies.d.ts:6
+
+Library-specific feature that contains information about the copies that a
+library has acquired.
+
+https://drafts.opds.io/schema/properties.schema.json
+
+### Constructors
+
+#### Constructor
+
+> **new Copies**(`values`): [`Copies`](#copies)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Copies.d.ts:10
+
+Creates a [Copies].
+
+##### Parameters
+
+| Parameter           | Type                                              |
+| ------------------- | ------------------------------------------------- |
+| `values`            | \{ `available?`: `number`; `total?`: `number`; \} |
+| `values.available?` | `number`                                          |
+| `values.total?`     | `number`                                          |
+
+##### Returns
+
+[`Copies`](#copies)
+
+### Properties
+
+#### available?
+
+> `optional` **available**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Copies.d.ts:8
+
+#### total?
+
+> `optional` **total**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Copies.d.ts:7
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): `any`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Copies.d.ts:21
+
+Serializes a [Copies] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| [`Copies`](#copies)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Copies.d.ts:17
+
+Parses a [Copies] from its RWPM JSON representation.
+
+##### Parameters
+
+| Parameter | Type  |
+| --------- | ----- |
+| `json`    | `any` |
+
+##### Returns
+
+`undefined` \| [`Copies`](#copies)
+
+---
+
+## Facet
+
+Defined in:
+[opds/model/Facet.ts:11](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Facet.ts#L11)
+
+a facet re-orders or filters the current list of publications
+
+### Constructors
+
+#### Constructor
+
+> **new Facet**(`values`): [`Facet`](#facet)
+
+Defined in:
+[opds/model/Facet.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Facet.ts#L15)
+
+##### Parameters
+
+| Parameter          | Type                                                                    |
+| ------------------ | ----------------------------------------------------------------------- |
+| `values`           | \{ `links`: `Links`; `metadata?`: [`FeedMetadata`](#feedmetadata-1); \} |
+| `values.links`     | `Links`                                                                 |
+| `values.metadata?` | [`FeedMetadata`](#feedmetadata-1)                                       |
+
+##### Returns
+
+[`Facet`](#facet)
+
+### Properties
+
+#### links
+
+> `readonly` **links**: `Links`
+
+Defined in:
+[opds/model/Facet.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Facet.ts#L13)
+
+#### metadata?
+
+> `readonly` `optional` **metadata**: [`FeedMetadata`](#feedmetadata-1)
+
+Defined in:
+[opds/model/Facet.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Facet.ts#L12)
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): \{ `links?`: \[`Link`, `...Link[]`\]; `metadata?`:
+> `OPDSMetadata`; \} \| \{ `links?`: \[`Link`, `...Link[]`\]; `metadata?`:
+> `OPDSMetadata`; \}
+
+Defined in:
+[opds/model/Facet.ts:41](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Facet.ts#L41)
+
+##### Returns
+
+\{ `links?`: \[`Link`, `...Link[]`\]; `metadata?`: `OPDSMetadata`; \}
+
+###### links?
+
+> `optional` **links**: \[`Link`, `...Link[]`\]
+
+###### Min Items
+
+1
+
+###### metadata?
+
+> `optional` **metadata**: `OPDSMetadata`
+
+\{ `links?`: \[`Link`, `...Link[]`\]; `metadata?`: `OPDSMetadata`; \}
+
+###### links?
+
+> `optional` **links**: \[`Link`, `...Link[]`\]
+
+###### Min Items
+
+1
+
+###### metadata?
+
+> `optional` **metadata**: `OPDSMetadata`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`, `path`):
+> [`Result`](#result)\<[`Facet`](#facet)\>
+
+Defined in:
+[opds/model/Facet.ts:20](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Facet.ts#L20)
+
+##### Parameters
+
+| Parameter | Type                                                                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json`    | \{ `links?`: \[`Link`, `...Link[]`\]; `metadata?`: `OPDSMetadata`; \} \| \{ `links?`: \[`Link`, `...Link[]`\]; `metadata?`: `OPDSMetadata`; \} |
+| `path`    | `string`                                                                                                                                       |
+
+##### Returns
+
+[`Result`](#result)\<[`Facet`](#facet)\>
+
+---
+
+## Feed
+
+Defined in:
+[opds/model/Feed.ts:26](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L26)
+
+an OPDS 2.0 feed. the canonical model: `serialize()` emits OPDS2 JSON, and OPDS1
+atom is a lossy projection of the same tree (see `serialize/atom`)
+
+### Constructors
+
+#### Constructor
+
+> **new Feed**(`values`): [`Feed`](#feed)
+
+Defined in:
+[opds/model/Feed.ts:34](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L34)
+
+##### Parameters
+
+| Parameter              | Type                                                                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `values`               | \{ `facets?`: [`Facet`](#facet)[]; `groups?`: [`Group`](#group)[]; `links`: `Links`; `metadata`: [`FeedMetadata`](#feedmetadata-1); `navigation?`: [`NavigationLinks`](#navigationlinks); `publications?`: [`OPDSPublication`](#opdspublication)[]; \} |
+| `values.facets?`       | [`Facet`](#facet)[]                                                                                                                                                                                                                                    |
+| `values.groups?`       | [`Group`](#group)[]                                                                                                                                                                                                                                    |
+| `values.links`         | `Links`                                                                                                                                                                                                                                                |
+| `values.metadata`      | [`FeedMetadata`](#feedmetadata-1)                                                                                                                                                                                                                      |
+| `values.navigation?`   | [`NavigationLinks`](#navigationlinks)                                                                                                                                                                                                                  |
+| `values.publications?` | [`OPDSPublication`](#opdspublication)[]                                                                                                                                                                                                                |
+
+##### Returns
+
+[`Feed`](#feed)
+
+### Properties
+
+#### facets?
+
+> `readonly` `optional` **facets**: [`Facet`](#facet)[]
+
+Defined in:
+[opds/model/Feed.ts:31](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L31)
+
+#### groups?
+
+> `readonly` `optional` **groups**: [`Group`](#group)[]
+
+Defined in:
+[opds/model/Feed.ts:32](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L32)
+
+#### links
+
+> `readonly` **links**: `Links`
+
+Defined in:
+[opds/model/Feed.ts:28](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L28)
+
+#### metadata
+
+> `readonly` **metadata**: [`FeedMetadata`](#feedmetadata-1)
+
+Defined in:
+[opds/model/Feed.ts:27](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L27)
+
+#### navigation?
+
+> `readonly` `optional` **navigation**: [`NavigationLinks`](#navigationlinks)
+
+Defined in:
+[opds/model/Feed.ts:30](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L30)
+
+#### publications?
+
+> `readonly` `optional` **publications**:
+> [`OPDSPublication`](#opdspublication)[]
+
+Defined in:
+[opds/model/Feed.ts:29](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L29)
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): [`OPDSFeed`](#opdsfeed)
+
+Defined in:
+[opds/model/Feed.ts:119](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L119)
+
+##### Returns
+
+[`OPDSFeed`](#opdsfeed)
+
+#### deserialize()
+
+> `static` **deserialize**(`json`, `options`):
+> [`Result`](#result)\<[`Feed`](#feed)\>
+
+Defined in:
+[opds/model/Feed.ts:57](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L57)
+
+parses a feed from its OPDS2 JSON. unlike @readium/shared's `deserialize` this
+never silently returns undefined or drops invalid entries, it returns a
+[Result](#result) that locates every problem. with `options.validate` it reports
+the full set of schema errors, without it only cheap structural checks run
+
+##### Parameters
+
+| Parameter | Type                                        |
+| --------- | ------------------------------------------- |
+| `json`    | `unknown`                                   |
+| `options` | [`DeserializeOptions`](#deserializeoptions) |
+
+##### Returns
+
+[`Result`](#result)\<[`Feed`](#feed)\>
+
+---
+
+## FeedMetadata
+
+Defined in:
+[opds/model/FeedMetadata.ts:6](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L6)
+
+Feed-level metadata
+
+### Constructors
+
+#### Constructor
+
+> **new FeedMetadata**(`values`): [`FeedMetadata`](#feedmetadata-1)
+
+Defined in:
+[opds/model/FeedMetadata.ts:19](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L19)
+
+##### Parameters
+
+| Parameter               | Type                                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `values`                | \{ `currentPage?`: `number`; `description?`: `string`; `extra?`: `Record`\<`string`, `unknown`\>; `identifier?`: `string`; `itemsPerPage?`: `number`; `modified?`: `string`; `numberOfItems?`: `number`; `subtitle?`: `string` \| \{ \} \| `unknown`[]; `title`: `string` \| \{ \} \| `unknown`[]; `type?`: `string`; \} |
+| `values.currentPage?`   | `number`                                                                                                                                                                                                                                                                                                                 |
+| `values.description?`   | `string`                                                                                                                                                                                                                                                                                                                 |
+| `values.extra?`         | `Record`\<`string`, `unknown`\>                                                                                                                                                                                                                                                                                          |
+| `values.identifier?`    | `string`                                                                                                                                                                                                                                                                                                                 |
+| `values.itemsPerPage?`  | `number`                                                                                                                                                                                                                                                                                                                 |
+| `values.modified?`      | `string`                                                                                                                                                                                                                                                                                                                 |
+| `values.numberOfItems?` | `number`                                                                                                                                                                                                                                                                                                                 |
+| `values.subtitle?`      | `string` \| \{ \} \| `unknown`[]                                                                                                                                                                                                                                                                                         |
+| `values.title`          | `string` \| \{ \} \| `unknown`[]                                                                                                                                                                                                                                                                                         |
+| `values.type?`          | `string`                                                                                                                                                                                                                                                                                                                 |
+
+##### Returns
+
+[`FeedMetadata`](#feedmetadata-1)
+
+### Properties
+
+#### currentPage?
+
+> `readonly` `optional` **currentPage**: `number`
+
+Defined in:
+[opds/model/FeedMetadata.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L14)
+
+#### description?
+
+> `readonly` `optional` **description**: `string`
+
+Defined in:
+[opds/model/FeedMetadata.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L12)
+
+#### extra?
+
+> `readonly` `optional` **extra**: `Record`\<`string`, `unknown`\>
+
+Defined in:
+[opds/model/FeedMetadata.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L17)
+
+any properties outside the known set, preserved on round-trip
+
+#### identifier?
+
+> `readonly` `optional` **identifier**: `string`
+
+Defined in:
+[opds/model/FeedMetadata.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L8)
+
+#### itemsPerPage?
+
+> `readonly` `optional` **itemsPerPage**: `number`
+
+Defined in:
+[opds/model/FeedMetadata.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L13)
+
+#### modified?
+
+> `readonly` `optional` **modified**: `string`
+
+Defined in:
+[opds/model/FeedMetadata.ts:11](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L11)
+
+#### numberOfItems?
+
+> `readonly` `optional` **numberOfItems**: `number`
+
+Defined in:
+[opds/model/FeedMetadata.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L15)
+
+#### subtitle?
+
+> `readonly` `optional` **subtitle**: `string` \| \{ \} \| `unknown`[]
+
+Defined in:
+[opds/model/FeedMetadata.ts:10](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L10)
+
+#### title
+
+> `readonly` **title**: `string` \| \{ \} \| `unknown`[]
+
+Defined in:
+[opds/model/FeedMetadata.ts:7](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L7)
+
+#### type?
+
+> `readonly` `optional` **type**: `string`
+
+Defined in:
+[opds/model/FeedMetadata.ts:9](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L9)
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): `OPDSMetadata`
+
+Defined in:
+[opds/model/FeedMetadata.ts:70](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L70)
+
+##### Returns
+
+`OPDSMetadata`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): [`FeedMetadata`](#feedmetadata-1)
+
+Defined in:
+[opds/model/FeedMetadata.ts:43](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L43)
+
+##### Parameters
+
+| Parameter | Type           |
+| --------- | -------------- |
+| `json`    | `OPDSMetadata` |
+
+##### Returns
+
+[`FeedMetadata`](#feedmetadata-1)
+
+---
+
+## Group
+
+Defined in:
+[opds/model/Group.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L12)
+
+A Group curates publications or navigation links under a shared heading
+
+### Constructors
+
+#### Constructor
+
+> **new Group**(`values`): [`Group`](#group)
+
+Defined in:
+[opds/model/Group.ts:18](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L18)
+
+##### Parameters
+
+| Parameter              | Type                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `values`               | \{ `links?`: `Links`; `metadata`: [`FeedMetadata`](#feedmetadata-1); `navigation?`: `Links`; `publications?`: [`OPDSPublication`](#opdspublication)[]; \} |
+| `values.links?`        | `Links`                                                                                                                                                   |
+| `values.metadata`      | [`FeedMetadata`](#feedmetadata-1)                                                                                                                         |
+| `values.navigation?`   | `Links`                                                                                                                                                   |
+| `values.publications?` | [`OPDSPublication`](#opdspublication)[]                                                                                                                   |
+
+##### Returns
+
+[`Group`](#group)
+
+### Properties
+
+#### links?
+
+> `readonly` `optional` **links**: `Links`
+
+Defined in:
+[opds/model/Group.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L14)
+
+#### metadata
+
+> `readonly` **metadata**: [`FeedMetadata`](#feedmetadata-1)
+
+Defined in:
+[opds/model/Group.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L13)
+
+#### navigation?
+
+> `readonly` `optional` **navigation**: `Links`
+
+Defined in:
+[opds/model/Group.ts:16](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L16)
+
+#### publications?
+
+> `readonly` `optional` **publications**:
+> [`OPDSPublication`](#opdspublication)[]
+
+Defined in:
+[opds/model/Group.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L15)
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): `object`
+
+Defined in:
+[opds/model/Group.ts:56](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L56)
+
+##### Returns
+
+###### links?
+
+> `optional` **links**: \[`Link`, `...Link[]`\]
+
+###### Min Items
+
+1
+
+###### metadata
+
+> **metadata**: `OPDSMetadata`
+
+###### navigation?
+
+> `optional` **navigation**: \[`Link`, `...Link[]`\]
+
+###### Min Items
+
+1
+
+###### publications?
+
+> `optional` **publications**: \[[`OPDSPublicationJSON`](#opdspublicationjson),
+> `...OPDSPublicationJSON[]`\]
+
+###### Min Items
+
+1
+
+#### deserialize()
+
+> `static` **deserialize**(`json`, `path`):
+> [`Result`](#result)\<[`Group`](#group)\>
+
+Defined in:
+[opds/model/Group.ts:30](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L30)
+
+##### Parameters
+
+| Parameter            | Type                                                                                                                                                                                                         | Default value | Description     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | --------------- |
+| `json`               | \{ `links?`: \[`Link`, `...Link[]`\]; `metadata`: `OPDSMetadata`; `navigation?`: \[`Link`, `...Link[]`\]; `publications?`: \[[`OPDSPublicationJSON`](#opdspublicationjson), `...OPDSPublicationJSON[]`\]; \} | `undefined`   | -               |
+| `json.links?`        | \[`Link`, `...Link[]`\]                                                                                                                                                                                      | `undefined`   | **Min Items** 1 |
+| `json.metadata`      | `OPDSMetadata`                                                                                                                                                                                               | `undefined`   | -               |
+| `json.navigation?`   | \[`Link`, `...Link[]`\]                                                                                                                                                                                      | `undefined`   | **Min Items** 1 |
+| `json.publications?` | \[[`OPDSPublicationJSON`](#opdspublicationjson), `...OPDSPublicationJSON[]`\]                                                                                                                                | `undefined`   | **Min Items** 1 |
+| `path`               | `string`                                                                                                                                                                                                     | `""`          | -               |
+
+##### Returns
+
+[`Result`](#result)\<[`Group`](#group)\>
+
+---
+
+## Holds
+
+Defined in: node_modules/@readium/shared/types/src/opds/Holds.d.ts:6
+
+Library-specific features when a specific book is unavailable but provides a
+hold list.
+
+https://drafts.opds.io/schema/properties.schema.json
+
+### Constructors
+
+#### Constructor
+
+> **new Holds**(`values`): [`Holds`](#holds)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Holds.d.ts:10
+
+Creates a [Price].
+
+##### Parameters
+
+| Parameter          | Type                                             |
+| ------------------ | ------------------------------------------------ |
+| `values`           | \{ `position?`: `number`; `total?`: `number`; \} |
+| `values.position?` | `number`                                         |
+| `values.total?`    | `number`                                         |
+
+##### Returns
+
+[`Holds`](#holds)
+
+### Properties
+
+#### position?
+
+> `optional` **position**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Holds.d.ts:8
+
+#### total?
+
+> `optional` **total**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Holds.d.ts:7
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): `any`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Holds.d.ts:21
+
+Serializes a [Holds] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| [`Holds`](#holds)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Holds.d.ts:17
+
+Parses a [Holds] from its RWPM JSON representation.
+
+##### Parameters
+
+| Parameter | Type  |
+| --------- | ----- |
+| `json`    | `any` |
+
+##### Returns
+
+`undefined` \| [`Holds`](#holds)
+
+---
+
+## NavigationLink
+
+Defined in:
+[opds/model/NavigationLinks.ts:31](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/NavigationLinks.ts#L31)
+
+Same as Link but with a required title Since this extends Link, it does not
+follow the same Result pattern as other models.
+
+### Extends
+
+- `Link`
+
+### Constructors
+
+#### Constructor
+
+> **new NavigationLink**(`values`): [`NavigationLink`](#navigationlink)
+
+Defined in:
+[opds/model/NavigationLinks.ts:33](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/NavigationLinks.ts#L33)
+
+##### Parameters
+
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `values`  | `Omit`\<\{ `alternates?`: `Links`; `bitrate?`: `number`; `children?`: `Links`; `duration?`: `number`; `height?`: `number`; `href`: `string`; `languages?`: `string`[]; `properties?`: `Properties`; `rels?`: `Set`\<`string`\>; `size?`: `number`; `templated?`: `boolean`; `title?`: `string`; `type?`: `string`; `width?`: `number`; \}, `"title"`\> & `object` |
+
+##### Returns
+
+[`NavigationLink`](#navigationlink)
+
+##### Overrides
+
+`Link.constructor`
+
+### Properties
+
+#### alternates?
+
+> `readonly` `optional` **alternates**: `Links`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:34
+
+Alternate resources for the linked resource.
+
+##### Inherited from
+
+`Link.alternates`
+
+#### bitrate?
+
+> `readonly` `optional` **bitrate**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:30
+
+Bitrate of the linked resource in kbps.
+
+##### Inherited from
+
+`Link.bitrate`
+
+#### children?
+
+> `readonly` `optional` **children**: `Links`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:36
+
+Resources that are children of the linked resource, in the context of a given
+collection role.
+
+##### Inherited from
+
+`Link.children`
+
+#### duration?
+
+> `readonly` `optional` **duration**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:28
+
+Length of the linked resource in seconds.
+
+##### Inherited from
+
+`Link.duration`
+
+#### height?
+
+> `readonly` `optional` **height**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:22
+
+Height of the linked resource in pixels.
+
+##### Inherited from
+
+`Link.height`
+
+#### href
+
+> `readonly` **href**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:10
+
+URI or URI template of the linked resource.
+
+##### Inherited from
+
+`Link.href`
+
+#### languages?
+
+> `readonly` `optional` **languages**: `string`[]
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:32
+
+Expected language of the linked resource.
+
+##### Inherited from
+
+`Link.languages`
+
+#### properties?
+
+> `optional` **properties**: `Properties`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:20
+
+Properties associated to the linked resource.
+
+##### Inherited from
+
+`Link.properties`
+
+#### rels?
+
+> `readonly` `optional` **rels**: `Set`\<`string`\>
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:18
+
+Relation between the linked resource and its containing collection.
+
+##### Inherited from
+
+`Link.rels`
+
+#### size?
+
+> `readonly` `optional` **size**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:26
+
+Size of the linked resource in bytes.
+
+##### Inherited from
+
+`Link.size`
+
+#### templated?
+
+> `readonly` `optional` **templated**: `boolean`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:12
+
+Indicates that a URI template is used in href.
+
+##### Inherited from
+
+`Link.templated`
+
+#### title?
+
+> `readonly` `optional` **title**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:16
+
+Title of the linked resource.
+
+##### Inherited from
+
+`Link.title`
+
+#### type?
+
+> `readonly` `optional` **type**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:14
+
+MIME type of the linked resource.
+
+##### Inherited from
+
+`Link.type`
+
+#### width?
+
+> `readonly` `optional` **width**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:24
+
+Width of the linked resource in pixels.
+
+##### Inherited from
+
+`Link.width`
+
+### Accessors
+
+#### locator
+
+##### Get Signature
+
+> **get** **locator**(): `Locator`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:87
+
+Creates a [Locator] from a reading order [Link].
+
+###### Returns
+
+`Locator`
+
+##### Inherited from
+
+`Link.locator`
+
+#### mediaType
+
+##### Get Signature
+
+> **get** **mediaType**(): `MediaType`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:65
+
+MediaType of the linked resource.
+
+###### Returns
+
+`MediaType`
+
+##### Inherited from
+
+`Link.mediaType`
+
+#### templateParameters
+
+##### Get Signature
+
+> **get** **templateParameters**(): `Set`\<`string`\>
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:71
+
+List of URI template parameter keys, if the `Link` is templated.
+
+###### Returns
+
+`Set`\<`string`\>
+
+##### Inherited from
+
+`Link.templateParameters`
+
+### Methods
+
+#### addProperties()
+
+> **addProperties**(`properties`): `Link`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:81
+
+Makes a copy of this [Link] after merging in the given additional other
+[properties].
+
+##### Parameters
+
+| Parameter    | Type                           |
+| ------------ | ------------------------------ |
+| `properties` | \{[`key`: `string`]: `any`; \} |
+
+##### Returns
+
+`Link`
+
+##### Inherited from
+
+`Link.addProperties`
+
+#### expandTemplate()
+
+> **expandTemplate**(`parameters`): `Link`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:75
+
+Expands the `Link`'s HREF by replacing URI template variables by the given
+parameters. See RFC 6570 on URI template: https://tools.ietf.org/html/rfc6570
+
+##### Parameters
+
+| Parameter    | Type                                |
+| ------------ | ----------------------------------- |
+| `parameters` | \{[`param`: `string`]: `string`; \} |
+
+##### Returns
+
+`Link`
+
+##### Inherited from
+
+`Link.expandTemplate`
+
+#### serialize()
+
+> **serialize**(): `any`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:63
+
+Serializes a [Link] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+##### Inherited from
+
+`Link.serialize`
+
+#### toURL()
+
+> **toURL**(`baseUrl?`): `undefined` \| `string`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:69
+
+Computes an absolute URL to the link, relative to the given `baseURL`. If the
+link's `href` is already absolute, the `baseURL` is ignored.
+
+##### Parameters
+
+| Parameter  | Type     |
+| ---------- | -------- |
+| `baseUrl?` | `string` |
+
+##### Returns
+
+`undefined` \| `string`
+
+##### Inherited from
+
+`Link.toURL`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| >
+> [`NavigationLink`](#navigationlink)
+
+Defined in:
+[opds/model/NavigationLinks.ts:41](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/NavigationLinks.ts#L41)
+
+Parses a [Link] from its RWPM JSON representation.
+
+##### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `json`    | `unknown` |
+
+##### Returns
+
+`undefined` \| [`NavigationLink`](#navigationlink)
+
+##### Overrides
+
+`Link.deserialize`
+
+---
+
+## NavigationLinks
+
+Defined in:
+[opds/model/NavigationLinks.ts:7](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/NavigationLinks.ts#L7)
+
+A collection of [NavigationLink](#navigationlink)s Since this extends Links, it
+does not follow the same Result pattern as other models.
+
+### Extends
+
+- `Links`
+
+### Constructors
+
+#### Constructor
+
+> **new NavigationLinks**(`links`): [`NavigationLinks`](#navigationlinks)
+
+Defined in:
+[opds/model/NavigationLinks.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/NavigationLinks.ts#L8)
+
+##### Parameters
+
+| Parameter | Type                                  |
+| --------- | ------------------------------------- |
+| `links`   | [`NavigationLink`](#navigationlink)[] |
+
+##### Returns
+
+[`NavigationLinks`](#navigationlinks)
+
+##### Overrides
+
+`Links.constructor`
+
+### Properties
+
+#### items
+
+> **items**: `Link`[]
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:93
+
+##### Inherited from
+
+`Links.items`
+
+#### links
+
+> **links**: [`NavigationLink`](#navigationlink)[]
+
+Defined in:
+[opds/model/NavigationLinks.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/NavigationLinks.ts#L8)
+
+### Methods
+
+#### everyIsAudio()
+
+> **everyIsAudio**(): `boolean`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:121
+
+Returns whether all the resources in the collection are audio clips.
+
+##### Returns
+
+`boolean`
+
+##### Inherited from
+
+`Links.everyIsAudio`
+
+#### everyIsBitmap()
+
+> **everyIsBitmap**(): `boolean`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:123
+
+Returns whether all the resources in the collection are bitmaps.
+
+##### Returns
+
+`boolean`
+
+##### Inherited from
+
+`Links.everyIsBitmap`
+
+#### everyIsHTML()
+
+> **everyIsHTML**(): `boolean`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:125
+
+Returns whether all the resources in the collection are HTML documents.
+
+##### Returns
+
+`boolean`
+
+##### Inherited from
+
+`Links.everyIsHTML`
+
+#### everyIsVideo()
+
+> **everyIsVideo**(): `boolean`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:127
+
+Returns whether all the resources in the collection are video clips.
+
+##### Returns
+
+`boolean`
+
+##### Inherited from
+
+`Links.everyIsVideo`
+
+#### everyMatchesMediaType()
+
+> **everyMatchesMediaType**(`mediaTypes`): `boolean`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:129
+
+Returns whether all the resources in the collection are matching any of the
+given media types.
+
+##### Parameters
+
+| Parameter    | Type                   |
+| ------------ | ---------------------- |
+| `mediaTypes` | `string` \| `string`[] |
+
+##### Returns
+
+`boolean`
+
+##### Inherited from
+
+`Links.everyMatchesMediaType`
+
+#### filterByMediaType()
+
+> **filterByMediaType**(`mediaType`): `Link`[]
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:117
+
+Finds all the links matching the given media type.
+
+##### Parameters
+
+| Parameter   | Type     |
+| ----------- | -------- |
+| `mediaType` | `string` |
+
+##### Returns
+
+`Link`[]
+
+##### Inherited from
+
+`Links.filterByMediaType`
+
+#### filterByMediaTypes()
+
+> **filterByMediaTypes**(`mediaTypes`): `Link`[]
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:119
+
+Finds all the links matching any of the given media types.
+
+##### Parameters
+
+| Parameter    | Type       |
+| ------------ | ---------- |
+| `mediaTypes` | `string`[] |
+
+##### Returns
+
+`Link`[]
+
+##### Inherited from
+
+`Links.filterByMediaTypes`
+
+#### filterByRel()
+
+> **filterByRel**(`rel`): `Link`[]
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:109
+
+Finds all the links with the given relation.
+
+##### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `rel`     | `string` |
+
+##### Returns
+
+`Link`[]
+
+##### Inherited from
+
+`Links.filterByRel`
+
+#### filterLinksHasType()
+
+> **filterLinksHasType**(): `Link`[]
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:130
+
+##### Returns
+
+`Link`[]
+
+##### Inherited from
+
+`Links.filterLinksHasType`
+
+#### findIndexWithHref()
+
+> **findIndexWithHref**(`href`): `number`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:113
+
+Finds the index of the first link matching the given HREF.
+
+##### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `href`    | `string` |
+
+##### Returns
+
+`number`
+
+##### Inherited from
+
+`Links.findIndexWithHref`
+
+#### findWithHref()
+
+> **findWithHref**(`href`): `undefined` \| `Link`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:111
+
+Finds the first link matching the given HREF.
+
+##### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `href`    | `string` |
+
+##### Returns
+
+`undefined` \| `Link`
+
+##### Inherited from
+
+`Links.findWithHref`
+
+#### findWithMediaType()
+
+> **findWithMediaType**(`mediaType`): `undefined` \| `Link`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:115
+
+Finds the first link matching the given media type.
+
+##### Parameters
+
+| Parameter   | Type     |
+| ----------- | -------- |
+| `mediaType` | `string` |
+
+##### Returns
+
+`undefined` \| `Link`
+
+##### Inherited from
+
+`Links.findWithMediaType`
+
+#### findWithRel()
+
+> **findWithRel**(`rel`): `undefined` \| `Link`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:107
+
+Finds the first link with the given relation.
+
+##### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `rel`     | `string` |
+
+##### Returns
+
+`undefined` \| `Link`
+
+##### Inherited from
+
+`Links.findWithRel`
+
+#### serialize()
+
+> **serialize**(): `any`
+
+Defined in: node_modules/@readium/shared/types/src/publication/Link.d.ts:105
+
+Serializes an array of [Link] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+##### Inherited from
+
+`Links.serialize`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| >
+> [`NavigationLinks`](#navigationlinks)
+
+Defined in:
+[opds/model/NavigationLinks.ts:11](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/NavigationLinks.ts#L11)
+
+Creates a list of [Link] from its RWPM JSON representation.
+
+##### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `json`    | `unknown` |
+
+##### Returns
+
+`undefined` \| [`NavigationLinks`](#navigationlinks)
+
+##### Overrides
+
+`Links.deserialize`
+
+---
+
+## OPDSPublication
+
+Defined in:
+[opds/model/OPDSPublication.ts:46](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L46)
+
+A publication entry in an OPDS feed
+
+### Constructors
+
+#### Constructor
+
+> **new OPDSPublication**(`values`): [`OPDSPublication`](#opdspublication)
+
+Defined in:
+[opds/model/OPDSPublication.ts:51](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L51)
+
+##### Parameters
+
+| Parameter         | Type                                                                |
+| ----------------- | ------------------------------------------------------------------- |
+| `values`          | \{ `images?`: `Links`; `links`: `Links`; `metadata`: `Metadata`; \} |
+| `values.images?`  | `Links`                                                             |
+| `values.links`    | `Links`                                                             |
+| `values.metadata` | `Metadata`                                                          |
+
+##### Returns
+
+[`OPDSPublication`](#opdspublication)
+
+### Properties
+
+#### images?
+
+> `readonly` `optional` **images**: `Links`
+
+Defined in:
+[opds/model/OPDSPublication.ts:49](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L49)
+
+#### links
+
+> `readonly` **links**: `Links`
+
+Defined in:
+[opds/model/OPDSPublication.ts:48](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L48)
+
+#### metadata
+
+> `readonly` **metadata**: `Metadata`
+
+Defined in:
+[opds/model/OPDSPublication.ts:47](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L47)
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): [`OPDSPublicationJSON`](#opdspublicationjson)
+
+Defined in:
+[opds/model/OPDSPublication.ts:104](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L104)
+
+##### Returns
+
+[`OPDSPublicationJSON`](#opdspublicationjson)
+
+#### deserialize()
+
+> `static` **deserialize**(`json`, `path`):
+> [`Result`](#result)\<[`OPDSPublication`](#opdspublication)\>
+
+Defined in:
+[opds/model/OPDSPublication.ts:57](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/OPDSPublication.ts#L57)
+
+##### Parameters
+
+| Parameter | Type                                          |
+| --------- | --------------------------------------------- |
+| `json`    | [`OPDSPublicationJSON`](#opdspublicationjson) |
+| `path`    | `string`                                      |
+
+##### Returns
+
+[`Result`](#result)\<[`OPDSPublication`](#opdspublication)\>
+
+---
+
+## Price
+
+Defined in: node_modules/@readium/shared/types/src/opds/Price.d.ts:10
+
+The price of a publication in an OPDS link.
+
+https://drafts.opds.io/schema/properties.schema.json
+
+currency Currency for the price, eg. EUR. value Price value, should only be used
+for display purposes, because of precision issues inherent with Double and the
+JSON parsing.
+
+### Constructors
+
+#### Constructor
+
+> **new Price**(`values`): [`Price`](#price)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Price.d.ts:17
+
+Creates a [Price].
+
+##### Parameters
+
+| Parameter         | Type                                           |
+| ----------------- | ---------------------------------------------- |
+| `values`          | \{ `currency`: `string`; `value`: `number`; \} |
+| `values.currency` | `string`                                       |
+| `values.value`    | `number`                                       |
+
+##### Returns
+
+[`Price`](#price)
+
+### Properties
+
+#### currency
+
+> **currency**: `string`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Price.d.ts:12
+
+Currency for the price, eg. EUR.
+
+#### value
+
+> **value**: `number`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Price.d.ts:15
+
+Price value, should only be used for display purposes, because of precision
+issues inherent with Double and the JSON parsing.
+
+### Methods
+
+#### serialize()
+
+> **serialize**(): `any`
+
+Defined in: node_modules/@readium/shared/types/src/opds/Price.d.ts:28
+
+Serializes a [Price] to its RWPM JSON representation.
+
+##### Returns
+
+`any`
+
+#### deserialize()
+
+> `static` **deserialize**(`json`): `undefined` \| [`Price`](#price)
+
+Defined in: node_modules/@readium/shared/types/src/opds/Price.d.ts:24
+
+Parses a [Price] from its RWPM JSON representation.
+
+##### Parameters
+
+| Parameter | Type  |
+| --------- | ----- |
+| `json`    | `any` |
+
+##### Returns
+
+`undefined` \| [`Price`](#price)
+
+---
+
+## AjvErrorLike
+
+Defined in:
+[opds/result.ts:25](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L25)
+
+the shape of an ajv error object, typed structurally so the core never imports
+ajv
+
+### Properties
+
+#### instancePath?
+
+> `optional` **instancePath**: `string`
+
+Defined in:
+[opds/result.ts:26](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L26)
+
+#### keyword?
+
+> `optional` **keyword**: `string`
+
+Defined in:
+[opds/result.ts:28](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L28)
+
+#### message?
+
+> `optional` **message**: `string`
+
+Defined in:
+[opds/result.ts:27](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L27)
+
+---
+
+## AuthFlow
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:16](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L16)
+
+### Properties
+
+#### labels?
+
+> `optional` **labels**: `object`
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:19](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L19)
+
+##### login?
+
+> `optional` **login**: `string`
+
+##### password?
+
+> `optional` **password**: `string`
+
+#### links?
+
+> `optional` **links**: `Links`
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:18](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L18)
 
 #### type
 
 > **type**: `string`
 
 Defined in:
-[epub/upgrade.ts:90](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/upgrade.ts#L90)
+[opds/model/auth/AuthDocument.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L17)
 
 ---
 
-## MemoryAdapterOptions
+## DeserializeOptions
 
 Defined in:
-[epub/adapters/memory.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L15)
+[opds/model/Feed.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L12)
 
 ### Properties
 
-#### cache?
+#### validate()?
 
-> `optional` **cache**: `boolean`
-
-Defined in:
-[epub/adapters/memory.ts:22](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L22)
-
-per-entry decompressed buffer cache turn it off when opening many EPUBs and
-reading each entry at most once keeps resident size bounded by the entry index,
-not the decompressed payload sum
-
-##### Default
-
-```ts
-true
-```
-
-#### signal?
-
-> `optional` **signal**: `AbortSignal`
+> `optional` **validate**: (`json`) => `null` \| [`OPDSError`](#opdserror)[]
 
 Defined in:
-[epub/adapters/memory.ts:23](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/memory.ts#L23)
+[opds/model/Feed.ts:19](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L19)
+
+runs before construction, returns the schema errors (with JSON pointer paths) or
+null when valid. pass `validateFeed` from `@storyteller-platform/opds/validate`
+for full AJV validation, omit it to trust the input and skip the validator
+
+##### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `json`    | `unknown` |
+
+##### Returns
+
+`null` \| [`OPDSError`](#opdserror)[]
 
 ---
 
-## Navigation
+## OPDSAuthenticationDocument
 
 Defined in:
-[epub/index.ts:165](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L165)
+[opds/types/authentication.ts:9](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/authentication.ts#L9)
 
 ### Properties
 
-#### children
+#### authentication
 
-> **children**: [`NavigationList`](#navigationlist)
-
-Defined in:
-[epub/index.ts:167](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L167)
-
-#### title?
-
-> `optional` **title**: `string`
+> **authentication**: `object`[]
 
 Defined in:
-[epub/index.ts:166](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L166)
+[opds/types/authentication.ts:26](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/authentication.ts#L26)
 
----
+A list of supported Authentication Flows
 
-## NavigationItem
+##### labels?
 
-Defined in:
-[epub/index.ts:157](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L157)
+> `optional` **labels**: `object`
 
-### Properties
+###### labels.login?
 
-#### children?
+> `optional` **login**: `string`
 
-> `optional` **children**: [`NavigationList`](#navigationlist)
+###### labels.password?
 
-Defined in:
-[epub/index.ts:160](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L160)
+> `optional` **password**: `string`
 
-#### href?
+##### links?
 
-> `optional` **href**: `string`
+> `optional` **links**: `Link`[]
 
-Defined in:
-[epub/index.ts:159](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L159)
+##### type
 
-#### title
+> **type**: `string`
 
-> **title**: `string`
+#### description?
 
-Defined in:
-[epub/index.ts:158](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L158)
-
----
-
-## AdapterOptions\<A\>
-
-> **AdapterOptions**\<`A`\> = `A` _extends_
-> [`EpubStorageAdapterClass`](#epubstorageadapterclass)\<infer Opts\> ? `Opts` :
-> `object`
+> `optional` **description**: `string`
 
 Defined in:
-[epub/adapters/interface.ts:82](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L82)
+[opds/types/authentication.ts:21](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/authentication.ts#L21)
 
-### Type Parameters
-
-| Type Parameter |
-| -------------- |
-| `A`            |
-
----
-
-## ElementName
-
-> **ElementName** =
-> \`$\{Letter \| Uppercase\<Letter\> \| QuestionMark\}$\{string\}\`
-
-Defined in:
-[epub/index.ts:82](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L82)
-
-A valid name for an XML element (must start with a letter)
-
----
-
-## EpubInstanceFor\<A\>
-
-> **EpubInstanceFor**\<`A`\> = `A`\[`"capabilities"`\]\[`"writable"`\] _extends_
-> `true` ? [`Epub`](#epub) : [`EpubReader`](#epubreader)
-
-Defined in:
-[epub/index.ts:3006](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L3006)
-
-Resolves to [Epub](#epub) for writable adapters, [EpubReader](#epubreader) for
-read-only ones.
-
-The conditional pivots on `capabilities.writable`, which must be a literal
-`true`/`false` on the adapter class (use `as const`) for inference to work.
-
-### Type Parameters
-
-| Type Parameter                                                      |
-| ------------------------------------------------------------------- |
-| `A` _extends_ [`EpubStorageAdapterClass`](#epubstorageadapterclass) |
-
----
-
-## EpubMetadata
-
-> **EpubMetadata** = [`MetadataEntry`](#metadataentry)[]
-
-Defined in:
-[epub/index.ts:119](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L119)
-
----
-
-## EpubReader
-
-> **EpubReader** = `Pick`\<[`Epub`](#epub), `"storage"` \| `"getManifest"` \|
-> `"getVersion"` \| `"getLayout"` \| `"getBaseDirection"` \| `"getMetadata"` \|
-> `"findMetadataItem"` \| `"findAllMetadataItems"` \| `"getIdentifier"` \|
-> `"getTitle"` \| `"getSubtitle"` \| `"getTitles"` \| `"getLanguage"` \|
-> `"getPublicationDate"` \| `"getModifiedDate"` \| `"getDescription"` \|
-> `"getType"` \| `"getCreators"` \| `"getContributors"` \| `"getSubjects"` \|
-> `"getCollections"` \| `"getPackageVocabularyPrefixes"` \|
-> `"getCoverImageItem"` \| `"getCoverImage"` \| `"getSpineItems"` \|
-> `"getNcxTableOfContents"` \| `"getGuideEntries"` \| `"getTableOfContents"` \|
-> `"getLandmarks"` \| `"getPageList"` \| `"resolveHref"` \| `"readFileContents"`
-> \| `"readItemContents"` \| `"readXhtmlItemContents"` \|
-> `"getItemArchiveLength"` \| `"discardAndClose"`\> & `Disposable`
-
-Defined in:
-[epub/index.ts:190](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L190)
-
-Read-only view of an EPUB Returned by Epub.using(MemoryAdapter).from(...) and by
-Epub.from(path, { readonly: true })
-
----
-
-## EpubStorageKind
-
-> **EpubStorageKind** = `"tmp-dir"` \| `"in-memory"` \| `string` & `object`
-
-Defined in:
-[epub/adapters/interface.ts:10](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/adapters/interface.ts#L10)
-
-Pluggable storage backend for an Epub instance
-
-Built-in adapters:
-
-- [TmpFsAdapter](#tmpfsadapter) extracts the archive to a tmp directory and
-  supports the full read/write/save/upgrade
-- [MemoryAdapter](#memoryadapter) keeps an in-memory zip handle and supports
-  reads only
-
----
-
-## InMemoryEpubReader
-
-> **InMemoryEpubReader** = [`EpubReader`](#epubreader) & `object`
-
-Defined in:
-[epub/index.ts:235](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L235)
-
-Readonly Epub-instance backed by an in-memory zip handle Returned by
-`Epub.using(MemoryAdapter).from(...)`
-
-### Type Declaration
-
-#### storage
-
-> `readonly` **storage**: `"in-memory"`
-
----
-
-## ManifestItem
-
-> **ManifestItem** = `object`
-
-Defined in:
-[epub/index.ts:103](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L103)
-
-### Properties
-
-#### fallback?
-
-> `optional` **fallback**: `string`
-
-Defined in:
-[epub/index.ts:107](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L107)
-
-#### href
-
-> **href**: `string`
-
-Defined in:
-[epub/index.ts:105](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L105)
+A description of the service being displayed to the user
 
 #### id
 
 > **id**: `string`
 
 Defined in:
-[epub/index.ts:104](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L104)
+[opds/types/authentication.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/authentication.ts#L17)
 
-#### mediaOverlay?
+Unique identifier for the Catalog provider and canonical location for the
+Authentication Document
 
-> `optional` **mediaOverlay**: `string`
+#### links?
 
-Defined in:
-[epub/index.ts:108](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L108)
-
-#### mediaType?
-
-> `optional` **mediaType**: `string`
+> `optional` **links**: `Link`[]
 
 Defined in:
-[epub/index.ts:106](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L106)
+[opds/types/authentication.ts:22](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/authentication.ts#L22)
 
-#### properties?
+#### title
 
-> `optional` **properties**: `string`[]
+> **title**: `string`
 
 Defined in:
-[epub/index.ts:109](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L109)
+[opds/types/authentication.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/authentication.ts#L13)
+
+Title of the Catalog being accessed
 
 ---
 
-## MetadataEntry
-
-> **MetadataEntry** = `object`
+## OPDSError
 
 Defined in:
-[epub/index.ts:112](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L112)
+[opds/result.ts:5](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L5)
+
+a deserialize result that, unlike @readium/shared's `T | undefined`, says what
+went wrong and where. paths are JSON pointers into the source document
 
 ### Properties
 
-#### id?
+#### keyword
 
-> `optional` **id**: `string`
-
-Defined in:
-[epub/index.ts:113](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L113)
-
-#### properties
-
-> **properties**: `Record`\<`string`, `string`\>
+> **keyword**: `string`
 
 Defined in:
-[epub/index.ts:115](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L115)
+[opds/result.ts:10](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L10)
 
-#### type
+the failing rule, e.g. "required" | "type" | "format"
 
-> **type**: [`ElementName`](#elementname)
+#### message
 
-Defined in:
-[epub/index.ts:114](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L114)
-
-#### value
-
-> **value**: `string` \| `undefined`
+> **message**: `string`
 
 Defined in:
-[epub/index.ts:116](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L116)
+[opds/result.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L8)
+
+#### path
+
+> **path**: `string`
+
+Defined in:
+[opds/result.ts:7](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L7)
+
+JSON pointer to the offending value, e.g. "/publications/3/links/0/href"
 
 ---
 
-## NavigationList
-
-> **NavigationList** = [`NavigationItem`](#navigationitem)[]
+## OPDSProgressionDocument
 
 Defined in:
-[epub/index.ts:163](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L163)
+[opds/types/progression.ts:7](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/progression.ts#L7)
+
+GENERATED by schemas/sync.ts from the OPDS/Readium JSON Schemas. DO NOT EDIT BY
+HAND. run `yarn schemas:sync` to regenerate.
+
+### Properties
+
+#### device
+
+> **device**: `object`
+
+Defined in:
+[opds/types/progression.ts:10](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/progression.ts#L10)
+
+##### id
+
+> **id**: `string`
+
+##### name
+
+> **name**: `string`
+
+#### modified
+
+> **modified**: `string`
+
+Defined in:
+[opds/types/progression.ts:9](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/progression.ts#L9)
+
+#### progression
+
+> **progression**: `number`
+
+Defined in:
+[opds/types/progression.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/progression.ts#L14)
+
+#### references?
+
+> `optional` **references**: `string`[]
+
+Defined in:
+[opds/types/progression.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/progression.ts#L15)
+
+#### title?
+
+> `optional` **title**: `string`
+
+Defined in:
+[opds/types/progression.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/progression.ts#L8)
 
 ---
 
-## PackageElement
-
-> **PackageElement** = [`XmlElement`](#xmlelement)\<`"package"`\>
+## OPDSPublicationJSON
 
 Defined in:
-[epub/index.ts:176](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L176)
+[opds/types/feed.ts:516](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L516)
+
+### Properties
+
+#### images?
+
+> `optional` **images**: \[`Link`, `...Link[]`\]
+
+Defined in:
+[opds/types/feed.ts:524](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L524)
+
+Images are meant to be displayed to the user when browsing publications
+
+##### Min Items
+
+1
+
+#### links
+
+> **links**: `Link`[]
+
+Defined in:
+[opds/types/feed.ts:518](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L518)
+
+#### metadata
+
+> **metadata**: `Metadata`
+
+Defined in:
+[opds/types/feed.ts:517](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L517)
 
 ---
 
-## ParsedXml
-
-> **ParsedXml** = [`XmlNode`](#xmlnode)[]
+## ToAtomXmlOptions
 
 Defined in:
-[epub/index.ts:101](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L101)
+[opds/serialize/atom.ts:164](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/serialize/atom.ts#L164)
 
-An XML structure
+### Properties
+
+#### pretty?
+
+> `optional` **pretty**: `boolean`
+
+Defined in:
+[opds/serialize/atom.ts:166](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/serialize/atom.ts#L166)
+
+pretty-print with indentation, defaults to true
 
 ---
 
-## XmlElement\<Name\>
+## OPDSFeed
 
-> **XmlElement**\<`Name`\> = `object` & `{ [key in Name]: ParsedXml }`
+> **OPDSFeed** = `object`
 
 Defined in:
-[epub/index.ts:88](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L88)
+[opds/types/feed.ts:7](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L7)
 
-An XML element
+GENERATED by schemas/sync.ts from the OPDS/Readium JSON Schemas. DO NOT EDIT BY
+HAND. run `yarn schemas:sync` to regenerate.
 
-### Type Declaration
+### Indexable
 
-#### :@?
+\[`k`: `string`\]: `unknown`
 
-> `optional` **:@**: `Record`\<`` `${PropertyPrefix}${string}` ``, `string`\>
+### Properties
+
+#### facets?
+
+> `optional` **facets**: \[\{ `links?`: \[`Link`, `...Link[]`\]; `metadata?`:
+> `OPDSMetadata`; \},
+> `...{ links?: [Link, ...Link[]]; metadata?: OPDSMetadata }[]`\]
+
+Defined in:
+[opds/types/feed.ts:32](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L32)
+
+Facets are meant to re-order or obtain a subset for the current list of
+publications
+
+##### Min Items
+
+1
+
+#### groups?
+
+> `optional` **groups**: `object`[]
+
+Defined in:
+[opds/types/feed.ts:51](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L51)
+
+Groups provide a curated experience, grouping publications or navigation links
+together
+
+##### links?
+
+> `optional` **links**: \[`Link`, `...Link[]`\]
+
+###### Min Items
+
+1
+
+##### metadata
+
+> **metadata**: `OPDSMetadata`
+
+##### navigation?
+
+> `optional` **navigation**: \[`Link`, `...Link[]`\]
+
+###### Min Items
+
+1
+
+##### publications?
+
+> `optional` **publications**: \[[`OPDSPublicationJSON`](#opdspublicationjson),
+> `...OPDSPublicationJSON[]`\]
+
+###### Min Items
+
+1
+
+#### links
+
+> **links**: \[`Link`, `...Link[]`\]
+
+Defined in:
+[opds/types/feed.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L14)
+
+Feed-level links such as search or pagination
+
+##### Min Items
+
+1
+
+#### metadata
+
+> **metadata**: `OPDSMetadata`
+
+Defined in:
+[opds/types/feed.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L8)
+
+#### navigation?
+
+> `optional` **navigation**: \[`Link`, `...Link[]`\]
+
+Defined in:
+[opds/types/feed.ts:26](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L26)
+
+Navigation for the catalog using links
+
+##### Min Items
+
+1
+
+#### publications?
+
+> `optional` **publications**: \[[`OPDSPublicationJSON`](#opdspublicationjson),
+> `...OPDSPublicationJSON[]`\]
+
+Defined in:
+[opds/types/feed.ts:20](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L20)
+
+A list of publications that can be acquired
+
+##### Min Items
+
+1
+
+---
+
+## Result\<T\>
+
+> **Result**\<`T`\> = \{ `ok`: `true`; `value`: `T`; \} \| \{ `errors`:
+> [`OPDSError`](#opdserror)[]; `ok`: `false`; \}
+
+Defined in:
+[opds/result.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L13)
 
 ### Type Parameters
 
-| Type Parameter                                 | Default type                  |
-| ---------------------------------------------- | ----------------------------- |
-| `Name` _extends_ [`ElementName`](#elementname) | [`ElementName`](#elementname) |
+| Type Parameter |
+| -------------- |
+| `T`            |
 
 ---
 
-## XmlNode
+## ACQUISITION_RELS
 
-> **XmlNode** = [`XmlElement`](#xmlelement) \| [`XmlTextNode`](#xmltextnode)
+> `const` **ACQUISITION_RELS**: `object`
 
-Defined in:
-[epub/index.ts:98](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L98)
+Defined in: opds/model/constants.ts:11
 
-A valid XML node. May be either an element or a text node.
+all valid acquisition rels as an "enum"
+
+### Type Declaration
+
+#### acquisition
+
+> `readonly` **acquisition**: `"http://opds-spec.org/acquisition"` =
+> `"http://opds-spec.org/acquisition"`
+
+#### borrow
+
+> `readonly` **borrow**: `"http://opds-spec.org/acquisition/borrow"` =
+> `"http://opds-spec.org/acquisition/borrow"`
+
+#### buy
+
+> `readonly` **buy**: `"http://opds-spec.org/acquisition/buy"` =
+> `"http://opds-spec.org/acquisition/buy"`
+
+#### download
+
+> `readonly` **download**: `"http://opds-spec.org/acquisition/open-access"` =
+> `"http://opds-spec.org/acquisition/open-access"`
+
+#### preview
+
+> `readonly` **preview**: `"http://opds-spec.org/acquisition/sample"` =
+> `"http://opds-spec.org/acquisition/sample"`
+
+#### subscribe
+
+> `readonly` **subscribe**: `"http://opds-spec.org/acquisition/subscribe"` =
+> `"http://opds-spec.org/acquisition/subscribe"`
 
 ---
 
-## XmlTextNode
+## ACQUISITION_RELS_ARRAY
 
-> **XmlTextNode** = `object`
+> `const` **ACQUISITION_RELS_ARRAY**: `string`[]
+
+Defined in: opds/model/constants.ts:23
+
+all valid acquisition rels as an array
+
+---
+
+## ATOM_ACQ
+
+> `const` **ATOM_ACQ**:
+> `"application/atom+xml;profile=opds-catalog;kind=acquisition"`
+
+Defined in: opds/model/constants.ts:3
+
+---
+
+## ATOM_NAV
+
+> `const` **ATOM_NAV**:
+> `"application/atom+xml;profile=opds-catalog;kind=navigation"`
+
+Defined in: opds/model/constants.ts:1
+
+---
+
+## AuthFlowType
+
+> `const` **AuthFlowType**: `object`
 
 Defined in:
-[epub/index.ts:95](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L95)
+[opds/model/auth/AuthDocument.ts:10](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L10)
 
-A text node in an XML document
+well-known OPDS authentication flow type URIs
 
-### Properties
+### Type Declaration
 
-#### #text
+#### basic
 
-> **#text**: `string`
+> `readonly` **basic**: `"http://opds-spec.org/auth/basic"` =
+> `"http://opds-spec.org/auth/basic"`
+
+#### oauthImplicit
+
+> `readonly` **oauthImplicit**: `"http://opds-spec.org/auth/oauth/implicit"` =
+> `"http://opds-spec.org/auth/oauth/implicit"`
+
+#### oauthPassword
+
+> `readonly` **oauthPassword**: `"http://opds-spec.org/auth/oauth/password"` =
+> `"http://opds-spec.org/auth/oauth/password"`
+
+---
+
+## OPDS_JSON
+
+> `const` **OPDS_JSON**: `"application/opds+json"`
+
+Defined in: opds/model/constants.ts:5
+
+---
+
+## OPDS_PUBLICATION_JSON
+
+> `const` **OPDS_PUBLICATION_JSON**: `"application/opds-publication+json"` =
+> `"application/opds-publication+json"`
+
+Defined in: opds/model/constants.ts:6
+
+---
+
+## THUMBNAIL_REL
+
+> `const` **THUMBNAIL_REL**: `"http://opds-spec.org/image/thumbnail"`
+
+Defined in: opds/model/constants.ts:28
+
+---
+
+## basic()
+
+> **basic**(`labels?`): [`AuthFlow`](#authflow)
 
 Defined in:
-[epub/index.ts:95](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/epub/index.ts#L95)
+[opds/model/auth/AuthDocument.ts:23](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L23)
+
+HTTP basic auth flow
+
+### Parameters
+
+| Parameter          | Type                                             |
+| ------------------ | ------------------------------------------------ |
+| `labels?`          | \{ `login?`: `string`; `password?`: `string`; \} |
+| `labels.login?`    | `string`                                         |
+| `labels.password?` | `string`                                         |
+
+### Returns
+
+[`AuthFlow`](#authflow)
+
+---
+
+## err()
+
+> **err**(`errors`): [`Result`](#result)\<`never`\>
+
+Defined in:
+[opds/result.ts:19](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L19)
+
+### Parameters
+
+| Parameter | Type                        |
+| --------- | --------------------------- |
+| `errors`  | [`OPDSError`](#opdserror)[] |
+
+### Returns
+
+[`Result`](#result)\<`never`\>
+
+---
+
+## oauthImplicit()
+
+> **oauthImplicit**(`authenticate`): [`AuthFlow`](#authflow)
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:45](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L45)
+
+OAuth implicit flow, `authenticate` is the authorization page
+
+### Parameters
+
+| Parameter      | Type     |
+| -------------- | -------- |
+| `authenticate` | `string` |
+
+### Returns
+
+[`AuthFlow`](#authflow)
+
+---
+
+## oauthPassword()
+
+> **oauthPassword**(`authenticate`, `labels?`): [`AuthFlow`](#authflow)
+
+Defined in:
+[opds/model/auth/AuthDocument.ts:29](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/auth/AuthDocument.ts#L29)
+
+OAuth password-grant flow, `authenticate` is the token endpoint
+
+### Parameters
+
+| Parameter          | Type                                             |
+| ------------------ | ------------------------------------------------ |
+| `authenticate`     | `string`                                         |
+| `labels?`          | \{ `login?`: `string`; `password?`: `string`; \} |
+| `labels.login?`    | `string`                                         |
+| `labels.password?` | `string`                                         |
+
+### Returns
+
+[`AuthFlow`](#authflow)
+
+---
+
+## ok()
+
+> **ok**\<`T`\>(`value`): [`Result`](#result)\<`T`\>
+
+Defined in:
+[opds/result.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L17)
+
+### Type Parameters
+
+| Type Parameter |
+| -------------- |
+| `T`            |
+
+### Parameters
+
+| Parameter | Type |
+| --------- | ---- |
+| `value`   | `T`  |
+
+### Returns
+
+[`Result`](#result)\<`T`\>
+
+---
+
+## toAtomXml()
+
+> **toAtomXml**(`feed`, `options`): `string`
+
+Defined in:
+[opds/serialize/atom.ts:170](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/serialize/atom.ts#L170)
+
+renders a [Feed](#feed) as an OPDS 1.2 atom XML document
+
+### Parameters
+
+| Parameter | Type                                    |
+| --------- | --------------------------------------- |
+| `feed`    | [`Feed`](#feed)                         |
+| `options` | [`ToAtomXmlOptions`](#toatomxmloptions) |
+
+### Returns
+
+`string`
+
+---
+
+## toOPDSError()
+
+> **toOPDSError**(`e`): [`OPDSError`](#opdserror)
+
+Defined in:
+[opds/result.ts:31](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/result.ts#L31)
+
+### Parameters
+
+| Parameter | Type                            |
+| --------- | ------------------------------- |
+| `e`       | [`AjvErrorLike`](#ajverrorlike) |
+
+### Returns
+
+[`OPDSError`](#opdserror)

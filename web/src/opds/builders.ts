@@ -12,11 +12,16 @@ import {
 import he from "he"
 
 import {
+  ATOM_ACQ,
+  ATOM_NAV,
+  AcquisitionLink,
   Feed,
   FeedMetadata,
   NavigationLink,
   NavigationLinks,
   OPDSPublication,
+  OPDS_JSON,
+  THUMBNAIL_REL,
 } from "@storyteller-platform/opds"
 
 import { type BookWithRelations, booksQuery, getBooks } from "@/database/books"
@@ -44,13 +49,6 @@ export interface PaginationInput {
   page: number
   pageSize: number | null | undefined
 }
-
-const ATOM_NAV = "application/atom+xml;profile=opds-catalog;kind=navigation"
-const ATOM_ACQ = "application/atom+xml;profile=opds-catalog;kind=acquisition"
-const OPDS_JSON = "application/opds+json"
-
-const ACQUISITION_REL = "http://opds-spec.org/acquisition"
-const THUMBNAIL_REL = "http://opds-spec.org/image/thumbnail"
 
 const baseFor = (version: OpdsVersion) =>
   version === "v2" ? "/opds/v2" : "/opds/v1"
@@ -147,27 +145,27 @@ export const bookToPublication = (
   const links: Link[] = []
   if (include.readaloud) {
     links.push(
-      new Link({
+      new AcquisitionLink({
         href: `/api/v2/books/${book.uuid}/files?format=readaloud`,
-        rels: new Set([ACQUISITION_REL]),
+        rel: "acquisition",
         type: "application/epub+zip",
       }),
     )
   }
   if (include.ebook) {
     links.push(
-      new Link({
+      new AcquisitionLink({
         href: `/api/v2/books/${book.uuid}/files?format=ebook`,
-        rels: new Set([ACQUISITION_REL]),
+        rel: "acquisition",
         type: "application/epub+zip",
       }),
     )
   }
   if (include.audiobook) {
     links.push(
-      new Link({
+      new AcquisitionLink({
         href: `/api/v2/books/${book.uuid}/files?format=audiobook-rpf`,
-        rels: new Set([ACQUISITION_REL]),
+        rel: "acquisition",
         type: "application/audiobook+zip",
       }),
     )
@@ -644,6 +642,7 @@ export const buildSearchResults = async (
 ): Promise<Feed> => {
   const base = baseFor(ctx.version)
   // TODO: quite inefficient, replace with sqlite search at some point
+  // this will be added in v3, remember to update
   const allBooks = await getBooks(null, ctx.userId)
   const books = allBooks.filter((book) =>
     book.title.toLowerCase().includes(search?.toLowerCase() ?? ""),

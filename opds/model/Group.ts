@@ -27,7 +27,7 @@ export class Group {
     this.navigation = values.navigation
   }
 
-  static deserialize(json: GroupJSON, path: string): Result<Group> {
+  static deserialize(json: GroupJSON, path: string = ""): Result<Group> {
     let publications: OPDSPublication[] | undefined
     if (json.publications) {
       publications = []

@@ -1,7 +1,44 @@
-import { Links, Metadata } from "@readium/shared"
+import { Link, Links, Metadata } from "@readium/shared"
 
 import { type Result, err, ok } from "../result.ts"
 import { type OPDSPublication as OPDSPublicationJSON } from "../types/feed.ts"
+
+import { ACQUISITION_RELS, ACQUISITION_RELS_ARRAY } from "./constants.ts"
+
+const opdsRels = new Set(ACQUISITION_RELS_ARRAY)
+
+/**
+ * A link that represents an acquisition of a publication
+ * Since this extends {@link Link}, it does not follow the same Result pattern as other models.
+ */
+export class AcquisitionLink extends Link {
+  constructor(values: {
+    href: string
+    rel: keyof typeof ACQUISITION_RELS
+    type: string
+  }) {
+    super({
+      href: values.href,
+      rels: new Set([ACQUISITION_RELS[values.rel]]),
+      type: values.type,
+    })
+  }
+
+  static override deserialize(json: unknown): AcquisitionLink | undefined {
+    if (
+      typeof json !== "object" ||
+      json === null ||
+      !("href" in json) ||
+      !("rel" in json) ||
+      !("type" in json)
+    ) {
+      throw new Error("invalid acquisition link")
+    }
+    return new AcquisitionLink(
+      json as ConstructorParameters<typeof AcquisitionLink>[0],
+    )
+  }
+}
 
 /**
  * A publication entry in an OPDS feed
@@ -41,6 +78,18 @@ export class OPDSPublication {
           keyword: "construct",
         },
       ])
+    }
+
+    for (const [i, link] of links.items.entries()) {
+      if (Array.from(link.rels ?? []).some((rel) => opdsRels.has(rel))) {
+        return err([
+          {
+            path: `${path}/links/${i}`,
+            message: "missing acquisition link",
+            keyword: "construct",
+          },
+        ])
+      }
     }
 
     return ok(

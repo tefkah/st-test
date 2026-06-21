@@ -1,6 +1,9 @@
 import { Link, Links } from "@readium/shared"
 
-/** A collection of {@link NavigationLink}s */
+/**
+ * A collection of {@link NavigationLink}s
+ * Since this extends {@link Links}, it does not follow the same Result pattern as other models.
+ */
 export class NavigationLinks extends Links {
   constructor(public links: NavigationLink[]) {
     super(links)
@@ -21,7 +24,10 @@ export class NavigationLinks extends Links {
   }
 }
 
-/** Same as {@link Link} but with a required title */
+/**
+ * Same as {@link Link} but with a required title
+ * Since this extends {@link Link}, it does not follow the same Result pattern as other models.
+ */
 export class NavigationLink extends Link {
   // eslint-disable-next-line @typescript-eslint/no-useless-constructor
   constructor(

@@ -1,6 +1,6 @@
 export { type DeserializeOptions, Feed } from "./model/Feed.ts"
 export { FeedMetadata } from "./model/FeedMetadata.ts"
-export { OPDSPublication } from "./model/OPDSPublication.ts"
+export { AcquisitionLink, OPDSPublication } from "./model/OPDSPublication.ts"
 export { Facet } from "./model/Facet.ts"
 export { Group } from "./model/Group.ts"
 export {
@@ -15,8 +15,6 @@ export { NavigationLink, NavigationLinks } from "./model/NavigationLinks.ts"
 
 export { type ToAtomXmlOptions, toAtomXml } from "./serialize/atom.ts"
 
-// OPDS acquisition value types live in link `properties`, re-exported from
-// @readium/shared so consumers don't depend on it directly
 export {
   Acquisition,
   Availability,
@@ -40,3 +38,13 @@ export type {
 } from "./types/feed.ts"
 export type { OPDSAuthenticationDocument } from "./types/authentication.ts"
 export type { OPDSProgressionDocument } from "./types/progression.ts"
+
+export {
+  ACQUISITION_RELS,
+  ACQUISITION_RELS_ARRAY,
+  ATOM_ACQ,
+  ATOM_NAV,
+  OPDS_JSON,
+  OPDS_PUBLICATION_JSON,
+  THUMBNAIL_REL,
+} from "./model/constants.ts"
