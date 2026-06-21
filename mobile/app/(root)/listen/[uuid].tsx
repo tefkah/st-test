@@ -228,7 +228,7 @@ export default function PlayerScreen() {
   if (!book) return null
 
   return (
-    <View className="android:pt-safe relative flex-1">
+    <View className="relative flex-1">
       <PortalHost>
         <View className="w-full flex-row items-center justify-between px-4 pt-3 pb-2">
           <TouchableOpacity
@@ -323,11 +323,11 @@ export default function PlayerScreen() {
             </Button>
             <PlayPause size={80} />
             <Button
-              accessibilityLabel="Forward 15 seconds"
+              accessibilityLabel="Forward 30 seconds"
               variant="ghost"
               size="icon"
               onPress={() => {
-                Storyteller.seekBy(15)
+                Storyteller.seekBy(30)
               }}
             >
               <Icon as={RotateCw} size={32} />
