@@ -42,6 +42,8 @@ export class AcquisitionLink extends Link {
 
 /**
  * A publication entry in an OPDS feed
+ *
+ * See {@link https://specs.opds.io/schema/publication.schema.json}
  */
 export class OPDSPublication {
   readonly metadata: Metadata

@@ -978,10 +978,14 @@ Defined in:
 ## Feed
 
 Defined in:
-[opds/model/Feed.ts:26](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L26)
+[opds/model/Feed.ts:29](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L29)
 
-an OPDS 2.0 feed. the canonical model: `serialize()` emits OPDS2 JSON, and OPDS1
-atom is a lossy projection of the same tree (see `serialize/atom`)
+An OPDS 2.0 feed. the canonical model: `serialize()` emits OPDS2 JSON
+
+Can be used to generate an OPDS1 atom feed (see `serialize/atom`)
+
+See
+[https://specs.opds.io/schema/feed.schema.json](https://specs.opds.io/schema/feed.schema.json)
 
 ### Constructors
 
@@ -990,7 +994,7 @@ atom is a lossy projection of the same tree (see `serialize/atom`)
 > **new Feed**(`values`): [`Feed`](#feed)
 
 Defined in:
-[opds/model/Feed.ts:34](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L34)
+[opds/model/Feed.ts:37](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L37)
 
 ##### Parameters
 
@@ -1015,35 +1019,35 @@ Defined in:
 > `readonly` `optional` **facets**: [`Facet`](#facet)[]
 
 Defined in:
-[opds/model/Feed.ts:31](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L31)
+[opds/model/Feed.ts:34](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L34)
 
 #### groups?
 
 > `readonly` `optional` **groups**: [`Group`](#group)[]
 
 Defined in:
-[opds/model/Feed.ts:32](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L32)
+[opds/model/Feed.ts:35](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L35)
 
 #### links
 
 > `readonly` **links**: `Links`
 
 Defined in:
-[opds/model/Feed.ts:28](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L28)
+[opds/model/Feed.ts:31](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L31)
 
 #### metadata
 
 > `readonly` **metadata**: [`FeedMetadata`](#feedmetadata-1)
 
 Defined in:
-[opds/model/Feed.ts:27](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L27)
+[opds/model/Feed.ts:30](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L30)
 
 #### navigation?
 
 > `readonly` `optional` **navigation**: [`NavigationLinks`](#navigationlinks)
 
 Defined in:
-[opds/model/Feed.ts:30](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L30)
+[opds/model/Feed.ts:33](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L33)
 
 #### publications?
 
@@ -1051,7 +1055,7 @@ Defined in:
 > [`OPDSPublication`](#opdspublication)[]
 
 Defined in:
-[opds/model/Feed.ts:29](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L29)
+[opds/model/Feed.ts:32](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L32)
 
 ### Methods
 
@@ -1060,7 +1064,7 @@ Defined in:
 > **serialize**(): [`OPDSFeed`](#opdsfeed)
 
 Defined in:
-[opds/model/Feed.ts:119](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L119)
+[opds/model/Feed.ts:122](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L122)
 
 ##### Returns
 
@@ -1072,7 +1076,7 @@ Defined in:
 > [`Result`](#result)\<[`Feed`](#feed)\>
 
 Defined in:
-[opds/model/Feed.ts:57](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L57)
+[opds/model/Feed.ts:60](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Feed.ts#L60)
 
 parses a feed from its OPDS2 JSON. unlike @readium/shared's `deserialize` this
 never silently returns undefined or drops invalid entries, it returns a
@@ -1095,9 +1099,12 @@ the full set of schema errors, without it only cheap structural checks run
 ## FeedMetadata
 
 Defined in:
-[opds/model/FeedMetadata.ts:6](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L6)
+[opds/model/FeedMetadata.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L8)
 
 Feed-level metadata
+
+See
+[https://specs.opds.io/schema/feed-metadata.schema.json](https://specs.opds.io/schema/feed-metadata.schema.json)
 
 ### Constructors
 
@@ -1106,7 +1113,7 @@ Feed-level metadata
 > **new FeedMetadata**(`values`): [`FeedMetadata`](#feedmetadata-1)
 
 Defined in:
-[opds/model/FeedMetadata.ts:19](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L19)
+[opds/model/FeedMetadata.ts:21](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L21)
 
 ##### Parameters
 
@@ -1135,21 +1142,21 @@ Defined in:
 > `readonly` `optional` **currentPage**: `number`
 
 Defined in:
-[opds/model/FeedMetadata.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L14)
+[opds/model/FeedMetadata.ts:16](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L16)
 
 #### description?
 
 > `readonly` `optional` **description**: `string`
 
 Defined in:
-[opds/model/FeedMetadata.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L12)
+[opds/model/FeedMetadata.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L14)
 
 #### extra?
 
 > `readonly` `optional` **extra**: `Record`\<`string`, `unknown`\>
 
 Defined in:
-[opds/model/FeedMetadata.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L17)
+[opds/model/FeedMetadata.ts:19](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L19)
 
 any properties outside the known set, preserved on round-trip
 
@@ -1158,49 +1165,49 @@ any properties outside the known set, preserved on round-trip
 > `readonly` `optional` **identifier**: `string`
 
 Defined in:
-[opds/model/FeedMetadata.ts:8](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L8)
+[opds/model/FeedMetadata.ts:10](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L10)
 
 #### itemsPerPage?
 
 > `readonly` `optional` **itemsPerPage**: `number`
 
 Defined in:
-[opds/model/FeedMetadata.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L13)
+[opds/model/FeedMetadata.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L15)
 
 #### modified?
 
 > `readonly` `optional` **modified**: `string`
 
 Defined in:
-[opds/model/FeedMetadata.ts:11](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L11)
+[opds/model/FeedMetadata.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L13)
 
 #### numberOfItems?
 
 > `readonly` `optional` **numberOfItems**: `number`
 
 Defined in:
-[opds/model/FeedMetadata.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L15)
+[opds/model/FeedMetadata.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L17)
 
 #### subtitle?
 
 > `readonly` `optional` **subtitle**: `string` \| \{ \} \| `unknown`[]
 
 Defined in:
-[opds/model/FeedMetadata.ts:10](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L10)
+[opds/model/FeedMetadata.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L12)
 
 #### title
 
 > `readonly` **title**: `string` \| \{ \} \| `unknown`[]
 
 Defined in:
-[opds/model/FeedMetadata.ts:7](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L7)
+[opds/model/FeedMetadata.ts:9](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L9)
 
 #### type?
 
 > `readonly` `optional` **type**: `string`
 
 Defined in:
-[opds/model/FeedMetadata.ts:9](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L9)
+[opds/model/FeedMetadata.ts:11](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L11)
 
 ### Methods
 
@@ -1209,7 +1216,7 @@ Defined in:
 > **serialize**(): `OPDSMetadata`
 
 Defined in:
-[opds/model/FeedMetadata.ts:70](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L70)
+[opds/model/FeedMetadata.ts:72](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L72)
 
 ##### Returns
 
@@ -1220,7 +1227,7 @@ Defined in:
 > `static` **deserialize**(`json`): [`FeedMetadata`](#feedmetadata-1)
 
 Defined in:
-[opds/model/FeedMetadata.ts:43](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L43)
+[opds/model/FeedMetadata.ts:45](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/FeedMetadata.ts#L45)
 
 ##### Parameters
 
@@ -1237,7 +1244,7 @@ Defined in:
 ## Group
 
 Defined in:
-[opds/model/Group.ts:12](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L12)
+[opds/model/Group.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L14)
 
 A Group curates publications or navigation links under a shared heading
 
@@ -1248,7 +1255,7 @@ A Group curates publications or navigation links under a shared heading
 > **new Group**(`values`): [`Group`](#group)
 
 Defined in:
-[opds/model/Group.ts:18](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L18)
+[opds/model/Group.ts:20](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L20)
 
 ##### Parameters
 
@@ -1271,21 +1278,21 @@ Defined in:
 > `readonly` `optional` **links**: `Links`
 
 Defined in:
-[opds/model/Group.ts:14](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L14)
+[opds/model/Group.ts:16](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L16)
 
 #### metadata
 
 > `readonly` **metadata**: [`FeedMetadata`](#feedmetadata-1)
 
 Defined in:
-[opds/model/Group.ts:13](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L13)
+[opds/model/Group.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L15)
 
 #### navigation?
 
 > `readonly` `optional` **navigation**: `Links`
 
 Defined in:
-[opds/model/Group.ts:16](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L16)
+[opds/model/Group.ts:18](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L18)
 
 #### publications?
 
@@ -1293,7 +1300,7 @@ Defined in:
 > [`OPDSPublication`](#opdspublication)[]
 
 Defined in:
-[opds/model/Group.ts:15](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L15)
+[opds/model/Group.ts:17](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L17)
 
 ### Methods
 
@@ -1302,7 +1309,7 @@ Defined in:
 > **serialize**(): `object`
 
 Defined in:
-[opds/model/Group.ts:56](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L56)
+[opds/model/Group.ts:58](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L58)
 
 ##### Returns
 
@@ -1341,7 +1348,7 @@ Defined in:
 > [`Result`](#result)\<[`Group`](#group)\>
 
 Defined in:
-[opds/model/Group.ts:30](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L30)
+[opds/model/Group.ts:32](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/Group.ts#L32)
 
 ##### Parameters
 
@@ -2427,7 +2434,7 @@ Defined in:
 
 runs before construction, returns the schema errors (with JSON pointer paths) or
 null when valid. pass `validateFeed` from `@storyteller-platform/opds/validate`
-for full AJV validation, omit it to trust the input and skip the validator
+for full AJV validation, omit it to (mostly) trust the input
 
 ##### Parameters
 
@@ -2609,7 +2616,7 @@ Defined in:
 ## OPDSPublicationJSON
 
 Defined in:
-[opds/types/feed.ts:516](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L516)
+[opds/types/feed.ts:527](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L527)
 
 ### Properties
 
@@ -2618,7 +2625,7 @@ Defined in:
 > `optional` **images**: \[`Link`, `...Link[]`\]
 
 Defined in:
-[opds/types/feed.ts:524](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L524)
+[opds/types/feed.ts:535](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L535)
 
 Images are meant to be displayed to the user when browsing publications
 
@@ -2631,14 +2638,14 @@ Images are meant to be displayed to the user when browsing publications
 > **links**: `Link`[]
 
 Defined in:
-[opds/types/feed.ts:518](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L518)
+[opds/types/feed.ts:529](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L529)
 
 #### metadata
 
 > **metadata**: `Metadata`
 
 Defined in:
-[opds/types/feed.ts:517](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L517)
+[opds/types/feed.ts:528](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/types/feed.ts#L528)
 
 ---
 
@@ -2800,7 +2807,8 @@ Defined in:
 
 > `const` **ACQUISITION_RELS**: `object`
 
-Defined in: opds/model/constants.ts:11
+Defined in:
+[opds/model/constants.ts:11](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/constants.ts#L11)
 
 all valid acquisition rels as an "enum"
 
@@ -2842,7 +2850,8 @@ all valid acquisition rels as an "enum"
 
 > `const` **ACQUISITION_RELS_ARRAY**: `string`[]
 
-Defined in: opds/model/constants.ts:23
+Defined in:
+[opds/model/constants.ts:23](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/constants.ts#L23)
 
 all valid acquisition rels as an array
 
@@ -2853,7 +2862,8 @@ all valid acquisition rels as an array
 > `const` **ATOM_ACQ**:
 > `"application/atom+xml;profile=opds-catalog;kind=acquisition"`
 
-Defined in: opds/model/constants.ts:3
+Defined in:
+[opds/model/constants.ts:3](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/constants.ts#L3)
 
 ---
 
@@ -2862,7 +2872,8 @@ Defined in: opds/model/constants.ts:3
 > `const` **ATOM_NAV**:
 > `"application/atom+xml;profile=opds-catalog;kind=navigation"`
 
-Defined in: opds/model/constants.ts:1
+Defined in:
+[opds/model/constants.ts:1](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/constants.ts#L1)
 
 ---
 
@@ -2898,7 +2909,8 @@ well-known OPDS authentication flow type URIs
 
 > `const` **OPDS_JSON**: `"application/opds+json"`
 
-Defined in: opds/model/constants.ts:5
+Defined in:
+[opds/model/constants.ts:5](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/constants.ts#L5)
 
 ---
 
@@ -2907,7 +2919,8 @@ Defined in: opds/model/constants.ts:5
 > `const` **OPDS_PUBLICATION_JSON**: `"application/opds-publication+json"` =
 > `"application/opds-publication+json"`
 
-Defined in: opds/model/constants.ts:6
+Defined in:
+[opds/model/constants.ts:6](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/constants.ts#L6)
 
 ---
 
@@ -2915,7 +2928,8 @@ Defined in: opds/model/constants.ts:6
 
 > `const` **THUMBNAIL_REL**: `"http://opds-spec.org/image/thumbnail"`
 
-Defined in: opds/model/constants.ts:28
+Defined in:
+[opds/model/constants.ts:28](https://gitlab.com/storyteller-platform/storyteller/-/blob/main/opds/model/constants.ts#L28)
 
 ---
 

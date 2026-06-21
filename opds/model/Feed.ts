@@ -14,14 +14,17 @@ export interface DeserializeOptions {
    * runs before construction, returns the schema errors (with JSON pointer
    * paths) or null when valid. pass `validateFeed` from
    * `@storyteller-platform/opds/validate` for full AJV validation, omit it to
-   * trust the input and skip the validator
+   * (mostly) trust the input
    */
   validate?: (json: unknown) => OPDSError[] | null
 }
 
 /**
- * an OPDS 2.0 feed. the canonical model: `serialize()` emits OPDS2 JSON, and
- * OPDS1 atom is a lossy projection of the same tree (see `serialize/atom`)
+ * An OPDS 2.0 feed. the canonical model: `serialize()` emits OPDS2 JSON
+ *
+ * Can be used to generate an OPDS1 atom feed (see `serialize/atom`)
+ *
+ * See {@link https://specs.opds.io/schema/feed.schema.json}
  */
 export class Feed {
   readonly metadata: FeedMetadata

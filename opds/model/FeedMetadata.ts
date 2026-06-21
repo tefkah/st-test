@@ -2,6 +2,8 @@ import { type OPDSMetadata } from "../types/feed.ts"
 
 /**
  * Feed-level metadata
+ *
+ * See {@link https://specs.opds.io/schema/feed-metadata.schema.json}
  */
 export class FeedMetadata {
   readonly title: OPDSMetadata["title"]
