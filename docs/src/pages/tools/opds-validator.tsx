@@ -32,7 +32,7 @@ type ValidationState =
   | { status: "error"; message: string }
 
 const importValidator = () =>
-  import("@storyteller-platform/opds/validate/ajv").then((mod) => mod.validate)
+  import("@storyteller-platform/opds/validate").then((mod) => mod.validateFeed)
 
 const SPEC_URL = "https://specs.opds.io/opds-2.0"
 const SOURCE_URL =
@@ -224,19 +224,13 @@ export default function OPDSValidatorPage(): JSX.Element {
 
     try {
       const validateFeed = await importValidator()
-      const isValid = validateFeed(json)
+      const errors = validateFeed(json)
 
       const feed = json as Record<string, unknown>
 
-      if (isValid || !validateFeed.errors?.length) {
+      if (errors == null || errors.length === 0) {
         setState({ status: "valid", feed })
       } else {
-        const errors: ValidationError[] = validateFeed.errors.map((e) => ({
-          path: e.instancePath || "/",
-          message: e.message ?? "invalid",
-          keyword: e.keyword ?? "",
-        }))
-
         setState({ status: "invalid", errors, feed })
       }
     } catch (e) {

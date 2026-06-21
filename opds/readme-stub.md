@@ -90,7 +90,9 @@ if (feed.ok) {
 
 This library also comes with a AJV validator for the OPDS2 schema.
 
-The validator needs to be imported from the `validate` sub-package.
+The validator needs to be imported from the `validate` sub-package. This
+validator is rather large (~400kb), so think twice before importing it in your
+frontend.
 
 You can use it standalone like this
 
@@ -118,3 +120,12 @@ if (feed.ok) {
   console.error(feed.errors)
 }
 ```
+
+### OPDS Auth & Progression
+
+This package also exposes some basic models for OPDS Authentication Documents
+and OPDS Progression Documents.
+
+## Development
+
+To sync schemas from the OPDS/Readium JSON Schemas, run `yarn schemas:sync`.
