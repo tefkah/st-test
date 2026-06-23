@@ -83,7 +83,7 @@ export class OPDSPublication {
     }
 
     for (const [i, link] of links.items.entries()) {
-      if (Array.from(link.rels ?? []).some((rel) => opdsRels.has(rel))) {
+      if (!Array.from(link.rels ?? []).some((rel) => opdsRels.has(rel))) {
         return err([
           {
             path: `${path}/links/${i}`,
