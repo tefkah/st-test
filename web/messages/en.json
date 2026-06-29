@@ -614,7 +614,6 @@
             "amazonTranscribe": "Amazon Transcribe",
             "openaiCloud": "OpenAI Cloud Platform",
             "deepgram": "Deepgram Speech to Text",
-            "whisperBuild": "Whisper build",
             "whisperBuildCpu": "CPU",
             "whisperBuildCublas126": "cuBLAS 12.6 (NVIDIA GPU)",
             "whisperBuildCublas130": "cuBLAS 13.0 (NVIDIA GPU)",
@@ -659,9 +658,7 @@
             "parallelTranscodes": "Parallel audio track transcoding",
             "parallelTranscodesDescription": "Transcoding one track will use one CPU core",
             "parallelTranscribes": "Parallel audio track transcription",
-            "parallelTranscribesDescription": "Transcribing one track will use up to 4 CPU cores (when using CPU-based transcription)",
-            "parallelWhisperBuild": "CPU cores for whisper.cpp build",
-            "parallelWhisperBuildDescription": "Whenever the Storyteller container is recreated (e.g. after an update), it will rebuild whisper.cpp. This process can be sped up by dedicating multiple CPU cores."
+            "parallelTranscribesDescription": "Transcribing one track will use up to 4 CPU cores (when using CPU-based transcription)"
           }
         }
       },
