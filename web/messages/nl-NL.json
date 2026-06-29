@@ -90,10 +90,10 @@
     "home": "Home"
   },
   "ForbiddenPage": {
-    "title": "Forbidden",
-    "description": "Halt! You have violated the law. You are not authorized to access this page. If you believe this is an error, please contact your administrator.",
-    "goBack": "Go back in shame",
-    "home": "Home"
+    "title": "Verboden toegang",
+    "description": "Stop, kwajongen! Gij zijt hier niet welkom. Je hebt niet voldoende toegangsrechten om bij deze pagina te komen. Als je denkt dat je dat wel zou moeten hebben, neem dan contact op met de administrator.",
+    "goBack": "Druip zielig af",
+    "home": "Dashboard"
   },
   "BooksPage": {
     "title": "Boeken",
@@ -188,7 +188,7 @@
     "pinAsShelf": "Vastpinnen als plank",
     "sortByCount": "Sorteren op aantal",
     "sortByName": "Sorteren op naam",
-    "back": "Back"
+    "back": "Terug"
   },
   "EntityActions": {
     "selected": "{count} geselecteerd",
@@ -256,7 +256,7 @@
     "deleting": "Verwijderen...",
     "deleteTitle": "{count} boek(en) verwijderen?",
     "deleteDescription": "Dit kan niet ongedaan worden.",
-    "cancelSelection": "Stop selecting"
+    "cancelSelection": "Stop met selecteren"
   },
   "BookActions": {
     "openFullPage": "Volledige pagina openen",
@@ -465,7 +465,7 @@
     "settingsSavedSuccessfully": "Instellingen succesvol opgeslagen",
     "failedToSaveSettings": "Instellingen opslaan mislukt",
     "searchSettings": "Instellingen zoeken...",
-    "formHasErrors": "{count, plural, one {# error} other {# errors}}",
+    "formHasErrors": "{count, plural, one {# probleem} other {# problemen}}",
     "back": "Terug",
     "sidebar": {
       "settings": "Instellingen",
@@ -507,9 +507,9 @@
             "useDefault": "standaard",
             "defaultImportMode": "Standaard importmodus",
             "defaultImportModeDescription": "Hoe bestanden in importmappen verwerkt worden. Individuele importregels kunnen dit overschrijven.",
-            "addPath": "Add path",
-            "importMode": "Import mode",
-            "importModeDescription": "How to handle files found in import directories. Individual paths can override this.",
+            "addPath": "Voeg pad toe",
+            "importMode": "Importmodus",
+            "importModeDescription": "Hoe er omgegaan moet worden met bestanden die in importmap worden gevonden. Individuele regels kunnen hier voorrang op hebben.",
             "importCollectionsDescription": "Voeg nieuwe boeken toe aan collecties wanneer ze worden geïmporteerd.",
             "importCollectionsPlaceholder": "Geen collectie",
             "importCollectionsAdd": "Collectie toevoegen",
@@ -517,8 +517,8 @@
             "addWatchRuleDescription": "<em>Storyteller</em> zal deze map scannen voor nieuwe boeken.",
             "addIgnoreRule": "<em>Ignore-</em>regel toevoegen",
             "searchWatchRules": "Importregels doorzoeken…",
-            "noWatchRules": "No watch rules.",
-            "noWatchRulesMatchSearch": "No watch rules match your search.",
+            "noWatchRules": "Geen importregels.",
+            "noWatchRulesMatchSearch": "Geen importregels gevonden.",
             "searchIgnoreRules": "Ignore-regels doorzoeken…",
             "searchAutoIgnoreRules": "Auto-ignore-regels doorzoeken…",
             "addIgnoreRuleDescription": "<em>Storyteller</em> zal deze map tijdens scans overslaan.",
@@ -981,8 +981,8 @@
             "remove": "Dimensie verwijderen"
           },
           "ratings": {
-            "title": "Ratings and Reviews",
-            "description": "Change how ratings and reviews display and work"
+            "title": "Beoordelingen en recensies",
+            "description": "Verander hoe beoordelingen en recensies eruitzien en werken"
           },
           "defaultStatus": {
             "title": "Standaard Status",
@@ -1092,11 +1092,11 @@
       "title": "Scan",
       "scanning": "Aan het scannen...",
       "cancelScan": "Annuleer scan",
-      "scanningComplete": "Scan complete",
+      "scanningComplete": "Scan voltooid",
       "scanningFailed": "Scan mislukt"
     },
     "downloads": {
-      "downloadReadaloud": "Download Readaloud",
+      "downloadReadaloud": "Download <em>Readaloud</em>",
       "downloadEbook": "Download Ebook",
       "downloadAudiobook": "Download Audiobook"
     },
@@ -1164,21 +1164,21 @@
       "alignmentGrade": "Uitlijncijfer",
       "alignmentMissingSentences": "Ontbrekende zinnen",
       "alignmentMutedChapters": "Gedempte hoofdstukken",
-      "alignedAt": "Date Aligned",
-      "lastRead": "Last Read",
-      "readingPosition": "Reading Progress",
+      "alignedAt": "Laatst gesynchroniseerd",
+      "lastRead": "Laatst gelezen",
+      "readingPosition": "Voortgang",
       "seriesPosition": "Seriepositie",
-      "subtitle": "Subtitle",
-      "description": "Description",
-      "status": "Reading Status",
-      "tags": "Tags",
-      "collections": "Collections",
-      "series": "Series",
-      "creators": "Authors / Creators",
-      "mediaType": "Format",
-      "review": "My Review",
-      "ratingDimension": "Rating Dimension",
-      "search": "Search (any field)"
+      "subtitle": "Ondertitel",
+      "description": "Beschrijving",
+      "status": "Status",
+      "tags": "Labels",
+      "collections": "Verzamelingen",
+      "series": "Reeksen",
+      "creators": "Auteurs / Betrokkenen",
+      "mediaType": "Formaat",
+      "review": "Mijn recensie",
+      "ratingDimension": "Beoordelingsdimensie",
+      "search": "Zoek (alle velden)"
     },
     "short": {
       "title": "Titel",
@@ -1195,9 +1195,9 @@
       "alignmentGrade": "Cijfer",
       "alignmentMissingSentences": "Ontbrekend",
       "alignmentMutedChapters": "Gedempt",
-      "alignedAt": "Aligned",
-      "lastRead": "Last Read",
-      "readingPosition": "Progress",
+      "alignedAt": "Gesynchroniseerd",
+      "lastRead": "Laatst gelezen",
+      "readingPosition": "Voortgang",
       "seriesPosition": "Pos."
     }
   },
@@ -1220,7 +1220,7 @@
     "downloads": "Downloads",
     "fileInformation": "Bestand informatie",
     "folder": "Map",
-    "missing": "Missing",
+    "missing": "Ontbreekt",
     "selected": {
       "withInput": "Geselecteerd {input}",
       "plain": "Geselecteerd"
