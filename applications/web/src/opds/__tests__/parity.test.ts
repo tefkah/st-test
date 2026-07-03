@@ -117,7 +117,8 @@ function seedLibrary(ctx: TestDbContext) {
       )
       if (book.ebook) insertEbook.run(uuid, `/lib/${book.title}.epub`, 100 + i)
       if (book.audiobook) insertAudiobook.run(uuid, `/lib/${book.title}.zip`)
-      if (book.readaloud) insertReadaloud.run(uuid, `/lib/${book.title}.ra.epub`)
+      if (book.readaloud)
+        insertReadaloud.run(uuid, `/lib/${book.title}.ra.epub`)
 
       insertBookCreator.run(uuid, authorUuid, "aut")
       insertBookSeries.run(seriesUuid, uuid, i + 1)
@@ -237,7 +238,10 @@ const assertPreserved = (label: string, oldXml: string, nextXml: string) => {
       )
     }
     for (const href of pub.img) {
-      assert.ok(got.img.has(href), `${label}: image ${href} missing for ${uuid}`)
+      assert.ok(
+        got.img.has(href),
+        `${label}: image ${href} missing for ${uuid}`,
+      )
     }
   }
 
@@ -246,7 +250,11 @@ const assertPreserved = (label: string, oldXml: string, nextXml: string) => {
       b.navs.has(href),
       `${label}: navigation target ${href} missing from new feed`,
     )
-    assert.strictEqual(b.navs.get(href), title, `${label}: nav title for ${href}`)
+    assert.strictEqual(
+      b.navs.get(href),
+      title,
+      `${label}: nav title for ${href}`,
+    )
   }
 }
 
@@ -292,9 +300,7 @@ void describe("OPDS v1 parity (old feed.ts vs new builders)", () => {
         sortOrder: "desc",
       })
     ).toXml({ prettyPrint: true })
-    const newXml = toAtomXml(
-      await buildSeriesBooks({ version: "v1" }, series),
-    )
+    const newXml = toAtomXml(await buildSeriesBooks({ version: "v1" }, series))
     assertPreserved("series-books", oldXml, newXml)
   })
 
@@ -371,12 +377,6 @@ void describe("OPDS v1 parity (old feed.ts vs new builders)", () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// the opdsFormat setting controls which acquisition links each book exposes.
-// seeded: Alpha (ebook+readaloud), Beta (ebook), Gamma (audiobook),
-// Delta (ebook+audiobook).
-// ---------------------------------------------------------------------------
-
 /** maps each entry title to the set of `?format=` tokens it exposes. */
 const formatsByTitle = (xml: string): Map<string, Set<string>> => {
   const out = new Map<string, Set<string>>()
@@ -404,10 +404,10 @@ void describe("OPDS format setting", () => {
     assert.deepStrictEqual([...(f.get("Alpha") ?? [])], ["readaloud"])
     assert.deepStrictEqual([...(f.get("Beta") ?? [])], ["ebook"])
     assert.deepStrictEqual([...(f.get("Gamma") ?? [])], ["audiobook-rpf"])
-    assert.deepStrictEqual(
-      [...(f.get("Delta") ?? [])].sort(),
-      ["audiobook-rpf", "ebook"],
-    )
+    assert.deepStrictEqual([...(f.get("Delta") ?? [])].sort(), [
+      "audiobook-rpf",
+      "ebook",
+    ])
   })
 
   void it("ebook: prefers the plain ebook, audiobook always served", async () => {
@@ -431,11 +431,13 @@ void describe("OPDS format setting", () => {
     using ctx = setupTestDb()
     seedLibrary(ctx)
 
-    const xml = toAtomXml(await buildAllBooks({ version: "v1", format: "both" }))
-    const f = formatsByTitle(xml)
-    assert.deepStrictEqual(
-      [...(f.get("Alpha") ?? [])].sort(),
-      ["ebook", "readaloud"],
+    const xml = toAtomXml(
+      await buildAllBooks({ version: "v1", format: "both" }),
     )
+    const f = formatsByTitle(xml)
+    assert.deepStrictEqual([...(f.get("Alpha") ?? [])].sort(), [
+      "ebook",
+      "readaloud",
+    ])
   })
 })

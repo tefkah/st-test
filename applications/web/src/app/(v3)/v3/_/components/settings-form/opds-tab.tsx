@@ -151,10 +151,12 @@ export function OpdsTab() {
                   <FieldDescription>{t("urlsDescription")}</FieldDescription>
                   <div className="mt-2 space-y-1 text-sm">
                     <div>
-                      {t("urlV1")}: <code className="break-all">{opdsV1Url}</code>
+                      {t("urlV1")}:{" "}
+                      <code className="break-all">{opdsV1Url}</code>
                     </div>
                     <div>
-                      {t("urlV2")}: <code className="break-all">{opdsV2Url}</code>
+                      {t("urlV2")}:{" "}
+                      <code className="break-all">{opdsV2Url}</code>
                     </div>
                   </div>
                 </div>
