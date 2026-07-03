@@ -10,7 +10,10 @@ export const dynamic = "force-dynamic"
 export const GET = handleOpds<{ version: string; collectionId: string }>(
   async ({ userId, version, params, config, page }) => {
     try {
-      const collection = await getCollection(params.collectionId as UUID, userId)
+      const collection = await getCollection(
+        params.collectionId as UUID,
+        userId,
+      )
 
       return await buildCollectionBooks(
         { userId, version, format: config.format },

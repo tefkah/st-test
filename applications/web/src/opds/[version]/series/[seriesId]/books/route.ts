@@ -12,10 +12,14 @@ export const GET = handleOpds<{ version: string; seriesId: string }>(
     const series = await getSeriesByUuid(params.seriesId as UUID, userId)
     if (!series) return new NextResponse("Series not found", { status: 404 })
 
-    return buildSeriesBooks({ userId, version, format: config.format }, series, {
-      page,
-      pageSize: config.pageSize,
-    })
+    return buildSeriesBooks(
+      { userId, version, format: config.format },
+      series,
+      {
+        page,
+        pageSize: config.pageSize,
+      },
+    )
   },
 )
 
