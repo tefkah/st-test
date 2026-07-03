@@ -473,7 +473,8 @@ export default function OPDSValidatorPage(): JSX.Element {
 
                   <div className={styles.privacyNotice}>
                     This tool runs entirely in your browser. Your credentials
-                    are never sent to our servers.{" "}
+                    are never sent to our servers (this is just a static page,
+                    there&apos;s no server to send it to!).{" "}
                     <Link to={SOURCE_URL}>View the source code</Link> to verify.
                   </div>
 

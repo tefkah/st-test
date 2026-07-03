@@ -19,6 +19,9 @@ The feed is available at
 Storyteller serves both audiobooks and epubs/readalouds through the OPDS feed.
 If a readaloud is available, it will be preferred over the EPUB.
 
+You can check your feed, and validate other feeds, with our
+[OPDS v2 Validator](/tools/opds-validator) tool.
+
 Most client will not be able to play audiobooks, the only currently tested
 client that can is Thorium Reader.
 
