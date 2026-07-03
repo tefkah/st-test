@@ -11,8 +11,8 @@ import { z } from "zod"
 // eslint-disable-next-line @dword-design/import-alias/prefer-alias
 import { documentedServerEnvVars } from "../src/envSchema"
 
-const START_MARKER = "{/* AUTO-GENERATED-ENV-VARS-START */}"
-const END_MARKER = "{/* AUTO-GENERATED-ENV-VARS-END */}"
+const START_MARKER = "<!-- AUTO-GENERATED-ENV-VARS-START -->"
+const END_MARKER = "<!-- AUTO-GENERATED-ENV-VARS-END -->"
 
 type EnvVar = {
   name: string
@@ -95,7 +95,7 @@ function generateTable(envVars: EnvVar[]): string {
 async function main() {
   const isCheck = process.argv.includes("--check")
 
-  const docsPath = join(process.cwd(), "docs/docs/installation/self-hosting.mdx")
+  const docsPath = join(process.cwd(), "docs/docs/installation/self-hosting.md")
 
   const currentContent = await readFile(docsPath, "utf-8")
 
@@ -107,7 +107,7 @@ async function main() {
 
   if (startIndex === -1 || endIndex === -1) {
     throw new Error(
-      "could not find auto-generated markers in self-hosting.mdx. add markers around the table.",
+      "could not find auto-generated markers in self-hosting.md. add markers around the table.",
     )
   }
 
@@ -156,7 +156,7 @@ async function main() {
   } else {
     await writeFile(docsPath, newContent, "utf-8")
     execSync(`yarn prettier --write ${docsPath}`, { stdio: "inherit" })
-    console.log("generated environment variables table in self-hosting.mdx")
+    console.log("generated environment variables table in self-hosting.md")
   }
 }
 

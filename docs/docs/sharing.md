@@ -21,7 +21,7 @@ individual books.
 
 ### Sharing invite links via email
 
-If you have set up Storyteller’s [email settings](settings.mdx#email-settings),
+If you have set up Storyteller’s [email settings](settings.md#email-settings),
 you can use them to send the invite directly from Storyteller.
 
 ```
@@ -40,10 +40,10 @@ If you haven't set up email in Storyteller, you can also simply copy the invite
 link that Storyteller provides for you and share it with your intended users.
 
 Make sure to have your web URL properly set up in
-[library settings](settings.mdx#library-settings) before you share any invites as
+[library settings](settings.md#library-settings) before you share any invites as
 the web URL is part of the invite code that is generated.
 
-You may also want to send them a link to [this page](tutorials/basic-user.mdx) in
+You may also want to send them a link to [this page](tutorials/basic-user.md) in
 the documentation to help them get up and reading as quickly as possible.
 
 ---

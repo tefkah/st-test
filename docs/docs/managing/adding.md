@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Adding books
 
-Before you can [align books](managing/aligning.mdx), you have to upload them!
+Before you can [align books](managing/aligning.md), you have to upload them!
 
 Storyteller allows you to add audio books (individual files or folders of files)
 and ebooks in the EPUB format. You can upload just the audiobook, just the

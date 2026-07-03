@@ -283,7 +283,7 @@ variable to allow this.
 
 Storyteller can be configured with a number of additional environment variables.
 
-{/* AUTO-GENERATED-ENV-VARS-START */}
+<!-- AUTO-GENERATED-ENV-VARS-START -->
 
 | Variable Name                     | Description                                                                                                                                                                                           | Default                                    |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
@@ -307,7 +307,7 @@ Storyteller can be configured with a number of additional environment variables.
 | STORYTELLER_WHISPER_VARIANT       | The whisper.cpp build variant baked into this image (e.g. linux-x64-cpu, linux-x64-cuda-12.9.0). Set automatically by Docker builds. When not set, `ghost-story` will detect or use what's installed. | N/A                                        |
 | STORYTELLER_WHISPER_VERSION       | Version of whisper.cpp to download.                                                                                                                                                                   | `v1.8.2`                                   |
 
-{/* AUTO-GENERATED-ENV-VARS-END */}
+<!-- AUTO-GENERATED-ENV-VARS-END -->
 
 ---
 
@@ -360,10 +360,10 @@ a file. This works well with Docker or Kubernetes secrets:
 
 To create your admin account and get started, head to http://localhost:8001 in a
 browser on the server computer and continue on to the
-[settings documentation](settings.mdx)!
+[settings documentation](settings.md)!
 
-Once your service is up and running, you can start [adding](managing/adding.mdx),
-[aligning](managing/aligning.mdx), [organizing](managing/organizing.mdx) and
-[reading](reading/playing-readalouds.mdx) all of your books and audiobooks!
+Once your service is up and running, you can start [adding](managing/adding.md),
+[aligning](managing/aligning.md), [organizing](managing/organizing.md) and
+[reading](reading/playing-readalouds.md) all of your books and audiobooks!
 
 ---

@@ -49,7 +49,7 @@ If you want to access your server remotely, you must either
 
 - open port 8001 on your network (not recommended)
 - use a reverse-proxy (if you do not want to expose a port on the open internet)
-- follow the [Tailscale community guide](community-guides/tailscale.mdx) to use
+- follow the [Tailscale community guide](community-guides/tailscale.md) to use
   your Tailscale URL, which will be something like
   https://storyteller.tail-scale.ts.net/
 
@@ -82,7 +82,7 @@ not want shared with all users should be imported or added directly into a
 collection.
 
 A full discussion and instructions on
-[how to add books to Storyteller](managing/adding.mdx) as well as set up
+[how to add books to Storyteller](managing/adding.md) as well as set up
 automatic imports into specific collections is found elsewhere in this
 documentation, but this setting is where you designate the watch folder for
 _uncollected_ books.
@@ -162,7 +162,7 @@ minus 1.
 ## Transcription Settings
 
 As part of the alignment process, Storyteller attempts to transcribe the
-audiobook narration to text (visit [How it works!](the-algorithm.mdx) for more
+audiobook narration to text (visit [How it works!](the-algorithm.md) for more
 details.) This is by far the most resource-intensive phase of the alignment
 process.
 

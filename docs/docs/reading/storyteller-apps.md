@@ -27,14 +27,14 @@ installing Storyteller, you can import
 
 When you first install the Storyteller mobile app, you will need to configure
 your server URL in the app settings. This should be set to the URL for your
-[web interface](settings.mdx#library-settings). If you were invited to the
+[web interface](settings.md#library-settings). If you were invited to the
 server, it is the base URL in your invite (the URL minus the
 /invite/bunch-of-numbers part).
 
 ## Downloading books
 
 Once you are
-[logged into the server](tutorials/basic-user.mdx#logging-into-the-web-server-for-the-first-time),
+[logged into the server](tutorials/basic-user.md#logging-into-the-web-server-for-the-first-time),
 you can download books that can be read offline. When you _are_ online\*, your
 position will sync to all other devices that are also online.
 
@@ -51,10 +51,10 @@ Be sure to keep the app open and in the foreground during the download (support
 for background downloads is on the roadmap!). Once your book is downloaded,
 you'll find it on your Bookshelf, where you can start reading or listening!
 
-{/* ### Adding books directly from your device
+<!-- ### Adding books directly from your device
 
 ## Managing books in the app
 
 ## Reading
 
-## Listening */}
+## Listening -->

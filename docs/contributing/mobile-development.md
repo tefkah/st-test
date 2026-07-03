@@ -4,7 +4,7 @@ title: Mobile Development
 
 :::info[Prerequisites]
 
-Please refer to the [Environment Setup](environment-setup.mdx) guide to set up
+Please refer to the [Environment Setup](environment-setup.md) guide to set up
 the development environment.
 
 :::

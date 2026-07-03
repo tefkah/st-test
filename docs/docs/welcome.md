@@ -78,10 +78,10 @@ own your content and your data, and it will always be available to you!
 ## How Do I Use It?
 
 - If you're looking to host your own Storyteller instance, step-by-step
-  instructions start [here](installation/self-hosting.mdx).
+  instructions start [here](installation/self-hosting.md).
 - If someone you know has already created a Storyteller instance and invited you
   to it, and you'd just like to read the books they've shared with you,
-  [these streamlined instructions](tutorials/basic-user.mdx) will get you
+  [these streamlined instructions](tutorials/basic-user.md) will get you
   reading, litening, or read-listening in no time.
 
 ---
@@ -89,18 +89,18 @@ own your content and your data, and it will always be available to you!
 ## Requirements
 
 - Resource Requirements - Before going further, take a moment to read the
-  documentation on [minimum necessary resources](installation/resources.mdx) and
+  documentation on [minimum necessary resources](installation/resources.md) and
   make sure that you have a machine that will be able to run Storyteller!
 - [Docker](https://docs.docker.com) - you will need to run Docker and
-  [easy instructions](tutorials/docker.mdx) to get you going for Stroryteller
+  [easy instructions](tutorials/docker.md) to get you going for Stroryteller
   without too much work are available.
 - [Storyteller Server](https://storyteller-platform.gitlab.io/storyteller/) -
   You will need to either run the Storyteller server
-  [locally](installation/self-hosting.mdx) or on a
-  [paid hosting service](installation/resources.mdx#other-hosting-options).
-- [Storyteller Apps](reading/storyteller-apps.mdx) - The Storyteller apps are by
+  [locally](installation/self-hosting.md) or on a
+  [paid hosting service](installation/resources.md#other-hosting-options).
+- [Storyteller Apps](reading/storyteller-apps.md) - The Storyteller apps are by
   far the best way to enjoy your aligned books, but there are several
-  [other options](reading/playing-readalouds.mdx#other-apps) available as well.
+  [other options](reading/playing-readalouds.md#other-apps) available as well.
 - DRM-free ebooks and audiobooks
   - Storyteller can only process and play files that are free of digitial rights
     management (DRM).
