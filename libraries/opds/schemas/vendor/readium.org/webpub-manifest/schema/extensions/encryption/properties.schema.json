@@ -32,9 +32,7 @@
           "format": "uri"
         }
       },
-      "required": [
-        "algorithm"
-      ]
+      "required": ["algorithm"]
     }
   }
 }

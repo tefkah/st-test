@@ -20,9 +20,7 @@
             "format": "uri"
           }
         },
-        "required": [
-          "value"
-        ]
+        "required": ["value"]
       }
     ]
   },

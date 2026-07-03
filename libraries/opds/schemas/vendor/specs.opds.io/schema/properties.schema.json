@@ -202,10 +202,7 @@
           ]
         }
       },
-      "required": [
-        "currency",
-        "value"
-      ]
+      "required": ["currency", "value"]
     },
     "indirectAcquisition": {
       "description": "Indirect acquisition provides a hint for the expected media type that will be acquired after additional steps",
@@ -248,12 +245,7 @@
       "properties": {
         "state": {
           "type": "string",
-          "enum": [
-            "available",
-            "unavailable",
-            "reserved",
-            "ready"
-          ]
+          "enum": ["available", "unavailable", "reserved", "ready"]
         },
         "since": {
           "description": "Timestamp for the previous state change",
@@ -280,9 +272,7 @@
           ]
         }
       },
-      "required": [
-        "state"
-      ]
+      "required": ["state"]
     }
   }
 }

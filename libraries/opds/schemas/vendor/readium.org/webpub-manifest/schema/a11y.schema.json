@@ -5,10 +5,7 @@
   "type": "object",
   "properties": {
     "conformsTo": {
-      "type": [
-        "string",
-        "array"
-      ],
+      "type": ["string", "array"],
       "format": "uri",
       "items": {
         "type": "string",
@@ -48,23 +45,13 @@
         "oneOf": [
           {
             "type": "string",
-            "enum": [
-              "auditory",
-              "tactile",
-              "textual",
-              "visual"
-            ]
+            "enum": ["auditory", "tactile", "textual", "visual"]
           },
           {
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "auditory",
-                "tactile",
-                "textual",
-                "visual"
-              ]
+              "enum": ["auditory", "tactile", "textual", "visual"]
             }
           }
         ]

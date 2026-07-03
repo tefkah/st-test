@@ -19,10 +19,7 @@
           "$ref": "https://readium.org/webpub-manifest/schema/subcollection.schema.json"
         }
       },
-      "required": [
-        "metadata",
-        "links"
-      ]
+      "required": ["metadata", "links"]
     },
     {
       "type": "array",

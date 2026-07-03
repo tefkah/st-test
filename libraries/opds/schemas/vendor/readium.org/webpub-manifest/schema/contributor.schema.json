@@ -41,10 +41,7 @@
           "$ref": "https://readium.org/webpub-manifest/schema/language-map.schema.json"
         },
         "role": {
-          "type": [
-            "string",
-            "array"
-          ],
+          "type": ["string", "array"],
           "items": {
             "type": "string"
           }
@@ -56,9 +53,7 @@
           }
         }
       },
-      "required": [
-        "name"
-      ]
+      "required": ["name"]
     }
   }
 }

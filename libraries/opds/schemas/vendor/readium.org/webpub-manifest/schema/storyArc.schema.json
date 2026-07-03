@@ -59,9 +59,7 @@
           "$ref": "https://readium.org/webpub-manifest/schema/issue.schema.json"
         }
       },
-      "required": [
-        "name"
-      ]
+      "required": ["name"]
     }
   }
 }

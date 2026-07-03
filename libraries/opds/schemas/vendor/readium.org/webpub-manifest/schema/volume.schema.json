@@ -59,9 +59,7 @@
           "$ref": "https://readium.org/webpub-manifest/schema/storyArc.schema.json"
         }
       },
-      "required": [
-        "position"
-      ]
+      "required": ["position"]
     }
   }
 }

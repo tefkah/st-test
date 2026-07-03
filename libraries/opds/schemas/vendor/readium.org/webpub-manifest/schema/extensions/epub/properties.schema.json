@@ -9,14 +9,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "mathml",
-          "onix",
-          "remote-resources",
-          "js",
-          "svg",
-          "xmp"
-        ]
+        "enum": ["mathml", "onix", "remote-resources", "js", "svg", "xmp"]
       },
       "uniqueItems": true
     }

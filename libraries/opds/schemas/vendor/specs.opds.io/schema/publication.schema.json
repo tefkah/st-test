@@ -59,10 +59,7 @@
       ]
     }
   },
-  "required": [
-    "metadata",
-    "links"
-  ],
+  "required": ["metadata", "links"],
   "$defs": {
     "acquisition": {
       "type": "string",

@@ -52,16 +52,10 @@
             }
           }
         },
-        "required": [
-          "type"
-        ]
+        "required": ["type"]
       },
       "uniqueItems": true
     }
   },
-  "required": [
-    "authentication",
-    "title",
-    "id"
-  ]
+  "required": ["authentication", "title", "id"]
 }

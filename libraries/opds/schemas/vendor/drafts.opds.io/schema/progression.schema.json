@@ -23,10 +23,7 @@
           "minLength": 1
         }
       },
-      "required": [
-        "id",
-        "name"
-      ]
+      "required": ["id", "name"]
     },
     "progression": {
       "type": "number",
@@ -41,9 +38,5 @@
       }
     }
   },
-  "required": [
-    "modified",
-    "device",
-    "progression"
-  ]
+  "required": ["modified", "device", "progression"]
 }
