@@ -570,7 +570,7 @@ WHERE
 
 END;
 
-CREATE UNIQUE INDEX idx_import_rule_path ON import_rule (path);
+CREATE INDEX idx_import_rule_path ON import_rule (path);
 
 CREATE INDEX idx_import_rule_book_uuid ON import_rule (book_uuid);
 
