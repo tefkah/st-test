@@ -801,3 +801,13 @@ END;
 CREATE INDEX idx_book_to_creator_book_role ON book_to_creator (book_uuid, ROLE);
 
 CREATE INDEX idx_book_to_creator_creator ON book_to_creator (creator_uuid);
+
+CREATE TABLE "kysely_migration" (
+  "name" varchar(255) not null primary key,
+  "timestamp" varchar(255) not null
+);
+
+CREATE TABLE "kysely_migration_lock" (
+  "id" varchar(255) not null primary key,
+  "is_locked" integer default 0 not null
+);

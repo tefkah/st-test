@@ -88,8 +88,8 @@ COPY --from=builder /app/applications/web/sqlite/uuid.c.so ./.next/standalone/ap
 RUN mkdir -p ./.next/standalone/applications/web/.next/cache \
     && chown storyteller:storyteller ./.next/standalone/applications/web/.next/cache
 
-# Copy SQL migrations
-COPY --from=builder /app/applications/web/migrations ./.next/standalone/applications/web/migrations
+# Copy legacy SQL migrations (frozen; new migrations are bundled via the registry)
+COPY --from=builder /app/applications/web/legacy-migrations ./.next/standalone/applications/web/legacy-migrations
 
 # scripts
 # just so its in the right place and we dont have to modify the docs
