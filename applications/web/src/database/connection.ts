@@ -10,8 +10,8 @@ import { DB_DIR } from "@/directories"
 import { env } from "@/env"
 import { logger } from "@/logging"
 
+import type { DB } from "./drizzle/schema"
 import { createKyselyDb } from "./factory"
-import type { DB } from "./schema"
 
 const SKIP_INIT =
   env.NEXT_PHASE === PHASE_PRODUCTION_BUILD ||

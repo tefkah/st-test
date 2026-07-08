@@ -4,7 +4,7 @@ import { type Role } from "@/components/books/edit/marcRelators"
 import { type UUID } from "@/uuid"
 
 import { db } from "./connection"
-import { type DB } from "./schema"
+import { type DB } from "./drizzle/schema"
 
 export type Creator = Selectable<DB["creator"]>
 export type NewCreator = Insertable<DB["creator"]>

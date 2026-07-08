@@ -1,16 +1,18 @@
 import { randomBytes } from "node:crypto"
 
 import { addMinutes } from "date-fns"
-import { type Insertable, type Updateable } from "kysely"
+import { type Insertable, type Selectable, type Updateable } from "kysely"
 
 import { db } from "@/database/connection"
-import { type DB, type DeviceAuthorization } from "@/database/schema"
+import { type DB } from "@/database/drizzle/schema"
 import type { UUID } from "@/uuid"
 
 const USER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 export const DEVICE_AUTH_INTERVAL_SECONDS = 5
 export const DEVICE_AUTH_EXPIRES_IN_SECONDS = 15 * 60
+
+export type DeviceAuthorization = Selectable<DB["deviceAuthorization"]>
 type DeviceAuthorizationUpdate = Partial<
   Pick<
     Updateable<DB["deviceAuthorization"]>,
@@ -152,7 +154,7 @@ export function isExpiredDeviceAuthorization(
 }
 
 export function isDeviceAuthorizationPending(status: unknown) {
-  return String(status) === "pending"
+  return String(status) === ""
 }
 
 export function isDeviceAuthorizationApproved(status: unknown) {

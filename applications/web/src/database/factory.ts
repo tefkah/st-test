@@ -9,9 +9,9 @@ import {
 import { env } from "@/env"
 import { logger } from "@/logging"
 
+import type { DB } from "./drizzle/schema"
 import { BooleanPlugin } from "./plugins/booleanPlugin"
 import { DatePlugin } from "./plugins/datePlugin"
-import type { DB } from "./schema"
 
 export function createKyselyDb(sqlite: Database): Kysely<DB> {
   return new Kysely<DB>({

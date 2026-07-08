@@ -20,7 +20,7 @@ import { jsonObjectFrom } from "kysely/helpers/sqlite"
 
 import { type UUID } from "@/uuid"
 
-import { type DB } from "./schema"
+import { type DB } from "./drizzle/schema"
 import { getDefaultStatus } from "./statuses"
 import { getUser, getUserByAccount, getUserByUsernameOrEmail } from "./users"
 
@@ -90,7 +90,9 @@ export function KyselyAdapter(
             email: user.email,
             username,
             name: user.name,
-            emailVerified: user.emailVerified,
+            emailVerified: user.emailVerified
+              ? new Date(user.emailVerified).toISOString()
+              : null,
             userPermissionUuid: permUuid,
           })
           .returning(["id"])
@@ -149,7 +151,7 @@ export function KyselyAdapter(
         id_token: idToken,
         expires_at: expiresAt,
         ...values
-      } = account
+      } = account as typeof account & { userId: UUID }
 
       const user = await getUser(account.userId as UUID)
       if (user?.inviteKey && !user.inviteAccepted) {

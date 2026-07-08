@@ -3,9 +3,9 @@ import type { Insertable, Selectable, Updateable } from "kysely"
 import { BookEvents } from "@/events"
 import type { UUID } from "@/uuid"
 
-import { type NewBookToSeries, getBooks } from "./books"
+import { type NewBookToSeries, type BookToSeries, getBooks } from "./books"
 import { db } from "./connection"
-import type { BookToSeries, DB } from "./schema"
+import type { DB } from "./drizzle/schema"
 
 export type Series = Selectable<DB["series"]>
 export type NewSeries = Insertable<DB["series"]>

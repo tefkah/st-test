@@ -6,7 +6,7 @@ import { jsonArrayFrom } from "kysely/helpers/sqlite"
 import { type UUID } from "@/uuid"
 
 import { db } from "./connection"
-import { type DB } from "./schema"
+import { type DB } from "./drizzle/schema"
 import { getConfigImportRules } from "./settings"
 import { type Epub2ImportStrategy } from "./settingsTypes"
 

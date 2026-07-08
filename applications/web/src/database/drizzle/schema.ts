@@ -1,3 +1,4 @@
+import { type Locator } from "@readium/shared"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -12,7 +13,18 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core"
 
+import { type Role } from "@/components/books/edit/marcRelators"
+import {
+  type Epub2ImportStrategy,
+  type ImportMode,
+} from "@/database/settingsTypes"
 import { type UUID } from "@/uuid"
+import { type RestartMode } from "@/work/distributor"
+
+import { type ExternalSourceKind } from "../externalSources"
+import { type IdentifierKind } from "../identifiers"
+
+import { type Kyselify, type Serializable } from "./types"
 
 const uuid = (name?: string) => text(name).$type<UUID>()
 
@@ -26,7 +38,6 @@ const timestamps = {
   createdAt: text("created_at")
     .default(sql`CURRENT_TIMESTAMP`)
     .notNull(),
-
   updatedAt: text("updated_at")
     .default(sql`CURRENT_TIMESTAMP`)
     .notNull(),
@@ -39,6 +50,8 @@ export const migration = sqliteTable("migration", {
   ...timestamps,
 })
 
+export type Migration = Kyselify<typeof migration>
+
 export const book = sqliteTable(
   "book",
   {
@@ -48,7 +61,7 @@ export const book = sqliteTable(
     language: text().default(sql`NULL`),
     publicationDate: text("publication_date"),
     alignedByStorytellerVersion: text("aligned_by_storyteller_version"),
-    alignedAt: text("aligned_at"),
+    alignedAt: text("aligned_at").$type<Serializable<Date | null>>(),
     alignedWith: text("aligned_with"),
     description: text(),
     rating: real(),
@@ -60,6 +73,8 @@ export const book = sqliteTable(
   },
   (table) => [uniqueIndex("idx_book_asset_dir").on(table.assetDir)],
 )
+
+export type Book = Kyselify<typeof book>
 
 export const userPermission = sqliteTable("user_permission", {
   uuid: uuidPk(),
@@ -110,22 +125,30 @@ export const userPermission = sqliteTable("user_permission", {
   ...timestamps,
 })
 
+export type UserPermission = Kyselify<typeof userPermission>
+
 export const settings = sqliteTable(
   "settings",
   {
     uuid: uuidPk(),
     id: integer(),
-    name: text().notNull(),
+    name: text()
+      .$type<keyof import("@/database/settingsTypes").Settings>()
+      .notNull(),
     value: text().notNull(),
     ...timestamps,
   },
   (table) => [uniqueIndex("idx_settings_name").on(table.name)],
 )
 
+export type Settings = Kyselify<typeof settings>
+
 export const tokenRevokation = sqliteTable("token_revokation", {
   token: text().primaryKey(),
   ...timestamps,
 })
+
+export type TokenRevokation = Kyselify<typeof tokenRevokation>
 
 export const status = sqliteTable("status", {
   uuid: uuidPk(),
@@ -137,20 +160,22 @@ export const status = sqliteTable("status", {
   ...timestamps,
 })
 
+export type Status = Kyselify<typeof status>
+
 export const user = sqliteTable(
   "user",
   {
     id: uuidPk(),
-    userPermissionUuid: text("user_permission_uuid")
+    userPermissionUuid: uuid("user_permission_uuid")
       .notNull()
       .references(() => userPermission.uuid, { onDelete: "cascade" }),
     username: text(),
     email: text().notNull(),
     inviteKey: text("invite_key"),
-    inviteAccepted: text("invite_accepted"),
+    inviteAccepted: text("invite_accepted").$type<Serializable<Date | null>>(),
     name: text(),
     hashedPassword: text("hashed_password"),
-    emailVerified: text("email_verified"),
+    emailVerified: text("email_verified").$type<Serializable<Date | null>>(),
     ...timestamps,
   },
   (table) => [
@@ -159,16 +184,20 @@ export const user = sqliteTable(
   ],
 )
 
+export type User = Kyselify<typeof user>
+
 export const verificationToken = sqliteTable(
   "verification_token",
   {
     identifier: text().notNull(),
     token: text().notNull(),
-    expires: text().notNull(),
+    expires: text().$type<Serializable<Date>>().notNull(),
     ...timestamps,
   },
   (table) => [unique("verification_token_token_unique").on(table.token)],
 )
+
+export type VerificationToken = Kyselify<typeof verificationToken>
 
 export const creator = sqliteTable(
   "creator",
@@ -182,6 +211,8 @@ export const creator = sqliteTable(
   (table) => [unique("creator_name_unique").on(table.name)],
 )
 
+export type Creator = Kyselify<typeof creator>
+
 export const tag = sqliteTable(
   "tag",
   {
@@ -191,6 +222,8 @@ export const tag = sqliteTable(
   },
   (table) => [unique("tag_name_unique").on(table.name)],
 )
+
+export type Tag = Kyselify<typeof tag>
 
 export const series = sqliteTable(
   "series",
@@ -203,6 +236,8 @@ export const series = sqliteTable(
   (table) => [unique("series_name_unique").on(table.name)],
 )
 
+export type Series = Kyselify<typeof series>
+
 export const changelog = sqliteTable(
   "changelog",
   {
@@ -212,12 +247,7 @@ export const changelog = sqliteTable(
     component: text().notNull(),
     description: text(),
     releasedAt: text("released_at").notNull(),
-    createdAt: text("created_at")
-      .default(sql`datetime ('now')`)
-      .notNull(),
-    updatedAt: text("updated_at")
-      .default(sql`datetime ('now')`)
-      .notNull(),
+    ...timestamps,
   },
   (table) => [
     index("idx_changelog_component_released_at").on(
@@ -228,13 +258,15 @@ export const changelog = sqliteTable(
   ],
 )
 
+export type Changelog = Kyselify<typeof changelog>
+
 export const importRuleToCollection = sqliteTable(
   "import_rule_to_collection",
   {
-    importRuleUuid: text("import_rule_uuid")
+    importRuleUuid: uuid("import_rule_uuid")
       .notNull()
       .references(() => importRule.uuid, { onDelete: "cascade" }),
-    collectionUuid: text("collection_uuid")
+    collectionUuid: uuid("collection_uuid")
       .notNull()
       .references(() => collection.uuid, { onDelete: "cascade" }),
   },
@@ -246,6 +278,8 @@ export const importRuleToCollection = sqliteTable(
   ],
 )
 
+export type ImportRuleToCollection = Kyselify<typeof importRuleToCollection>
+
 export const collection = sqliteTable(
   "collection",
   {
@@ -254,57 +288,46 @@ export const collection = sqliteTable(
     // should be integer({ mode: "boolean" }) but that requires rebuilding table
     public: integer("public", { mode: "boolean" }).default(false).notNull(),
     description: text(),
-    createdAt: text("created_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
-    updatedAt: text("updated_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
+    ...timestamps,
   },
   (table) => [unique("collection_name_unique").on(table.name)],
 )
+
+export type Collection = Kyselify<typeof collection>
 
 export const position = sqliteTable(
   "position",
   {
     uuid: uuidPk(),
-    userId: text("user_id")
+    userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    bookUuid: text("book_uuid")
+    bookUuid: uuid("book_uuid")
       .notNull()
       .references(() => book.uuid, { onDelete: "cascade" }),
-    locator: text().notNull(),
+    locator: text().$type<Serializable<Locator>>().notNull(),
     timestamp: real().notNull(),
-    createdAt: text("created_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
-    updatedAt: text("updated_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
+    ...timestamps,
   },
   (table) => [index("idx_position_book").on(table.bookUuid)],
 )
+
+export type Position = Kyselify<typeof position>
 
 export const bookToStatus = sqliteTable(
   "book_to_status",
   {
     uuid: uuidPk(),
-    bookUuid: text("book_uuid")
+    bookUuid: uuid("book_uuid")
       .notNull()
       .references(() => book.uuid, { onDelete: "cascade" }),
-    statusUuid: text("status_uuid")
+    statusUuid: uuid("status_uuid")
       .notNull()
       .references(() => status.uuid, { onDelete: "cascade" }),
-    userId: text("user_id")
+    userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    createdAt: text("created_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
-    updatedAt: text("updated_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
+    ...timestamps,
   },
   (table) => [
     index("idx_book_to_status_user").on(table.userId),
@@ -313,13 +336,15 @@ export const bookToStatus = sqliteTable(
   ],
 )
 
+export type BookToStatus = Kyselify<typeof bookToStatus>
+
 export const account = sqliteTable(
   "account",
   {
     id: uuid()
       .default(sql`uuid ()`)
       .primaryKey(),
-    userId: text("user_id")
+    userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     type: text().notNull(),
@@ -332,15 +357,12 @@ export const account = sqliteTable(
     scope: text(),
     idToken: text("id_token"),
     sessionState: text("session_state"),
-    createdAt: text("created_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
-    updatedAt: text("updated_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
+    ...timestamps,
   },
   (table) => [index("idx_account_user").on(table.userId)],
 )
+
+export type Account = Kyselify<typeof account>
 
 export const session = sqliteTable(
   "session",
@@ -350,19 +372,16 @@ export const session = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     sessionToken: text("session_token").notNull(),
-    expires: text().notNull(),
-    createdAt: text("created_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
-    updatedAt: text("updated_at")
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
+    expires: text().$type<Serializable<Date>>().notNull(),
+    ...timestamps,
   },
   (table) => [
     index("idx_session_user").on(table.userId),
     unique("session_session_token_unique").on(table.sessionToken),
   ],
 )
+
+export type Session = Kyselify<typeof session>
 
 export const readaloud = sqliteTable(
   "readaloud",
@@ -372,13 +391,22 @@ export const readaloud = sqliteTable(
       .notNull()
       .references(() => book.uuid, { onDelete: "cascade" }),
     filepath: text(),
-    status: text().default("CREATED").notNull(),
+    status: text()
+      .$type<
+        "CREATED" | "QUEUED" | "PROCESSING" | "STOPPED" | "ERROR" | "ALIGNED"
+      >()
+      .default("CREATED")
+      .notNull(),
     missing: integer({ mode: "boolean" }).default(false).notNull(),
-    currentStage: text("current_stage"),
+    currentStage: text("current_stage").$type<
+      "SPLIT_TRACKS" | "TRANSCRIBE_CHAPTERS" | "SYNC_CHAPTERS"
+    >(),
     stageProgress: integer("stage_progress").default(0).notNull(),
     queuePosition: integer("queue_position"),
-    restartPending: integer("restart_pending"),
-    manifest: customType({ dataType: () => "jsonb" })(),
+    restartPending: integer("restart_pending").$type<RestartMode | null>(),
+    manifest: customType({ dataType: () => "jsonb" })().$type<
+      Record<string, unknown>
+    >(),
     pageCount: integer("page_count"),
     isEpub2: integer("is_epub2", { mode: "boolean" }).default(false).notNull(),
     duration: real(),
@@ -388,6 +416,8 @@ export const readaloud = sqliteTable(
   },
   (table) => [index("idx_readaloud_book").on(table.bookUuid)],
 )
+
+export type Readaloud = Kyselify<typeof readaloud>
 
 export const ebook = sqliteTable(
   "ebook",
@@ -408,6 +438,8 @@ export const ebook = sqliteTable(
   (table) => [index("idx_ebook_book").on(table.bookUuid)],
 )
 
+export type Ebook = Kyselify<typeof ebook>
+
 export const audiobook = sqliteTable(
   "audiobook",
   {
@@ -426,6 +458,8 @@ export const audiobook = sqliteTable(
   (table) => [index("idx_audiobook_book").on(table.bookUuid)],
 )
 
+export type Audiobook = Kyselify<typeof audiobook>
+
 export const bookToCollection = sqliteTable(
   "book_to_collection",
   {
@@ -443,6 +477,8 @@ export const bookToCollection = sqliteTable(
     index("idx_book_to_collection_book").on(table.bookUuid),
   ],
 )
+
+export type BookToCollection = Kyselify<typeof bookToCollection>
 
 export const bookToSeries = sqliteTable(
   "book_to_series",
@@ -464,6 +500,8 @@ export const bookToSeries = sqliteTable(
   ],
 )
 
+export type BookToSeries = Kyselify<typeof bookToSeries>
+
 export const bookToTag = sqliteTable(
   "book_to_tag",
   {
@@ -481,6 +519,8 @@ export const bookToTag = sqliteTable(
     index("idx_book_to_tag_book").on(table.bookUuid),
   ],
 )
+
+export type BookToTag = Kyselify<typeof bookToTag>
 
 export const collectionToUser = sqliteTable(
   "collection_to_user",
@@ -500,19 +540,24 @@ export const collectionToUser = sqliteTable(
   ],
 )
 
+export type CollectionToUser = Kyselify<typeof collectionToUser>
+
 export const deviceAuthorization = sqliteTable(
   "device_authorization",
   {
     id: uuidPk(),
     deviceCode: text("device_code").notNull(),
     userCode: text("user_code").notNull(),
-    status: text().default("pending").notNull(),
+    status: text()
+      .$type<"pending" | "approved" | "denied" | "consumed" | null>()
+      .default("pending")
+      .notNull(),
     approvedByUserId: uuid("approved_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),
     intervalSeconds: integer("interval_seconds").default(5).notNull(),
-    expiresAt: text("expires_at").notNull(),
-    lastPolledAt: text("last_polled_at"),
+    expiresAt: text("expires_at").$type<Date>().notNull(),
+    lastPolledAt: text("last_polled_at").$type<Date | null>(),
     ...timestamps,
   },
   (table) => [
@@ -522,18 +567,29 @@ export const deviceAuthorization = sqliteTable(
   ],
 )
 
+export type DeviceAuthorization = Kyselify<typeof deviceAuthorization>
+
 export const importRule = sqliteTable(
   "import_rule",
   {
     uuid: uuidPk(),
-    kind: text().notNull(),
+    kind: text().$type<"watch" | "ignore">().notNull(),
     path: text().notNull(),
-    importMode: text("import_mode").default(sql`NULL`),
-    source: text().default("user").notNull(),
+    importMode: text("import_mode")
+      .$type<ImportMode | null>()
+      .default(sql`NULL`),
+    source: text()
+      .$type<
+        "user" | "import-relocate" | "import-backup" | "prevent-reimport"
+      >()
+      .default("user")
+      .notNull(),
     bookUuid: uuid("book_uuid")
       .default(sql`NULL`)
       .references(() => book.uuid, { onDelete: "set null" }),
-    epub2ImportStrategy: text("epub2_import_strategy").default(sql`NULL`),
+    epub2ImportStrategy: text("epub2_import_strategy")
+      .$type<Epub2ImportStrategy | null>()
+      .default(sql`NULL`),
     ...timestamps,
   },
   (table) => [
@@ -542,6 +598,8 @@ export const importRule = sqliteTable(
     check("import_rule_check_1", sql`kind IN ('watch', 'ignore')`),
   ],
 )
+
+export type ImportRule = Kyselify<typeof importRule>
 
 export const userBookRating = sqliteTable(
   "user_book_rating",
@@ -560,6 +618,8 @@ export const userBookRating = sqliteTable(
   (table) => [index("idx_user_book_rating_book").on(table.bookUuid)],
 )
 
+export type UserBookRating = Kyselify<typeof userBookRating>
+
 export const userSettings = sqliteTable("user_settings", {
   uuid: uuidPk(),
   userId: uuid("user_id")
@@ -570,12 +630,14 @@ export const userSettings = sqliteTable("user_settings", {
   ...timestamps,
 })
 
+export type UserSettings = Kyselify<typeof userSettings>
+
 export const externalSource = sqliteTable(
   "external_source",
   {
     uuid: uuidPk(),
     name: text().notNull(),
-    kind: text(),
+    kind: text().$type<ExternalSourceKind | null>(),
     logo: text(),
     color: text(),
     url: text(),
@@ -590,12 +652,14 @@ export const externalSource = sqliteTable(
   ],
 )
 
+export type ExternalSource = Kyselify<typeof externalSource>
+
 export const identifierType = sqliteTable(
   "identifier_type",
   {
     uuid: uuidPk(),
     name: text().notNull(),
-    kind: text(),
+    kind: text().$type<IdentifierKind | null>(),
     urlTemplate: text("url_template"),
     externalSourceUuid: uuid("external_source_uuid").references(
       () => externalSource.uuid,
@@ -609,6 +673,8 @@ export const identifierType = sqliteTable(
   ],
 )
 
+export type IdentifierType = Kyselify<typeof identifierType>
+
 export const identifier = sqliteTable("identifier", {
   uuid: uuidPk(),
   bookUuid: uuid("book_uuid")
@@ -618,17 +684,25 @@ export const identifier = sqliteTable("identifier", {
     .notNull()
     .references(() => identifierType.uuid, { onDelete: "cascade" }),
   value: text().notNull(),
-  ebookUuid: uuid("ebook_uuid").references(() => ebook.uuid, {
-    onDelete: "cascade",
-  }),
-  audiobookUuid: uuid("audiobook_uuid").references(() => audiobook.uuid, {
-    onDelete: "cascade",
-  }),
-  readaloudUuid: uuid("readaloud_uuid").references(() => readaloud.uuid, {
-    onDelete: "cascade",
-  }),
+  ebookUuid: uuid("ebook_uuid")
+    .$type<UUID | null>()
+    .references(() => ebook.uuid, {
+      onDelete: "cascade",
+    }),
+  audiobookUuid: uuid("audiobook_uuid")
+    .$type<UUID | null>()
+    .references(() => audiobook.uuid, {
+      onDelete: "cascade",
+    }),
+  readaloudUuid: uuid("readaloud_uuid")
+    .$type<UUID | null>()
+    .references(() => readaloud.uuid, {
+      onDelete: "cascade",
+    }),
   ...timestamps,
 })
+
+export type Identifier = Kyselify<typeof identifier>
 
 export const externalData = sqliteTable("external_data", {
   uuid: uuidPk(),
@@ -646,6 +720,8 @@ export const externalData = sqliteTable("external_data", {
   ...timestamps,
 })
 
+export type ExternalData = Kyselify<typeof externalData>
+
 export const bookToCreator = sqliteTable(
   "book_to_creator",
   {
@@ -656,7 +732,7 @@ export const bookToCreator = sqliteTable(
     creatorUuid: uuid("creator_uuid")
       .notNull()
       .references(() => creator.uuid, { onDelete: "cascade" }),
-    role: text(),
+    role: text().$type<Role | null>(),
     ...timestamps,
   },
   (table) => [
@@ -664,3 +740,42 @@ export const bookToCreator = sqliteTable(
     index("idx_book_to_creator_book_role").on(table.bookUuid, table.role),
   ],
 )
+
+export type BookToCreator = Kyselify<typeof bookToCreator>
+
+export interface DB {
+  account: Account
+  audiobook: Audiobook
+  book: Book
+  bookToCollection: BookToCollection
+  bookToCreator: BookToCreator
+  bookToSeries: BookToSeries
+  bookToStatus: BookToStatus
+  bookToTag: BookToTag
+  changelog: Changelog
+  collection: Collection
+  collectionToUser: CollectionToUser
+  creator: Creator
+  deviceAuthorization: DeviceAuthorization
+  ebook: Ebook
+  externalData: ExternalData
+  externalSource: ExternalSource
+  identifier: Identifier
+  identifierType: IdentifierType
+  importRule: ImportRule
+  importRuleToCollection: ImportRuleToCollection
+  migration: Migration
+  position: Position
+  readaloud: Readaloud
+  series: Series
+  session: Session
+  settings: Settings
+  status: Status
+  tag: Tag
+  tokenRevokation: TokenRevokation
+  user: User
+  userBookRating: UserBookRating
+  userPermission: UserPermission
+  userSettings: UserSettings
+  verificationToken: VerificationToken
+}

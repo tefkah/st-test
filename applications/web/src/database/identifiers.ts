@@ -3,7 +3,7 @@ import { type Insertable, type Selectable, type Updateable } from "kysely"
 import { type UUID } from "@/uuid"
 
 import { db } from "./connection"
-import { type DB } from "./schema"
+import { type DB } from "./drizzle/schema"
 
 export const IDENTIFIER_KINDS = [
   "doi",

@@ -25,7 +25,7 @@ import Credentials from "next-auth/providers/credentials"
 import { getCookieDomain, getCookieSecure } from "@/cookies"
 import { KyselyAdapter } from "@/database/authAdapter"
 import { db } from "@/database/connection"
-import { type DB } from "@/database/schema"
+import { type DB } from "@/database/drizzle/schema"
 import { getSettings } from "@/database/settings"
 import { type CustomAuthProvider } from "@/database/settingsTypes"
 import {

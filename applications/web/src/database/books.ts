@@ -27,8 +27,8 @@ import { type UUID } from "@/uuid"
 
 import { db } from "./connection"
 import { type NewCreator } from "./creators"
+import { type DB } from "./drizzle/schema"
 import { type NewIdentifier } from "./identifiers"
-import { type DB } from "./schema"
 import { type NewSeries } from "./series"
 import { getDefaultStatus } from "./statuses"
 import { type NewUserBookRating } from "./userRatings"
@@ -114,6 +114,8 @@ export type ReadaloudRelation = Omit<NewAlignedBook, "bookUuid">
 export type Book = Selectable<DB["book"]>
 export type NewBook = Insertable<DB["book"]>
 export type BookUpdate = Updateable<DB["book"]>
+
+export type Stage = NonNullable<Readaloud["currentStage"]>
 
 export async function createBookFromEpub(
   epub: EpubReader,

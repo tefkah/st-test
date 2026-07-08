@@ -11,7 +11,7 @@ import { type UUID } from "@/uuid"
 
 import { getBooks } from "./books"
 import { db } from "./connection"
-import { type DB } from "./schema"
+import { type DB } from "./drizzle/schema"
 
 export type Collection = Selectable<DB["collection"]>
 export type NewCollection = Insertable<DB["collection"]>

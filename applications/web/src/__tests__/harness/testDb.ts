@@ -8,8 +8,8 @@ import type { Kysely } from "kysely"
 
 import { getSafeFilepathSegment } from "@/assets/paths"
 import { replaceDatabase } from "@/database/connection"
+import type { DB } from "@/database/drizzle/schema"
 import { createKyselyDb } from "@/database/factory"
-import type { DB } from "@/database/schema"
 import type { Settings } from "@/database/settingsTypes"
 
 const SCHEMA_PATH = join(cwd(), "schema.sql")

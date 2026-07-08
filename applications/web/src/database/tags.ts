@@ -5,7 +5,7 @@ import type { UUID } from "@/uuid"
 
 import { getBooks } from "./books"
 import { db } from "./connection"
-import type { DB } from "./schema"
+import type { DB } from "./drizzle/schema"
 
 export type Tag = Selectable<DB["tag"]>
 
