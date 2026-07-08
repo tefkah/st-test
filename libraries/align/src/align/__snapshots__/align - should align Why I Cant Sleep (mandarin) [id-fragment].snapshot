@@ -2,275 +2,455 @@
 
 
 Text:  正文
+Slug:  zheng-wen
 Audio: 
 
 Text:  嗨！大家好！
+Slug:  hai-da-jia-hao
 Audio: 嗨,大家好,欢
+Slug:  hai-da-jia-hao-huan
 
 Text:  欢迎来到
+Slug:  huan-ying-lai-dao
 Audio: 迎来
+Slug:  ying-lai
 
 Text:  现在的话是，啊~已经凌晨一点多钟。
+Slug:  xian-zai-de-hua-shi-a-yi-jing-ling-chen-yi-dian-duo-zhong
 Audio: 到MaintonCorner 现在的话是已经凌晨一点多钟其实我明
+Slug:  dao-object-object-xian-zai-de-hua-shi-yi-jing-ling-chen-yi-dian-duo-zhong-qi-shi-wo-ming
 
 Text:  那其实我明天早上还要一早地起来上早班
+Slug:  na-qi-shi-wo-ming-tian-zao-shang-huan-yao-yi-zao-di-qi-lai-shang-zao-ban
 Audio: 天早上还要一早的起来上早班但是我
+Slug:  tian-zao-shang-huan-yao-yi-zao-de-qi-lai-shang-zao-ban-dan-shi-wo
 
 Text:  但是，啊~我还是决定来录这个视频
+Slug:  dan-shi-a-wo-huan-shi-jue-ding-lai-lu-zhe-ge-shi-pin
 Audio: 还是决定来录这个视频是因为
+Slug:  hai-shi-jue-ding-lai-lu-zhe-ge-shi-pin-shi-yin-wei
 
 Text:  是因为，啊~在我刚刚看的一本书当中，
+Slug:  shi-yin-wei-a-zai-wo-gang-gang-kan-de-yi-ben-shu-dang-zhong
 Audio: 在我刚刚看的一本书当中台湾一位
+Slug:  zai-wo-gang-gang-kan-de-yi-ben-shu-dang-zhong-tai-wan-yi-wei
 
 Text:  啊~台湾一位非常著名的作者三毛写的书
+Slug:  a-tai-wan-yi-wei-fei-chang-zhu-ming-de-zuo-zhe-san-mao-xie-de-shu
 Audio: 非常著名的作者三毛写的书《撒哈
+Slug:  fei-chang-zhu-ming-de-zuo-zhe-san-mao-xie-de-shu-sa-ha
 
 Text:  《撒哈拉沙漠》，正确书名应该是《撒哈拉的故事》
+Slug:  sa-ha-la-sha-mo-zheng-que-shu-ming-ying-gai-shi-sa-ha-la-de-gu-shi
 Audio: 拉沙漠》给大家
+Slug:  la-sha-mo-gei-da-jia
 
 Text:  再给大家看一下，就是这一本
+Slug:  zai-gei-da-jia-kan-yi-xia-jiu-shi-zhe-yi-ben
 Audio: 看一下就是这一本那之
+Slug:  kan-yi-xia-jiu-shi-zhe-yi-ben-na-zhi
 
 Text:  那，啊，之所以我现在起来录这个视频，是因为
+Slug:  na-a-zhi-suo-yi-wo-xian-zai-qi-lai-lu-zhe-ge-shi-pin-shi-yin-wei
 Audio: 所以我现在起来录这个视频是因为我被他笔
+Slug:  suo-yi-wo-xian-zai-qi-lai-lu-zhe-ge-shi-pin-shi-yin-wei-wo-bei-ta-bi
 
 Text:  我被她笔下的一位十岁的小姑娘所震撼到
+Slug:  wo-bei-ta-bi-xia-de-yi-wei-shi-sui-de-xiao-gu-niang-suo-zhen-han-dao
 Audio: 下的一位十岁的小姑娘所震撼的我躺在
+Slug:  xia-de-yi-wei-shi-sui-de-xiao-gu-niang-suo-zhen-han-de-wo-tang-zai
 
 Text:  我真
+Slug:  wo-zhen
 Audio: 床上
+Slug:  chuang-shang
 
 Text:  我躺在床上久久不能入睡
+Slug:  wo-tang-zai-chuang-shang-jiu-jiu-bu-neng-ru-shui
 Audio: 久久不能入睡原因是
+Slug:  jiu-jiu-bu-neng-ru-shui-yuan-yin-shi
 
 Text:  原因是因为
+Slug:  yuan-yin-shi-yin-wei
 Audio: 因为在《撒
+Slug:  yin-wei-zai-sa
 
 Text:  在撒哈拉沙漠，有那样一个地方
+Slug:  zai-sa-ha-la-sha-mo-you-na-yang-yi-ge-di-fang
 Audio: 哈拉沙漠》有那样一个地方他们的风
+Slug:  ha-la-sha-mo-you-na-yang-yi-ge-di-fang-ta-men-de-feng
 
 Text:  他们的风俗是
+Slug:  ta-men-de-feng-su-shi
 Audio: 俗是女孩子到八
+Slug:  su-shi-nv-hai-zi-dao-ba
 
 Text:  女孩子到八岁还有或者是十岁的样子
+Slug:  nv-hai-zi-dao-ba-sui-huan-you-huo-zhe-shi-shi-sui-de-yang-zi
 Audio: 岁还有或者是十岁的样子就要被迫
+Slug:  sui-huan-you-huo-zhe-shi-shi-sui-de-yang-zi-jiu-yao-bei-po
 
 Text:  就要被迫结婚！
+Slug:  jiu-yao-bei-po-jie-hun
 Audio: 结婚天哪我永
+Slug:  jie-hun-tian-na-wo-yong
 
 Text:  天哪！
+Slug:  tian-na
 Audio: 远
+Slug:  yuan
 
 Text:  我永远记得那个小孩在说“我不想要结婚。”
+Slug:  wo-yong-yuan-ji-de-na-ge-xiao-hai-zai-shuo-wo-bu-xiang-yao-jie-hun
 Audio: 记得那个小孩子在说我不想要结婚十岁的
+Slug:  ji-de-na-ge-xiao-hai-zi-zai-shuo-wo-bu-xiang-yao-jie-hun-shi-sui-de
 
 Text:  十岁的孩子到底懂什么？
+Slug:  shi-sui-de-hai-zi-dao-di-dong-shen-me
 Audio: 孩子到底懂什么他知道
+Slug:  hai-zi-dao-di-dong-shen-me-ta-zhi-dao
 
 Text:  她知道结婚是什么吗？
+Slug:  ta-zhi-dao-jie-hun-shi-shen-me-ma
 Audio: 结婚是什么吗知道结婚
+Slug:  jie-hun-shi-shen-me-ma-zhi-dao-jie-hun
 
 Text:  知道结婚意味着什么吗？
+Slug:  zhi-dao-jie-hun-yi-wei-zhao-shen-me-ma
 Audio: 义务是什么吗三毛诉说
+Slug:  yi-wu-shi-shen-me-ma-san-mao-su-shuo
 
 Text:  三毛诉说
+Slug:  san-mao-su-shuo
 Audio: 那我小
+Slug:  na-wo-xiao
 
 Text:  那位小姑娘，在结婚当天
+Slug:  na-wei-xiao-gu-niang-zai-jie-hun-dang-tian
 Audio: 姑娘在结婚当天被一群
+Slug:  gu-niang-zai-jie-hun-dang-tian-bei-yi-qun
 
 Text:  被一群
+Slug:  bei-yi-qun
 Audio: 天哪我都
+Slug:  tian-na-wo-du
 
 Text:  天哪！
+Slug:  tian-na
 Audio: 快
+Slug:  kuai
 
 Text:  我都快说不下去了。
+Slug:  wo-du-kuai-shuo-bu-xia-qu-le
 Audio: 说不下去了被一群
+Slug:  shuo-bu-xia-qu-le-bei-yi-qun
 
 Text:  被一群男孩子还有新郎给抓出家门！
+Slug:  bei-yi-qun-nan-hai-zi-huan-you-xin-lang-gei-zhua-chu-jia-men
 Audio: 男孩子还有新兰给抓住家门到了新兰
+Slug:  nan-hai-zi-huan-you-xin-lan-gei-zhua-zhu-jia-men-dao-le-xin-lan
 
 Text:  到了新郎家，入洞房的时候
+Slug:  dao-le-xin-lang-jia-ru-dong-fang-de-shi-hou
 Audio: 家入洞房的时候所有的亲
+Slug:  jia-ru-dong-fang-de-shi-hou-suo-you-de-qin
 
 Text:  所有的亲戚朋友都坐在大厅上
+Slug:  suo-you-de-qin-qi-peng-you-du-zuo-zai-da-ting-shang
 Audio: 戚朋友都坐在大厅上都坐在
+Slug:  qi-peng-you-du-zuo-zai-da-ting-shang-du-zuo-zai
 
 Text:  都坐在大厅里
+Slug:  du-zuo-zai-da-ting-li
 Audio: 大厅里等待因为
+Slug:  da-ting-li-deng-dai-yin-wei
 
 Text:  等待。
+Slug:  deng-dai
 Audio: 当地
+Slug:  dang-di
 
 Text:  因为当地的风俗是
+Slug:  yin-wei-dang-di-de-feng-su-shi
 Audio: 的风俗是入洞房
+Slug:  de-feng-su-shi-ru-dong-fang
 
 Text:  入洞房的时候女孩子是要大叫一声。
+Slug:  ru-dong-fang-de-shi-hou-nv-hai-zi-shi-yao-da-jiao-yi-sheng
 Audio: 的时候女孩子是要大叫一声大家知道
+Slug:  de-shi-hou-nv-hai-zi-shi-yao-da-jiao-yi-sheng-da-jia-zhi-dao
 
 Text:  大家知道这意味着什么吗？
+Slug:  da-jia-zhi-dao-zhe-yi-wei-zhao-shen-me-ma
 Audio: 这忆悟着什么吗忆悟着
+Slug:  zhe-yi-wu-zhao-shen-me-ma-yi-wu-zhao
 
 Text:  意味着一个八岁的儿童！
+Slug:  yi-wei-zhao-yi-ge-ba-sui-de-er-tong
 Audio: 一个八岁的儿童注意是儿
+Slug:  yi-ge-ba-sui-de-er-tong-zhu-yi-shi-er
 
 Text:  注意是儿童！
+Slug:  zhu-yi-shi-er-tong
 Audio: 童就这样
+Slug:  tong-jiu-zhe-yang
 
 Text:  就这样失去了她的第一次！
+Slug:  jiu-zhe-yang-shi-qu-le-ta-de-di-yi-ci
 Audio: 失去了她的第一次过了五
+Slug:  shi-qu-le-ta-de-di-yi-ci-guo-le-wu
 
 Text:  过了五天之后，三毛再来拜访这位小姑娘
+Slug:  guo-le-wu-tian-zhi-hou-san-mao-zai-lai-bai-fang-zhe-wei-xiao-gu-niang
 Audio: 天之后三毛再来拜访这位小姑娘她问三
+Slug:  tian-zhi-hou-san-mao-zai-lai-bai-fang-zhe-wei-xiao-gu-niang-ta-wen-san
 
 Text:  她问三毛
+Slug:  ta-wen-san-mao
 Audio: 毛我这样
+Slug:  mao-wo-zhe-yang
 
 Text:  我这样会生小孩吗？
+Slug:  wo-zhe-yang-hui-sheng-xiao-hai-ma
 Audio: 会生小孩吗三毛求求
+Slug:  hui-sheng-xiao-hai-ma-san-mao-qiu-qiu
 
 Text:  三毛求求你
+Slug:  san-mao-qiu-qiu-ni
 Audio: 你请给我
+Slug:  ni-qing-gei-wo
 
 Text:  请给我不能怀孕的药吃好吗？
+Slug:  qing-gei-wo-bu-neng-huai-yun-de-yao-chi-hao-ma
 Audio: 不能怀孕的钥匙好吗这情况
+Slug:  bu-neng-huai-yun-de-yao-shi-hao-ma-zhe-qing-kuang
 
 Text:  这句话让我今夜失眠
+Slug:  zhe-ju-hua-rang-wo-jin-ye-shi-mian
 Audio: 让我今夜失眠久久无法
+Slug:  rang-wo-jin-ye-shi-mian-jiu-jiu-wu-fa
 
 Text:  久久无法入睡
+Slug:  jiu-jiu-wu-fa-ru-shui
 Audio: 入睡想象一下
+Slug:  ru-shui-xiang-xiang-yi-xia
 
 Text:  想象一下，十岁，那样的一个年龄
+Slug:  xiang-xiang-yi-xia-shi-sui-na-yang-de-yi-ge-nian-ling
 Audio: 十岁那样的一个年龄竟然经历
+Slug:  shi-sui-na-yang-de-yi-ge-nian-ling-jing-ran-jing-li
 
 Text:  竟然要经历这样的，这样残酷的现实
+Slug:  jing-ran-yao-jing-li-zhe-yang-de-zhe-yang-can-ku-de-xian-shi
 Audio: 这样的这样残酷的现实天哪我们
+Slug:  zhe-yang-de-zhe-yang-can-ku-de-xian-shi-tian-na-wo-men
 
 Text:  天哪！
+Slug:  tian-na
 Audio: 还在
+Slug:  huan-zai
 
 Text:  我们还在这边讨论剩女
+Slug:  wo-men-huan-zai-zhe-bian-tao-lun-sheng-nv
 Audio: 这边讨论圣语讨论结婚
+Slug:  zhe-bian-tao-lun-sheng-yu-tao-lun-jie-hun
 
 Text:  讨论结婚的压力！
+Slug:  tao-lun-jie-hun-de-ya-li
 Audio: 的压力但是我发
+Slug:  de-ya-li-dan-shi-wo-fa
 
 Text:  但是我发现至少
+Slug:  dan-shi-wo-fa-xian-zhi-shao
 Audio: 现至少我们是有
+Slug:  xian-zhi-shao-wo-men-shi-you
 
 Text:  我们是有权利，我们是有能力去做自己的决定的
+Slug:  wo-men-shi-you-quan-li-wo-men-shi-you-neng-li-qu-zuo-zi-ji-de-jue-ding-de
 Audio: 权利我们是有能力去做自己的决定的而那位
+Slug:  quan-li-wo-men-shi-you-neng-li-qu-zuo-zi-ji-de-jue-ding-de-er-na-wei
 
 Text:  而那位小姑娘
+Slug:  er-na-wei-xiao-gu-niang
 Audio: 小姑娘应该说
+Slug:  xiao-gu-niang-ying-gai-shuo
 
 Text:  应该说生活在那个时代，那个地方的人
+Slug:  ying-gai-shuo-sheng-huo-zai-na-ge-shi-dai-na-ge-di-fang-de-ren
 Audio: 生活在那个时代那个地方的人那个地方
+Slug:  sheng-huo-zai-na-ge-shi-dai-na-ge-di-fang-de-ren-na-ge-di-fang
 
 Text:  那个地方的女人，或者说是女孩子，
+Slug:  na-ge-di-fang-de-nv-ren-huo-zhe-shuo-shi-nv-hai-zi
 Audio: 的女人或者说是女孩子根本没有
+Slug:  de-nv-ren-huo-zhe-shuo-shi-nv-hai-zi-gen-ben-mei-you
 
 Text:  根本没有权力去选择自己的生活。
+Slug:  gen-ben-mei-you-quan-li-qu-xuan-ze-zi-ji-de-sheng-huo
 Audio: 权利去选择自己的生活而我们
+Slug:  quan-li-qu-xuan-ze-zi-ji-de-sheng-huo-er-wo-men
 
 Text:  而我们生活在这样的一个时代
+Slug:  er-wo-men-sheng-huo-zai-zhe-yang-de-yi-ge-shi-dai
 Audio: 生活在这样的一个时代却有
+Slug:  sheng-huo-zai-zhe-yang-de-yi-ge-shi-dai-que-you
 
 Text:  却有很多人在抱怨
+Slug:  que-you-hen-duo-ren-zai-bao-yuan
 Audio: 很多人在抱怨我们没法
+Slug:  hen-duo-ren-zai-bao-yuan-wo-men-mei-fa
 
 Text:  我们没法选择自己的生活！
+Slug:  wo-men-mei-fa-xuan-ze-zi-ji-de-sheng-huo
 Audio: 选择自己的生活其实我们
+Slug:  xuan-ze-zi-ji-de-sheng-huo-qi-shi-wo-men
 
 Text:  其实我们可以选择自己的生活
+Slug:  qi-shi-wo-men-ke-yi-xuan-ze-zi-ji-de-sheng-huo
 Audio: 可以选择自己的生活我们可以
+Slug:  ke-yi-xuan-ze-zi-ji-de-sheng-huo-wo-men-ke-yi
 
 Text:  我们可以做自己人生的主人
+Slug:  wo-men-ke-yi-zuo-zi-ji-ren-sheng-de-zhu-ren
 Audio: 做自己人生的主人对吗在
+Slug:  zuo-zi-ji-ren-sheng-de-zhu-ren-dui-ma-zai
 
 Text:  对吗？
+Slug:  dui-ma
 Audio: 这里
+Slug:  zhe-li
 
 Text:  在这里我想对所有的中国女生说一句
+Slug:  zai-zhe-li-wo-xiang-dui-suo-you-de-zhong-guo-nv-sheng-shuo-yi-ju
 Audio: 我想对所有的中国女生说一句如果你们
+Slug:  wo-xiang-dui-suo-you-de-zhong-guo-nv-sheng-shuo-yi-ju-ru-guo-ni-men
 
 Text:  如果你们想要过上你们想要的生活
+Slug:  ru-guo-ni-men-xiang-yao-guo-shang-ni-men-xiang-yao-de-sheng-huo
 Audio: 想要过上他们想要的生活请勇敢
+Slug:  xiang-yao-guo-shang-ta-men-xiang-yao-de-sheng-huo-qing-yong-gan
 
 Text:  请勇敢地，坚强地做出自己的决定
+Slug:  qing-yong-gan-di-jian-qiang-di-zuo-chu-zi-ji-de-jue-ding
 Audio: 坚强地做出自己的决定并且为之
+Slug:  jian-qiang-di-zuo-chu-zi-ji-de-jue-ding-bing-qie-wei-zhi
 
 Text:  并且为之付出自己的努力
+Slug:  bing-qie-wei-zhi-fu-chu-zi-ji-de-nu-li
 Audio: 付出自己的努力相信你
+Slug:  fu-chu-zi-ji-de-nu-li-xiang-xin-ni
 
 Text:  相信你一定会得到你想要的生活
+Slug:  xiang-xin-ni-yi-ding-hui-de-dao-ni-xiang-yao-de-sheng-huo
 Audio: 一定会得到你想要的生活在看完
+Slug:  yi-ding-hui-de-dao-ni-xiang-yao-de-sheng-huo-zai-kan-wan
 
 Text:  在看完撒哈拉这本书
+Slug:  zai-kan-wan-sa-ha-la-zhe-ben-shu
 Audio: 在看完撒哈拉这本书应该说当
+Slug:  zai-kan-wan-sa-ha-la-zhe-ben-shu-ying-gai-shuo-dang
 
 Text:  应该说当中的一个故事，我发誓
+Slug:  ying-gai-shuo-dang-zhong-de-yi-ge-gu-shi-wo-fa-shi
 Audio: 中的一个故事我发誓我一定要
+Slug:  zhong-de-yi-ge-gu-shi-wo-fa-shi-wo-yi-ding-yao
 
 Text:  我一定要活出我自己的人生！
+Slug:  wo-yi-ding-yao-huo-chu-wo-zi-ji-de-ren-sheng
 Audio: 活出我自己的人生至于我想
+Slug:  huo-chu-wo-zi-ji-de-ren-sheng-zhi-yu-wo-xiang
 
 Text:  至于我想要怎样的人生，在这里我就不多说了
+Slug:  zhi-yu-wo-xiang-yao-zen-yang-de-ren-sheng-zai-zhe-li-wo-jiu-bu-duo-shuo-le
 Audio: 要怎样的人生在这里我就不多说了总之感慨
+Slug:  yao-zen-yang-de-ren-sheng-zai-zhe-li-wo-jiu-bu-duo-shuo-le-zong-zhi-gan-kai
 
 Text:  总之，感慨万千吧！
+Slug:  zong-zhi-gan-kai-wan-qian-ba
 Audio: 万千吧其实这边
+Slug:  wan-qian-ba-qi-shi-zhe-bian
 
 Text:  其实
+Slug:  qi-shi
 Audio: 我
+Slug:  wo
 
 Text:  这个视频并不是为了让大家学到多少中文
+Slug:  zhe-ge-shi-pin-bing-bu-shi-wei-le-rang-da-jia-xue-dao-duo-shao-zhong-wen
 Audio: 这个视频并不是为了让大家学到多少中文只是希望
+Slug:  zhe-ge-shi-pin-bing-bu-shi-wei-le-rang-da-jia-xue-dao-duo-shao-zhong-wen-zhi-shi-xi-wang
 
 Text:  只是希望在看到这个视频的人
+Slug:  zhi-shi-xi-wang-zai-kan-dao-zhe-ge-shi-pin-de-ren
 Audio: 在看了这个视频的人也能够
+Slug:  zai-kan-le-zhe-ge-shi-pin-de-ren-ye-neng-gou
 
 Text:  也能够知道自己是生活在多少幸福的一个时代
+Slug:  ye-neng-gou-zhi-dao-zi-ji-shi-sheng-huo-zai-duo-shao-xing-fu-de-yi-ge-shi-dai
 Audio: 知道自己是生活在多么幸福的一个时代珍惜现在
+Slug:  zhi-dao-zi-ji-shi-sheng-huo-zai-duo-me-xing-fu-de-yi-ge-shi-dai-zhen-xi-xian-zai
 
 Text:  珍惜现在的生活，珍惜所拥有的
+Slug:  zhen-xi-xian-zai-de-sheng-huo-zhen-xi-suo-yong-you-de
 Audio: 的生活珍惜所拥有的好了希望
+Slug:  de-sheng-huo-zhen-xi-suo-yong-you-de-hao-le-xi-wang
 
 Text:  好了，啊，希望下期再见
+Slug:  hao-le-a-xi-wang-xia-qi-zai-jian
 Audio: 下期再见那如果你
+Slug:  xia-qi-zai-jian-na-ru-guo-ni
 
 Text:  那如果你喜欢我的视频的话
+Slug:  na-ru-guo-ni-xi-huan-wo-de-shi-pin-de-hua
 Audio: 喜欢我的视频的话还是同样
+Slug:  xi-huan-wo-de-shi-pin-de-hua-hai-shi-tong-yang
 
 Text:  还是同样的请给我点个赞！ 
+Slug:  hai-shi-tong-yang-de-qing-gei-wo-dian-ge-zan
 Audio: 的请给我点个赞吧并且
+Slug:  de-qing-gei-wo-dian-ge-zan-ba-bing-qie
 
 Text:  吧
+Slug:  ba
 Audio: 一定要
+Slug:  yi-ding-yao
 
 Text:  并且一定要关注我的
+Slug:  bing-qie-yi-ding-yao-guan-zhu-wo-de
 Audio: 关注我的我们的频
+Slug:  guan-zhu-wo-de-wo-men-de-pin
 
 Text:  啊，我们的频道
+Slug:  a-wo-men-de-pin-dao
 Audio: 道Mandering
+Slug:  dao-object-object
 
 Text:  那后面的话我也会为大家
+Slug:  na-hou-mian-de-hua-wo-ye-hui-wei-da-jia
 Audio: Corner 那后面的话我也会为大家录制一系
+Slug:  object-object-na-hou-mian-de-hua-wo-ye-hui-wei-da-jia-lu-zhi-yi-xi
 
 Text:  啊，录制一一系列的视频
+Slug:  a-lu-zhi-yi-yi-xi-lie-de-shi-pin
 Audio: 列的视频包括后面
+Slug:  lie-de-shi-pin-bao-kuo-hou-mian
 
 Text:  包括我们后面还会有一系列
+Slug:  bao-kuo-wo-men-hou-mian-huan-hui-you-yi-xi-lie
 Audio: 我们还会有一系列针对于汉语
+Slug:  wo-men-huan-hui-you-yi-xi-lie-zhen-dui-yu-han-yu
 
 Text:  针对于汉语学习的视频
+Slug:  zhen-dui-yu-han-yu-xue-xi-de-shi-pin
 Audio: 学习的视频废话就不多
+Slug:  xue-xi-de-shi-pin-fei-hua-jiu-bu-duo
 
 Text:  嗯~废话就不多说了
+Slug:  ng-fei-hua-jiu-bu-duo-shuo-le
 Audio: 说了那拜拜
+Slug:  shuo-le-na-bai-bai
 
 Text:  那~拜拜~
+Slug:  na-bai-bai
 Audio: 
 

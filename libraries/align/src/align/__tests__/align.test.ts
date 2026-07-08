@@ -109,7 +109,9 @@ async function testAlignBook(
   epubPath: string,
   audiobookPath: string,
   transcriptionsPath: string,
+  language?: Intl.Locale,
 ) {
+  console.log("epub path", epubPath)
   using epub = await Epub.from(epubPath)
 
   const audiobookFiles = await readdir(audiobookPath).then((filenames) =>
@@ -138,7 +140,7 @@ async function testAlignBook(
     transcriptions,
     granularity,
     "id-fragment",
-    undefined,
+    language,
     createTestLogger(),
     "annotation",
   )
@@ -190,7 +192,7 @@ void describe("align", () => {
     )
   })
 
-  void it.skip("should align Peter and Wendy (word-level)", async (context) => {
+  void it("should align Peter and Wendy (word-level)", async (context) => {
     await testAlignBook(
       context,
       "word",
@@ -311,7 +313,7 @@ void describe("align", () => {
   })
 
   void it.only(
-    "should align doko (chinese)",
+    "should align doko (japanese)",
     { timeout: Infinity },
     async (context) => {
       await testAlignBook(
@@ -320,6 +322,7 @@ void describe("align", () => {
         join("src", "align", "__fixtures__", "doko", "text", "doko-slim.epub"),
         join("src", "align", "__fixtures__", "doko", "audio"),
         join("src", "align", "__fixtures__", "doko", "transcriptions"),
+        new Intl.Locale("ja"),
       )
     },
   )
