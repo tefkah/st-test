@@ -1,6 +1,6 @@
 {
   "name": "@storyteller-platform/mobile",
-  "version": "2.10.1",
+  "version": "2.11.0",
   "main": "index.ts",
   "scripts": {
     "start:device": "APP_VARIANT=development expo start --dev-client",
@@ -86,6 +86,7 @@
     "react-native-svg": "15.15.4",
     "react-native-uuid": "^2.0.2",
     "react-native-web": "^0.21.0",
+    "react-native-webview": "13.16.1",
     "react-native-worklets": "0.8.3",
     "react-redux": "^9.2.0",
     "reanimated-color-picker": "^3.0.6",
