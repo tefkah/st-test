@@ -1,4 +1,4 @@
 INSERT INTO
   settings (name, value)
 VALUES
-  ('max_track_length', null);
+  ('max_track_length', NULL);

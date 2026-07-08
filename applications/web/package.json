@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "db:migrate": "dotenvx run --env-file=.env.local -- tsx -C @storyteller-node src/database/migrate.ts",
+    "db:generate": "tsx scripts/db-generate.ts",
     "db:kysely": "dotenvx run --env-file=.env.local -- kysely",
     "db:migrate:reset": "cp ${STORYTELLER_DATA_DIR}/storyteller.db ${STORYTELLER_DATA_DIR}/test.db",
     "db:migrate:test": "dotenvx run --env-file=.env.local -- yarn db:migrate:reset && STORYTELLER_DB_FILENAME=test.db yarn db:migrate",

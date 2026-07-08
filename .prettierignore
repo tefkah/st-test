@@ -83,3 +83,5 @@ flake.*
 **/dist
 
 /libraries/opds/schemas/ajv/standalone.cjs
+
+/applications/web/src/database/migrations/**/snapshot.json

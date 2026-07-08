@@ -1,9 +1,9 @@
 CREATE TABLE "migration" (
-  id integer PRIMARY KEY NOT NULL,
-  name text NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
   hash TEXT NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER migration_update_trigger AFTER
@@ -17,20 +17,20 @@ WHERE
 END;
 
 CREATE TABLE "book" (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  title text NOT NULL,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  title TEXT NOT NULL,
   /* Maintain the old integer ids to avoid breaking changes */
-  id integer,
+  id INTEGER,
   language TEXT DEFAULT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  publication_date text,
-  aligned_by_storyteller_version text,
-  aligned_at text,
-  aligned_with text,
-  description text,
-  rating real,
-  subtitle text,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  publication_date TEXT,
+  aligned_by_storyteller_version TEXT,
+  aligned_at TEXT,
+  aligned_with TEXT,
+  description TEXT,
+  rating REAL,
+  subtitle TEXT,
   "duration" real,
   "page_count" integer,
   asset_dir text NOT NULL DEFAULT ''
@@ -47,27 +47,27 @@ WHERE
 END;
 
 CREATE TABLE "user_permission" (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  id integer,
-  book_create boolean NOT NULL DEFAULT 0,
-  book_read boolean NOT NULL DEFAULT 0,
-  book_process boolean NOT NULL DEFAULT 0,
-  book_download boolean NOT NULL DEFAULT 0,
-  book_list boolean NOT NULL DEFAULT 0,
-  user_create boolean NOT NULL DEFAULT 0,
-  user_list boolean NOT NULL DEFAULT 0,
-  user_read boolean NOT NULL DEFAULT 0,
-  user_delete boolean NOT NULL DEFAULT 0,
-  settings_update boolean NOT NULL DEFAULT 0,
-  book_delete boolean NOT NULL DEFAULT 0,
-  book_update boolean NOT NULL DEFAULT 0,
-  invite_list boolean NOT NULL DEFAULT 0,
-  invite_delete boolean NOT NULL DEFAULT 0,
-  user_update boolean NOT NULL DEFAULT 0,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  collection_create boolean NOT NULL DEFAULT 0,
-  user_password_reset boolean NOT NULL DEFAULT 0
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  id INTEGER,
+  book_create BOOLEAN NOT NULL DEFAULT 0,
+  book_read BOOLEAN NOT NULL DEFAULT 0,
+  book_process BOOLEAN NOT NULL DEFAULT 0,
+  book_download BOOLEAN NOT NULL DEFAULT 0,
+  book_list BOOLEAN NOT NULL DEFAULT 0,
+  user_create BOOLEAN NOT NULL DEFAULT 0,
+  user_list BOOLEAN NOT NULL DEFAULT 0,
+  user_read BOOLEAN NOT NULL DEFAULT 0,
+  user_delete BOOLEAN NOT NULL DEFAULT 0,
+  settings_update BOOLEAN NOT NULL DEFAULT 0,
+  book_delete BOOLEAN NOT NULL DEFAULT 0,
+  book_update BOOLEAN NOT NULL DEFAULT 0,
+  invite_list BOOLEAN NOT NULL DEFAULT 0,
+  invite_delete BOOLEAN NOT NULL DEFAULT 0,
+  user_update BOOLEAN NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  collection_create BOOLEAN NOT NULL DEFAULT 0,
+  user_password_reset BOOLEAN NOT NULL DEFAULT 0
 );
 
 CREATE TRIGGER user_permission_update_trigger AFTER
@@ -81,12 +81,12 @@ WHERE
 END;
 
 CREATE TABLE "settings" (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  id integer,
-  name text NOT NULL,
-  value text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  id INTEGER,
+  name TEXT NOT NULL,
+  value TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER settings_update_trigger AFTER
@@ -100,9 +100,9 @@ WHERE
 END;
 
 CREATE TABLE "token_revokation" (
-  token text PRIMARY KEY NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  token TEXT PRIMARY KEY NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER token_revokation_update_trigger AFTER
@@ -116,11 +116,11 @@ WHERE
 END;
 
 CREATE TABLE status (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  name text NOT NULL,
-  is_default boolean NOT NULL DEFAULT 0,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  name TEXT NOT NULL,
+  is_default BOOLEAN NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER status_update_trigger AFTER
@@ -134,23 +134,23 @@ WHERE
 END;
 
 CREATE TABLE "user" (
-  id text PRIMARY KEY DEFAULT (uuid ()),
-  user_permission_uuid text NOT NULL,
-  username text,
-  email text NOT NULL UNIQUE,
-  invite_key text UNIQUE,
-  invite_accepted text,
-  name text,
-  hashed_password text,
-  email_verified text,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id TEXT PRIMARY KEY DEFAULT (uuid ()),
+  user_permission_uuid TEXT NOT NULL,
+  username TEXT,
+  email TEXT NOT NULL UNIQUE,
+  invite_key TEXT UNIQUE,
+  invite_accepted TEXT,
+  name TEXT,
+  hashed_password TEXT,
+  email_verified TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_permission_uuid) REFERENCES user_permission (uuid) ON DELETE CASCADE
 );
 
 CREATE TRIGGER user_update_trigger AFTER
-UPDATE ON USER FOR EACH ROW BEGIN
-UPDATE USER
+UPDATE ON user FOR EACH ROW BEGIN
+UPDATE user
 SET
   updated_at = CURRENT_TIMESTAMP
 WHERE
@@ -159,11 +159,11 @@ WHERE
 END;
 
 CREATE TABLE verification_token (
-  identifier text NOT NULL,
-  token text NOT NULL UNIQUE,
-  expires text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  identifier TEXT NOT NULL,
+  token TEXT NOT NULL UNIQUE,
+  expires TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER verification_token_update_trigger AFTER
@@ -177,12 +177,12 @@ WHERE
 END;
 
 CREATE TABLE creator (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  id integer,
-  name text NOT NULL UNIQUE,
-  file_as text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  id INTEGER,
+  name TEXT NOT NULL UNIQUE,
+  file_as TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER creator_update_trigger AFTER
@@ -196,10 +196,10 @@ WHERE
 END;
 
 CREATE TABLE tag (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  name text NOT NULL UNIQUE,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  name TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER tag_update_trigger AFTER
@@ -213,11 +213,11 @@ WHERE
 END;
 
 CREATE TABLE series (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  name text NOT NULL UNIQUE,
-  description text,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  name TEXT NOT NULL UNIQUE,
+  description TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER series_update_trigger AFTER
@@ -246,12 +246,12 @@ CREATE INDEX idx_changelog_component_released_at ON changelog (component, releas
 CREATE UNIQUE INDEX idx_settings_name ON settings (name);
 
 CREATE TABLE "collection" (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  name text NOT NULL UNIQUE,
-  public boolean NOT NULL DEFAULT 0,
-  description text,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  name TEXT NOT NULL UNIQUE,
+  public BOOLEAN NOT NULL DEFAULT 0,
+  description TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TRIGGER collection_update_trigger AFTER
@@ -267,15 +267,15 @@ END;
 CREATE UNIQUE INDEX idx_book_asset_dir ON book (asset_dir);
 
 CREATE TABLE position(
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  user_id text NOT NULL,
-  book_uuid text NOT NULL,
-  locator text NOT NULL,
-  timestamp real NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  user_id TEXT NOT NULL,
+  book_uuid TEXT NOT NULL,
+  locator TEXT NOT NULL,
+  timestamp REAL NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (book_uuid) REFERENCES book (uuid) ON DELETE CASCADE,
-  FOREIGN KEY (user_id) REFERENCES USER (id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE,
   UNIQUE (user_id, book_uuid)
 );
 
@@ -290,15 +290,15 @@ WHERE
 END;
 
 CREATE TABLE book_to_status (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  book_uuid text NOT NULL,
-  status_uuid text NOT NULL,
-  user_id text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  book_uuid TEXT NOT NULL,
+  status_uuid TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (book_uuid) REFERENCES book (uuid) ON DELETE CASCADE,
   FOREIGN KEY (status_uuid) REFERENCES status (uuid) ON DELETE CASCADE,
-  FOREIGN KEY (user_id) REFERENCES USER (id) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE
 );
 
 CREATE TRIGGER book_to_status_update_trigger AFTER
@@ -314,21 +314,21 @@ END;
 CREATE INDEX idx_book_to_status_book_user ON book_to_status (book_uuid, user_id);
 
 CREATE TABLE account (
-  id text PRIMARY KEY DEFAULT (uuid ()),
-  user_id text NOT NULL,
+  id TEXT PRIMARY KEY DEFAULT (uuid ()),
+  user_id TEXT NOT NULL,
   type TEXT NOT NULL,
-  provider text NOT NULL,
-  provider_account_id text NOT NULL,
-  refresh_token text,
-  access_token text,
-  expires_at integer,
-  token_type text,
-  scope text,
-  id_token text,
-  session_state text,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES USER (id) ON DELETE CASCADE
+  provider TEXT NOT NULL,
+  provider_account_id TEXT NOT NULL,
+  refresh_token TEXT,
+  access_token TEXT,
+  expires_at INTEGER,
+  token_type TEXT,
+  scope TEXT,
+  id_token TEXT,
+  session_state TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE
 );
 
 CREATE TRIGGER account_update_trigger AFTER
@@ -342,13 +342,13 @@ WHERE
 END;
 
 CREATE TABLE session (
-  id text PRIMARY KEY DEFAULT (uuid ()),
-  user_id text NOT NULL,
-  session_token text NOT NULL UNIQUE,
-  expires text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES USER (id) ON DELETE CASCADE
+  id TEXT PRIMARY KEY DEFAULT (uuid ()),
+  user_id TEXT NOT NULL,
+  session_token TEXT NOT NULL UNIQUE,
+  expires TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE
 );
 
 CREATE TRIGGER session_update_trigger AFTER
@@ -362,20 +362,20 @@ WHERE
 END;
 
 CREATE TABLE "readaloud" (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  book_uuid text NOT NULL REFERENCES book (uuid) ON DELETE CASCADE,
-  filepath text,
-  status text NOT NULL DEFAULT 'CREATED',
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  missing integer NOT NULL DEFAULT 0,
-  current_stage text,
-  stage_progress integer NOT NULL DEFAULT 0,
-  queue_position integer,
-  restart_pending integer,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  book_uuid TEXT NOT NULL REFERENCES book (uuid) ON DELETE CASCADE,
+  filepath TEXT,
+  status TEXT NOT NULL DEFAULT 'CREATED',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  missing INTEGER NOT NULL DEFAULT 0,
+  current_stage TEXT,
+  stage_progress INTEGER NOT NULL DEFAULT 0,
+  queue_position INTEGER,
+  restart_pending INTEGER,
   "manifest" jsonb,
   "page_count" integer,
-  is_epub2 boolean NOT NULL DEFAULT FALSE,
+  is_epub2 BOOLEAN NOT NULL DEFAULT FALSE,
   "duration" real,
   "file_size" integer,
   "fingerprint" text
@@ -394,15 +394,15 @@ END;
 CREATE INDEX idx_readaloud_book ON readaloud (book_uuid);
 
 CREATE TABLE ebook (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  book_uuid text NOT NULL REFERENCES book (uuid) ON DELETE CASCADE,
-  filepath text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  missing integer NOT NULL DEFAULT 0,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  book_uuid TEXT NOT NULL REFERENCES book (uuid) ON DELETE CASCADE,
+  filepath TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  missing INTEGER NOT NULL DEFAULT 0,
   "manifest" jsonb,
   "page_count" integer,
-  is_epub2 boolean NOT NULL DEFAULT FALSE,
+  is_epub2 BOOLEAN NOT NULL DEFAULT FALSE,
   "file_size" integer,
   "fingerprint" text
 );
@@ -420,12 +420,12 @@ END;
 CREATE INDEX idx_ebook_book ON ebook (book_uuid);
 
 CREATE TABLE audiobook (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  book_uuid text NOT NULL REFERENCES book (uuid) ON DELETE CASCADE,
-  filepath text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  missing integer NOT NULL DEFAULT 0,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  book_uuid TEXT NOT NULL REFERENCES book (uuid) ON DELETE CASCADE,
+  filepath TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  missing INTEGER NOT NULL DEFAULT 0,
   "manifest" jsonb,
   "duration" real,
   "file_size" integer,
@@ -445,11 +445,11 @@ END;
 CREATE INDEX idx_audiobook_book ON audiobook (book_uuid);
 
 CREATE TABLE book_to_collection (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  collection_uuid text NOT NULL,
-  book_uuid text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  collection_uuid TEXT NOT NULL,
+  book_uuid TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (book_uuid) REFERENCES book (uuid) ON DELETE CASCADE,
   FOREIGN KEY (collection_uuid) REFERENCES collection (uuid) ON DELETE CASCADE
 );
@@ -457,13 +457,13 @@ CREATE TABLE book_to_collection (
 CREATE INDEX idx_book_to_collection_book ON book_to_collection (book_uuid);
 
 CREATE TABLE book_to_series (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  series_uuid text NOT NULL,
-  book_uuid text NOT NULL,
-  position real,
-  featured boolean NOT NULL DEFAULT 1,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  series_uuid TEXT NOT NULL,
+  book_uuid TEXT NOT NULL,
+  position REAL,
+  featured BOOLEAN NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (series_uuid) REFERENCES "series" (uuid) ON DELETE CASCADE,
   FOREIGN KEY (book_uuid) REFERENCES book (uuid) ON DELETE CASCADE
 );
@@ -471,11 +471,11 @@ CREATE TABLE book_to_series (
 CREATE INDEX idx_book_to_series_book ON book_to_series (book_uuid);
 
 CREATE TABLE book_to_tag (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  tag_uuid text NOT NULL,
-  book_uuid text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  tag_uuid TEXT NOT NULL,
+  book_uuid TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (book_uuid) REFERENCES book (uuid) ON DELETE CASCADE,
   FOREIGN KEY (tag_uuid) REFERENCES "tag" (uuid) ON DELETE CASCADE
 );
@@ -483,29 +483,29 @@ CREATE TABLE book_to_tag (
 CREATE INDEX idx_book_to_tag_book ON book_to_tag (book_uuid);
 
 CREATE TABLE collection_to_user (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  user_id text NOT NULL,
-  collection_uuid text NOT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  user_id TEXT NOT NULL,
+  collection_uuid TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (collection_uuid) REFERENCES "collection" (uuid) ON DELETE CASCADE,
-  FOREIGN KEY (user_id) REFERENCES USER (id) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_collection_to_user_collection ON collection_to_user (collection_uuid);
 
 CREATE TABLE device_authorization (
-  id text PRIMARY KEY DEFAULT (uuid ()),
-  device_code text NOT NULL UNIQUE,
-  user_code text NOT NULL UNIQUE,
-  status text NOT NULL DEFAULT 'pending',
-  approved_by_user_id text,
-  interval_seconds integer NOT NULL DEFAULT 5,
-  expires_at text NOT NULL,
-  last_polled_at text,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (approved_by_user_id) REFERENCES USER (id) ON DELETE SET NULL
+  id TEXT PRIMARY KEY DEFAULT (uuid ()),
+  device_code TEXT NOT NULL UNIQUE,
+  user_code TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'pending',
+  approved_by_user_id TEXT,
+  interval_seconds INTEGER NOT NULL DEFAULT 5,
+  expires_at TEXT NOT NULL,
+  last_polled_at TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (approved_by_user_id) REFERENCES user (id) ON DELETE SET NULL
 );
 
 CREATE TRIGGER device_authorization_update_trigger AFTER
@@ -521,12 +521,12 @@ END;
 CREATE INDEX device_authorization_expires_at_idx ON device_authorization (expires_at);
 
 CREATE TABLE import_rule (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  kind text NOT NULL CHECK (kind IN ('watch', 'ignore')),
-  path text NOT NULL,
-  import_mode text DEFAULT NULL,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  kind TEXT NOT NULL CHECK (kind IN ('watch', 'ignore')),
+  path TEXT NOT NULL,
+  import_mode TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   source text NOT NULL DEFAULT 'user' CHECK (
     source IN (
       'user',
@@ -536,7 +536,7 @@ CREATE TABLE import_rule (
     )
   ),
   book_uuid text DEFAULT NULL REFERENCES book (uuid) ON DELETE SET NULL,
-  epub2_import_strategy text DEFAULT NULL
+  epub2_import_strategy TEXT DEFAULT NULL
 );
 
 CREATE TRIGGER import_rule_update_trigger AFTER
@@ -552,14 +552,14 @@ END;
 CREATE INDEX idx_import_rule_book_uuid ON import_rule (book_uuid);
 
 CREATE TABLE user_book_rating (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  user_id text NOT NULL,
-  book_uuid text NOT NULL,
-  rating real,
-  review text,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES USER (id) ON DELETE CASCADE,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  user_id TEXT NOT NULL,
+  book_uuid TEXT NOT NULL,
+  rating REAL,
+  review TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE,
   FOREIGN KEY (book_uuid) REFERENCES book (uuid) ON DELETE CASCADE,
   UNIQUE (user_id, book_uuid),
   CHECK (
@@ -579,13 +579,13 @@ WHERE
 END;
 
 CREATE TABLE user_settings (
-  uuid text PRIMARY KEY NOT NULL DEFAULT (uuid ()),
-  user_id text NOT NULL,
-  name text NOT NULL,
-  value text,
-  created_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at text NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES USER (id) ON DELETE CASCADE,
+  uuid TEXT PRIMARY KEY NOT NULL DEFAULT (uuid ()),
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  value TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE,
   UNIQUE (user_id, name)
 );
 
@@ -803,11 +803,11 @@ CREATE TABLE import_rule_to_collection (
 );
 
 CREATE TABLE "kysely_migration" (
-  "name" varchar(255) NOT NULL PRIMARY KEY,
-  "timestamp" varchar(255) NOT NULL
+  "name" varchar(255) not null primary key,
+  "timestamp" varchar(255) not null
 );
 
 CREATE TABLE "kysely_migration_lock" (
-  "id" varchar(255) NOT NULL PRIMARY KEY,
-  "is_locked" integer DEFAULT 0 NOT NULL
+  "id" varchar(255) not null primary key,
+  "is_locked" integer default 0 not null
 );
