@@ -595,7 +595,7 @@ export async function deleteAssets(
                 continue
               }
 
-              await rm(join(bookDir, content), { force: true })
+              await rm(join(bookDir, content), { force: true, recursive: true })
             }
           }),
         )
