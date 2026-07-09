@@ -35,8 +35,8 @@ void describe("Watcher", () => {
       "Book 2",
     )
 
-    const { deleteAssets } = await import("@/assets/fs")
-    const results = await deleteAssets(book1!)
+    const { shouldDeleteFiles } = await import("@/assets/fs")
+    const results = await shouldDeleteFiles(book1!)
     assert.strictEqual(results.length, 1)
     assert.strictEqual(results[0]?.removed, false)
     assert.match(results[0].reason ?? "", /is used by the readaloud of Book 2/)

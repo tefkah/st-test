@@ -12,7 +12,7 @@ import { useForm } from "@mantine/form"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 
-import { getReferencePathsAction } from "@/actions/getReferencePathsAction"
+import { getPathsThatWontBeDeleted } from "@/actions/getReferencePathsAction"
 import { type BookWithRelations } from "@/database/books"
 import { useDeleteBookMutation } from "@/store/api"
 
@@ -41,21 +41,30 @@ export function DeleteBookModal({ isOpen, onClose, book }: Props) {
     [book],
   )
 
-  const [referencePaths, setReferencePaths] = useState<string[] | null>(null)
+  const [undeleted, setUndeletedPaths] = useState<
+    { filepath: string; reason: string }[] | null
+  >(null)
 
   useEffect(() => {
     if (!isOpen || candidatePaths.length === 0) {
-      setReferencePaths(null)
+      setUndeletedPaths(null)
       return
     }
     let cancelled = false
-    void getReferencePathsAction(candidatePaths).then((result) => {
-      if (!cancelled) setReferencePaths(result)
+    void getPathsThatWontBeDeleted([book.uuid]).then((result) => {
+      if (!cancelled)
+        setUndeletedPaths(
+          result
+            .map((r) => r.paths)
+            .flat()
+            .filter((p) => !p.removed)
+            .map((p) => ({ filepath: p.filepath, reason: p.reason ?? "" })),
+        )
     })
     return () => {
       cancelled = true
     }
-  }, [isOpen, candidatePaths])
+  }, [isOpen, book.uuid, candidatePaths.length])
 
   const router = useRouter()
   return (
@@ -75,15 +84,18 @@ export function DeleteBookModal({ isOpen, onClose, book }: Props) {
           Files in your assets folder will be deleted. Files in your watch
           folders (reference imports) are left on disk.
         </Text>
-        {referencePaths && referencePaths.length > 0 && (
+        {undeleted && undeleted.length > 0 && (
           <Stack gap="xs">
             <Text size="sm" fw={500}>
               These files will remain on disk:
             </Text>
             <List size="sm" spacing={4}>
-              {referencePaths.map((p) => (
-                <List.Item key={p}>
-                  <Code>{p}</Code>
+              {undeleted.map((p) => (
+                <List.Item key={p.filepath}>
+                  <Code>{p.filepath}</Code>
+                  <Text size="sm" c="dimmed">
+                    {p.reason}
+                  </Text>
                 </List.Item>
               ))}
             </List>

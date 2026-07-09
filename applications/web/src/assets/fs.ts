@@ -14,6 +14,7 @@ import { dirname, join } from "node:path"
 
 import { AsyncMutex } from "@esfx/async-mutex"
 import { reflinkFile } from "@reflink/reflink"
+import { sql } from "kysely"
 import { jsonArrayFrom } from "kysely/helpers/sqlite"
 
 import { getFileChunks } from "@storyteller-platform/fs"
@@ -430,11 +431,17 @@ export async function filepathIsUsedByOtherBook(bookUuid: UUID) {
           .innerJoin("book as b", "audiobook.bookUuid", "b.uuid")
           .select(["audiobook.bookUuid", "b.title", "audiobook.filepath"])
           .where("bookUuid", "!=", bookUuid)
-          .where("audiobook.filepath", "in", [
-            eb.ref("r.filepath"),
-            eb.ref("e.filepath"),
-            eb.ref("a.filepath"),
-          ]),
+          .where(
+            // sometimes audiobook paths are stored with a trailing slash
+            // easiest way is to just remove all slashes and compare
+            sql<string>`replace(audiobook.filepath, '/', '')`,
+            "in",
+            [
+              eb.ref("r.filepath"),
+              eb.ref("e.filepath"),
+              sql<string>`replace(a.filepath, '/', '')`,
+            ],
+          ),
       ).as("audiobooksWithSameFilepath"),
     ])
     .where("book.uuid", "=", bookUuid)
@@ -453,6 +460,84 @@ type RemovalResult = {
   type: "readaloud" | "ebook" | "audiobook"
 }
 
+const getReason = (
+  message: string,
+  type: "readaloud" | "ebook" | "audiobook",
+  filepath: string,
+  title: string,
+) => `Not removing "${title}"'s ${type} file at ${filepath}: ${message}`
+
+/**
+ * this is kind of wack, but basically:
+ * if this book is pointing to files inside of the asset dir,
+ * but which are not inside of its own directory,
+ * AND no other book is using them, then we can and should remove that file
+ * this is not a situation that _should_ happen, but it does, and we need to handle it
+ *
+ * TODO: make it easier to surface this situation to the user
+ * I dont think this should throw per se
+ */
+export async function shouldDeleteFiles(
+  book: BookWithRelations,
+): Promise<RemovalResult[]> {
+  const bookDir = getInternalBookDirectory(book)
+
+  const otherBooks = await filepathIsUsedByOtherBook(book.uuid)
+  const filesToRemove = [
+    ...(book.readaloud?.filepath
+      ? [{ type: "readaloud", filepath: book.readaloud.filepath }]
+      : []),
+    ...(book.ebook?.filepath
+      ? [{ type: "ebook", filepath: book.ebook.filepath }]
+      : []),
+    ...(book.audiobook?.filepath
+      ? [{ type: "audiobook", filepath: book.audiobook.filepath }]
+      : []),
+  ] as Pick<RemovalResult, "filepath" | "type">[]
+
+  return filesToRemove.map(({ filepath, type }): RemovalResult => {
+    if (!pathBelongsTo(ASSETS_DIR, filepath)) {
+      const reason = `is not in the asset directory`
+      return { removed: false, reason, filepath, type }
+    }
+
+    if (pathBelongsTo(bookDir, filepath) && otherBooks.length === 0) {
+      const reason = `is in "${book.title}"'s book dir, which has already been removed`
+      return { removed: false, reason, filepath, type }
+    }
+
+    const readaloudsUsingFile = otherBooks.flatMap((b) =>
+      b.readaloudsWithSameFilepath.length === 0
+        ? []
+        : b.readaloudsWithSameFilepath,
+    )
+    if (readaloudsUsingFile.length > 0) {
+      const reason = `is used by the readaloud of ${readaloudsUsingFile[0]?.title}`
+      return { removed: false, reason, filepath, type }
+    }
+
+    const ebooksUsingFile = otherBooks.flatMap((b) =>
+      b.ebooksWithSameFilepath.length === 0 ? [] : b.ebooksWithSameFilepath,
+    )
+    if (ebooksUsingFile.length > 0) {
+      const reason = `is used by the ebook of ${ebooksUsingFile[0]?.title}`
+
+      return { removed: false, reason, filepath, type }
+    }
+
+    const audiobooksUsingFile = otherBooks.flatMap((b) =>
+      b.audiobooksWithSameFilepath.length === 0
+        ? []
+        : b.audiobooksWithSameFilepath,
+    )
+    if (audiobooksUsingFile.length > 0) {
+      const reason = `is used by the audiobook of ${audiobooksUsingFile[0]?.title}`
+      return { removed: false, reason, filepath, type }
+    }
+
+    return { removed: true, reason: null, filepath, type }
+  })
+}
 /**
  * Library-owned assets are deleted. Reference-mode
  * source files (ebook/audiobook outside ASSETS_DIR) are left on disk.
@@ -466,102 +551,64 @@ export async function deleteAssets(
 ): Promise<RemovalResult[]> {
   const bookDir = getInternalBookDirectory(book)
 
-  // check if filepath is used by any other book
-  const otherBooks = await filepathIsUsedByOtherBook(book.uuid)
+  const results = await shouldDeleteFiles(book)
 
-  // can safely remove asset dir
-  if (otherBooks.length === 0) {
-    suppressPrefix(bookDir)
-    await rm(bookDir, { recursive: true, force: true })
-    unsuppressPrefix(bookDir)
+  const canRemoveEverything = results.every((r) => r.removed)
+
+  results.forEach((r) => {
+    if (!r.removed && r.reason) {
+      logger.warn(getReason(r.reason, r.type, r.filepath, book.title))
+    }
+  })
+
+  for (const result of results) {
+    if (result.removed) {
+      suppressPrefix(result.filepath)
+      await rm(result.filepath, { force: true })
+      unsuppressPrefix(result.filepath)
+    }
   }
 
-  const filesToRemove = [
-    ...(book.readaloud?.filepath
-      ? [{ type: "readaloud", filepath: book.readaloud.filepath }]
-      : []),
-    ...(book.ebook?.filepath
-      ? [{ type: "ebook", filepath: book.ebook.filepath }]
-      : []),
-    ...(book.audiobook?.filepath
-      ? [{ type: "audiobook", filepath: book.audiobook.filepath }]
-      : []),
-  ] as Pick<RemovalResult, "filepath" | "type">[]
+  try {
+    suppressPrefix(bookDir)
+    // can safely remove asset dir
+    if (canRemoveEverything) {
+      await rm(bookDir, { recursive: true, force: true })
+    } else {
+      // this is annoying, we need to remove everything in the asset dir except for the assets that are used by other books
+      const remainingAssetTypes = results
+        .filter((r) => !r.removed)
+        .map((r) => r.type)
+      try {
+        const assetDirContents = await readdir(bookDir)
 
-  /**
-   * this is kind of wack, but basically:
-   * if this book is pointing to files inside of the asset dir,
-   * but which are not inside of its own directory,
-   * AND no other book is using them, then we can and should remove that file
-   * this is not a situation that _should_ happen, but it does, and we need to handle it
-   *
-   * TODO: make it easier to surface this situation to the user
-   * I dont think this should throw per se
-   */
-  const results = await Promise.all(
-    filesToRemove.map(async ({ filepath, type }): Promise<RemovalResult> => {
-      const getReason = (message: string) =>
-        `Not removing "${book.title}"'s ${type} file at ${filepath}: ${message}`
+        await Promise.all(
+          assetDirContents.map(async (content) => {
+            for (const remainingType of remainingAssetTypes) {
+              if (content === "audio" && remainingType === "audiobook") {
+                continue
+              }
+              if (content === "ebook" && remainingType === "ebook") {
+                continue
+              }
+              if (content === "readaloud" && remainingType === "readaloud") {
+                continue
+              }
 
-      if (!pathBelongsTo(ASSETS_DIR, filepath)) {
-        const reason = getReason(`is not in the asset dir`)
-        // not warn worthy
-        logger.debug(reason)
-        return { removed: false, reason, filepath, type }
-      }
-
-      if (pathBelongsTo(bookDir, filepath) && otherBooks.length === 0) {
-        const reason = getReason(
-          `is in "${book.title}"'s book dir, which has already been removed`,
+              await rm(join(bookDir, content), { force: true })
+            }
+          }),
         )
-        // not warn worthy
-        logger.debug(reason)
-        return { removed: false, reason, filepath, type }
+      } catch (e) {
+        if (!(e instanceof Error && "code" in e && e.code === "ENOENT")) {
+          throw e
+        }
+        // pass, the asset dir is already gone
       }
-
-      const readaloudsUsingFile = otherBooks.flatMap((b) =>
-        b.readaloudsWithSameFilepath.length === 0
-          ? []
-          : b.readaloudsWithSameFilepath,
-      )
-      if (readaloudsUsingFile.length > 0) {
-        const reason = getReason(
-          `is used by the readaloud of ${readaloudsUsingFile[0]?.title} books`,
-        )
-        logger.warn(reason)
-        return { removed: false, reason, filepath, type }
-      }
-
-      const ebooksUsingFile = otherBooks.flatMap((b) =>
-        b.ebooksWithSameFilepath.length === 0 ? [] : b.ebooksWithSameFilepath,
-      )
-      if (ebooksUsingFile.length > 0) {
-        const reason = getReason(
-          `is used by the ebook of ${ebooksUsingFile[0]?.title} books`,
-        )
-        logger.warn(reason)
-        return { removed: false, reason, filepath, type }
-      }
-
-      const audiobooksUsingFile = otherBooks.flatMap((b) =>
-        b.audiobooksWithSameFilepath.length === 0
-          ? []
-          : b.audiobooksWithSameFilepath,
-      )
-      if (audiobooksUsingFile.length > 0) {
-        const reason = getReason(
-          `is used by the audiobook of ${audiobooksUsingFile[0]?.title} books`,
-        )
-        logger.warn(reason)
-        return { removed: false, reason, filepath, type }
-      }
-
-      suppressPrefix(filepath)
-      await rm(filepath, { force: true })
-      unsuppressPrefix(filepath)
-      return { removed: true, reason: null, filepath, type }
-    }),
-  )
+    }
+  } finally {
+    unsuppressPrefix(bookDir)
+  }
 
   await deleteCachedCoverImages(book.uuid)
 

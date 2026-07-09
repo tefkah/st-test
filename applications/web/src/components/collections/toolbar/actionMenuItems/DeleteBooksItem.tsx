@@ -15,9 +15,9 @@ import { useDisclosure } from "@mantine/hooks"
 import { IconBooksOff } from "@tabler/icons-react"
 import { useEffect, useMemo, useState } from "react"
 
-import { getReferencePathsAction } from "@/actions/getReferencePathsAction"
+import { getPathsThatWontBeDeleted } from "@/actions/getReferencePathsAction"
 import { type BookWithRelations } from "@/database/books"
-import { usePermissions } from "@/hooks/usePermissions"
+// import { usePermissions } from "@/hooks/usePermissions"
 import { useDeleteBooksMutation, useListBooksQuery } from "@/store/api"
 import { type UUID } from "@/uuid"
 
@@ -40,7 +40,7 @@ export function DeleteBooksItem({ selected, onCommit }: Props) {
 
   const [isOpen, { open, close }] = useDisclosure()
 
-  const permissions = usePermissions()
+  // const permissions = usePermissions()
 
   const [deleteBooks] = useDeleteBooksMutation()
 
@@ -62,48 +62,56 @@ export function DeleteBooksItem({ selected, onCommit }: Props) {
     [books],
   )
 
-  const [externalPathSet, setExternalPathSet] = useState<Set<string> | null>(
-    null,
-  )
+  const [undeleted, setUndeletedGroups] = useState<{
+    [key: UUID]: {
+      title: string
+      paths: { filepath: string; reason: string }[]
+    }
+  } | null>(null)
 
   useEffect(() => {
     if (!isOpen || allCandidatePaths.length === 0) {
-      setExternalPathSet(null)
+      setUndeletedGroups(null)
       return
     }
     let cancelled = false
-    void getReferencePathsAction(allCandidatePaths).then((result) => {
-      if (!cancelled) setExternalPathSet(new Set(result))
+    void getPathsThatWontBeDeleted(Array.from(selected)).then((result) => {
+      if (!cancelled)
+        setUndeletedGroups(
+          result.reduce<{
+            [key: UUID]: {
+              title: string
+              paths: { filepath: string; reason: string }[]
+            }
+          }>((acc, r) => {
+            const paths = r.paths
+              .filter((p) => !p.removed)
+              .map((p) => ({ filepath: p.filepath, reason: p.reason ?? "" }))
+            if (paths.length === 0) {
+              return acc
+            }
+
+            acc[r.book.uuid] = {
+              title: r.book.title,
+              paths,
+            }
+            return acc
+          }, {}),
+        )
     })
     return () => {
       cancelled = true
     }
-  }, [isOpen, allCandidatePaths])
+  }, [isOpen, allCandidatePaths.length, selected])
 
-  const referenceGroups = useMemo(() => {
-    if (!externalPathSet) return []
-    return books
-      .map((book) => ({
-        uuid: book.uuid,
-        title: book.title,
-        paths: [
-          book.ebook?.filepath,
-          book.audiobook?.filepath,
-          book.readaloud?.filepath,
-        ].filter((p): p is string => !!p && externalPathSet.has(p)),
-      }))
-      .filter((group) => group.paths.length > 0)
-  }, [books, externalPathSet])
-
-  const totalReferenceFiles = referenceGroups.reduce(
+  const totalUndeletedBooks = Object.keys(undeleted ?? {}).reduce(
+    (sum, group) => sum + group.length,
+    0,
+  )
+  const totalUndeletedFiles = Object.values(undeleted ?? {}).reduce(
     (sum, group) => sum + group.paths.length,
     0,
   )
-
-  if (!permissions?.bookDelete) {
-    return null
-  }
-
   return (
     <>
       <Modal
@@ -121,24 +129,27 @@ export function DeleteBooksItem({ selected, onCommit }: Props) {
             Library-owned files will be deleted. Files in your watch folders
             (reference imports) are left on disk.
           </Text>
-          {referenceGroups.length > 0 && (
+          {totalUndeletedBooks > 0 && (
             <Stack gap="xs">
               <Text size="sm" fw={500}>
-                {totalReferenceFiles} file{totalReferenceFiles === 1 ? "" : "s"}{" "}
-                across {referenceGroups.length} book
-                {referenceGroups.length === 1 ? "" : "s"} will remain on disk:
+                {totalUndeletedFiles} file{totalUndeletedFiles === 1 ? "" : "s"}{" "}
+                across {totalUndeletedBooks} book
+                {totalUndeletedBooks === 1 ? "" : "s"} will remain on disk:
               </Text>
               <ScrollArea.Autosize mah={200}>
                 <Stack gap="xs">
-                  {referenceGroups.map((group) => (
-                    <Stack key={group.uuid} gap={2}>
+                  {Object.entries(undeleted ?? {}).map(([uuid, book]) => (
+                    <Stack key={uuid} gap={2}>
                       <Text size="sm" fw={500}>
-                        {group.title}
+                        {book.title}
                       </Text>
                       <List size="sm" spacing={2}>
-                        {group.paths.map((p) => (
-                          <List.Item key={p}>
-                            <Code>{p}</Code>
+                        {book.paths.map((path) => (
+                          <List.Item key={`${uuid}-${path.filepath}`}>
+                            <Code>{path.filepath}</Code>
+                            <Text size="xs" c="dimmed">
+                              {path.reason}
+                            </Text>
                           </List.Item>
                         ))}
                       </List>
