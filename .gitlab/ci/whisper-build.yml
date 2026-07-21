@@ -22,7 +22,8 @@
       https://github.com/ggml-org/whisper.cpp.git whisper-src
     - cd whisper-src && git apply
       ${CI_PROJECT_DIR}/scripts/whisper-server-config.patch && git apply
-      ${CI_PROJECT_DIR}/scripts/whisper-utf8-json-fix.patch && cd ..
+      ${CI_PROJECT_DIR}/scripts/whisper-utf8-json-fix.patch && git apply
+      ${CI_PROJECT_DIR}/scripts/whisper-sycl-compat-fix.patch && cd ..
     - cd whisper-src
     - |
       if [ "$LEGACY" = "1" ]; then
