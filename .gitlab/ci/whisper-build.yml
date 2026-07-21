@@ -414,7 +414,13 @@ build-whisper-linux-x64-rocm-legacy:
     - |
       if ($env:EXTRA_DIST_FILES) {
         foreach ($f in ($env:EXTRA_DIST_FILES -split ';')) {
-          if (Test-Path $f) { Copy-Item $f dist\bin\ }
+          if (Test-Path $f -PathType Container) {
+            Copy-Item $f dist\bin\ -Recurse
+          } elseif (Test-Path $f) {
+            Copy-Item $f dist\bin\
+          } else {
+            Write-Host "EXTRA_DIST_FILES entry not found, skipping: $f"
+          }
         }
       }
     - tar -czvf "whisper-cpp-$env:VARIANT.tar.gz" -C dist .
@@ -470,10 +476,10 @@ build-whisper-linux-x64-rocm-legacy:
       $env:MSYSTEM = "UCRT64"
       $env:CHERE_INVOKING = "1"
       $cmds = @(
-        'git clone --depth 1 --branch "v${WHISPER_UPSTREAM_VERSION}" https://github.com/ggml-org/whisper.cpp.git whisper-src'
+        'git clone --depth 1 --branch "v${WHISPER_UPSTREAM_VERSION}" -c core.autocrlf=false https://github.com/ggml-org/whisper.cpp.git whisper-src'
         'cd whisper-src'
-        'git apply ../scripts/whisper-server-config.patch'
-        'git apply ../scripts/whisper-utf8-json-fix.patch'
+        'git apply --ignore-whitespace ../scripts/whisper-server-config.patch'
+        'git apply --ignore-whitespace ../scripts/whisper-utf8-json-fix.patch'
         'cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF ${CMAKE_FLAGS}'
         'cmake --build build -j $(nproc)'
         '(cp /ucrt64/bin/libgcc_s_seh-1.dll /ucrt64/bin/libstdc++-6.dll /ucrt64/bin/libwinpthread-1.dll build/bin/ 2>/dev/null; true)'
@@ -504,8 +510,10 @@ build-whisper-linux-x64-rocm-legacy:
       core.autocrlf=false https://github.com/ggml-org/whisper.cpp.git
       whisper-src
     - cd whisper-src
-    - git apply $env:CI_PROJECT_DIR/scripts/whisper-server-config.patch
-    - git apply $env:CI_PROJECT_DIR/scripts/whisper-utf8-json-fix.patch
+    - git apply --ignore-whitespace
+      $env:CI_PROJECT_DIR/scripts/whisper-server-config.patch
+    - git apply --ignore-whitespace
+      $env:CI_PROJECT_DIR/scripts/whisper-utf8-json-fix.patch
     - |
       $flags = @("-B", "build", "-G", $env:CMAKE_GENERATOR, "-DBUILD_SHARED_LIBS=OFF")
       if ($env:CMAKE_FLAGS) { $flags += ($env:CMAKE_FLAGS -split '\s+') }
@@ -596,75 +604,67 @@ build-whisper-windows-x64-cuda-11.8.0:
     CUDA_VERSION: "11.8.0"
     CUDA_MAJOR_MINOR: "11.8"
     CUDA_INSTALLER_URL: "https://developer.download.nvidia.com/compute/cuda/11.8.0/local_installers/cuda_11.8.0_522.06_windows.exe"
+    # nvcc 11.8 rejects the VS2022 host compiler without these (same flags as
+    # whisper.cpp's own windows-cublas CI)
+    CUDAFLAGS:
+      "-allow-unsupported-compiler -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
+      -D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR"
 
 # Windows ROCm/HIP build for AMD GPUs
-# needs VS Build Tools for the linker and Windows SDK headers, but uses ROCm's
-# clang (which auto-discovers them) instead of cl.exe
-# find the HIP SDK installer at https://www.amd.com/en/developer/resources/rocm-hub/hip-sdk.html
+# uses AMD's portable TheRock SDK tarball (https://github.com/ROCm/TheRock):
+# no installer process at all, just download + extract + build with the
+# bundled clang. the old AMD-Software-PRO installer is a GUI app even in
+# "-install" mode and never completes on headless CI runners.
+# stable tarballs (per gfx family): https://repo.amd.com/rocm/tarball/
+# nightly multi-arch (gfx103X/110X/115X/120X in one archive):
+#   https://rocm.nightlies.amd.com/tarball-multi-arch/
+# windows targets are rdna3 only: amd dropped rdna1/2 from windows hip
+# runtime support in rocm 7.x, and cdna parts have no windows driver.
+# rdna2 users are covered by the vulkan build instead.
 
 build-whisper-windows-x64-rocm:
   extends: .whisper-build-msvc-windows
+  timeout: 3h
   variables:
     VARIANT: "windows-x64-rocm"
-    ROCM_VERSION: "6.4.2"
-    AMDGPU_TARGETS: "gfx906;gfx908;gfx90a;gfx942;gfx1030;gfx1100;gfx1101;gfx1102"
-    HIP_SDK_URL: "https://download.amd.com/developer/eula/rocm-hub/AMD-Software-PRO-Edition-25.Q3-WinSvr2022-For-HIP.exe"
+    CMAKE_GENERATOR: "Ninja"
+    THEROCK_URL: "https://repo.amd.com/rocm/tarball/therock-dist-windows-gfx110X-all-7.13.0.tar.gz"
+    GPU_TARGETS: "gfx1100;gfx1101;gfx1102"
   before_script:
     - !reference [.whisper-windows-install-msvc, before_script]
-    # no vcvarsall - ROCm's clang finds the Windows SDK on its own
+    # no vcvarsall - ROCm's clang finds the MSVC STL and Windows SDK on its own
     - |
-      $rocmBase = 'C:\Program Files\AMD\ROCm'
-      if (-not (Test-Path $rocmBase)) {
-        if (-not $env:HIP_SDK_URL) {
-          Write-Error "HIP_SDK_URL variable must be set to the AMD HIP SDK installer URL"
+      $rocm = 'C:\opt\rocm'
+      if (-not (Test-Path "$rocm\lib\llvm\bin\clang.exe")) {
+        Write-Host "Downloading TheRock ROCm SDK..."
+        curl.exe -sSL --retry 3 -o "$env:TEMP\therock.tar.gz" $env:THEROCK_URL
+        $size = [math]::Round((Get-Item "$env:TEMP\therock.tar.gz").Length / 1MB, 1)
+        Write-Host "Downloaded SDK tarball: $size MB"
+        if ($size -lt 100) {
+          Write-Error "SDK tarball too small ($size MB) - check THEROCK_URL"
           exit 1
         }
-        Write-Host "Installing AMD HIP SDK..."
-        curl.exe --progress-bar -o "$env:TEMP\hip_installer.exe" -L $env:HIP_SDK_URL
-        $size = [math]::Round((Get-Item "$env:TEMP\hip_installer.exe").Length / 1MB, 1)
-        Write-Host "Downloaded installer: $size MB"
-        if ($size -lt 10) {
-          Write-Error "Installer too small ($size MB) - download may have returned an error page instead of the binary. Check the HIP_SDK_URL."
-          exit 1
-        }
-        # amd installers vary between /S (nsis) and -install (amd format)
-        Start-Process "$env:TEMP\hip_installer.exe" -ArgumentList '-install' -NoNewWindow -Wait
-        if (-not (Test-Path $rocmBase)) {
-          Write-Error "HIP SDK installation failed, trying again?"
-          Start-Process "$env:TEMP\hip_installer.exe"-ArgumentList '-install'  -NoNewWindow  -Wait
-          if (-not (Test-Path $rocmBase)) {
-            Write-Error "HIP SDK installation failed, giving up."
-            Write-Error "Listing C:\Program Files\AMD contents:"
-            Get-ChildItem 'C:\Program Files\AMD' -Recurse -Depth 3 -ErrorAction SilentlyContinue |
-              ForEach-Object { Write-Host "  $($_.FullName)" }
-            Write-Error "Listing C:\AMD contents:"
-            Get-ChildItem 'C:\AMD' -Recurse -Depth 3 -ErrorAction SilentlyContinue |
-              ForEach-Object { Write-Host "  $($_.FullName)" }
-            exit 1
-          }
-        }
+        New-Item -ItemType Directory -Force -Path $rocm | Out-Null
+        tar -xzf "$env:TEMP\therock.tar.gz" -C $rocm
+        Remove-Item "$env:TEMP\therock.tar.gz"
       }
+      & "$rocm\lib\llvm\bin\clang.exe" --version
+      $env:HIP_PATH = $rocm
+      $env:HIP_PLATFORM = 'amd'
+      $env:CMAKE_PREFIX_PATH = $rocm
+      $env:Path = "$rocm\bin;$env:Path"
+      $env:CMAKE_FLAGS = "-DGGML_HIP=ON -DCMAKE_BUILD_TYPE=Release " +
+        "-DCMAKE_C_COMPILER=C:/opt/rocm/lib/llvm/bin/clang.exe " +
+        "-DCMAKE_CXX_COMPILER=C:/opt/rocm/lib/llvm/bin/clang++.exe " +
+        "-DGPU_TARGETS=$env:GPU_TARGETS"
     - |
-      # find clang.exe in known AMD installation locations
-      $clangExe = $null
-      foreach ($base in @('C:\Program Files\AMD', 'C:\AMD')) {
-        if (-not (Test-Path $base)) { continue }
-        $clangExe = Get-ChildItem $base -Recurse -Filter 'clang.exe' -ErrorAction SilentlyContinue |
-          Where-Object { $_.FullName -match 'ROCm|HIP' } |
-          Select-Object -First 1
-        if ($clangExe) { break }
-      }
-      if (-not $clangExe) {
-        Write-Host "Listing C:\Program Files\AMD contents:"
-        Get-ChildItem 'C:\Program Files\AMD' -Recurse -Depth 3 -ErrorAction SilentlyContinue |
-          ForEach-Object { Write-Host "  $($_.FullName)" }
-        Write-Error "Could not find ROCm clang.exe after installation"
-        exit 1
-      }
-      $hipPath = $clangExe.DirectoryName | Split-Path
-      Write-Host "Using ROCm at: $hipPath"
-      $env:CC = "$hipPath\bin\clang.exe"
-      $env:CXX = "$hipPath\bin\clang++.exe"
-      $env:CMAKE_PREFIX_PATH = "$hipPath"
-      $env:Path = "$hipPath\bin;$env:Path"
-      $env:CMAKE_FLAGS = "-DGGML_HIP=ON -DAMDGPU_TARGETS=$env:AMDGPU_TARGETS"
+      # ship the blas dlls + tensile kernel libraries next to the binaries,
+      # like llama.cpp's windows hip releases do
+      $rocm = 'C:\opt\rocm'
+      $dlls = Get-ChildItem "$rocm\bin" -Filter '*.dll' |
+        Where-Object { $_.Name -match 'rocblas|hipblas' } |
+        ForEach-Object { $_.FullName }
+      $dirs = @("$rocm\bin\rocblas", "$rocm\bin\hipblaslt") |
+        Where-Object { Test-Path $_ }
+      $env:EXTRA_DIST_FILES = (@($dlls) + @($dirs)) -join ';'
+      Write-Host "EXTRA_DIST_FILES: $env:EXTRA_DIST_FILES"

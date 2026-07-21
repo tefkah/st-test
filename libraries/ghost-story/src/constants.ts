@@ -26,10 +26,12 @@ export const BUILD_VARIANTS = [
   "linux-x64-cpu-legacy",
   "linux-arm64-cpu",
   "windows-x64-cpu",
+  "windows-x64-blas",
   "windows-x64-cuda-13.1.0",
   "windows-x64-cuda-12.9.0",
   "windows-x64-cuda-11.8.0",
   "windows-x64-vulkan",
+  "windows-x64-rocm",
 ] as const
 
 export type BuildVariant = (typeof BUILD_VARIANTS)[number]
