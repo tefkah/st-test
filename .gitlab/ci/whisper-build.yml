@@ -480,7 +480,7 @@ build-whisper-linux-x64-rocm-legacy:
         'cd whisper-src'
         'git apply --ignore-whitespace ../scripts/whisper-server-config.patch'
         'git apply --ignore-whitespace ../scripts/whisper-utf8-json-fix.patch'
-        'cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF ${CMAKE_FLAGS}'
+        'cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_AVX512=OFF ${CMAKE_FLAGS}'
         'cmake --build build -j $(nproc)'
         '(cp /ucrt64/bin/libgcc_s_seh-1.dll /ucrt64/bin/libstdc++-6.dll /ucrt64/bin/libwinpthread-1.dll build/bin/ 2>/dev/null; true)'
       )
@@ -492,6 +492,7 @@ build-whisper-linux-x64-rocm-legacy:
 .whisper-build-msvc-windows:
   needs: []
   stage: whisper-build
+  timeout: 3h
   tags: [saas-windows-medium-amd64]
   variables:
     WHISPER_UPSTREAM_VERSION: "1.8.3"
@@ -515,7 +516,7 @@ build-whisper-linux-x64-rocm-legacy:
     - git apply --ignore-whitespace
       $env:CI_PROJECT_DIR/scripts/whisper-utf8-json-fix.patch
     - |
-      $flags = @("-B", "build", "-G", $env:CMAKE_GENERATOR, "-DBUILD_SHARED_LIBS=OFF")
+      $flags = @("-B", "build", "-G", $env:CMAKE_GENERATOR, "-DBUILD_SHARED_LIBS=OFF", "-DGGML_NATIVE=OFF", "-DGGML_AVX512=OFF")
       if ($env:CMAKE_FLAGS) { $flags += ($env:CMAKE_FLAGS -split '\s+') }
       & cmake $flags
     - cmake --build build --config Release -j $env:NUMBER_OF_PROCESSORS
@@ -645,8 +646,21 @@ build-whisper-windows-x64-rocm:
           exit 1
         }
         New-Item -ItemType Directory -Force -Path $rocm | Out-Null
-        tar -xzf "$env:TEMP\therock.tar.gz" -C $rocm
+        # the archive nests everything under a therock-dist-windows-* dir;
+        # symlink entries can fail to extract on windows, which is tolerable
+        # as long as the toolchain itself lands, so don't fail on tar's exit
+        tar -xzf "$env:TEMP\therock.tar.gz" -C $rocm --strip-components 1
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host "tar exited with $LASTEXITCODE; continuing if the toolchain is intact"
+        }
         Remove-Item "$env:TEMP\therock.tar.gz"
+      }
+      if (-not (Test-Path "$rocm\lib\llvm\bin\clang.exe")) {
+        Write-Host "clang.exe not at expected path, listing ${rocm}:"
+        Get-ChildItem $rocm -Depth 2 -ErrorAction SilentlyContinue |
+          ForEach-Object { Write-Host "  $($_.FullName)" }
+        Write-Error "TheRock SDK layout unexpected - clang.exe missing"
+        exit 1
       }
       & "$rocm\lib\llvm\bin\clang.exe" --version
       $env:HIP_PATH = $rocm
