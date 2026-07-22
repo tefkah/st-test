@@ -551,7 +551,11 @@ build-whisper-windows-x64-blas:
 .whisper-build-cuda-windows:
   extends: .whisper-build-msvc-windows
   variables:
-    CMAKE_FLAGS: "-DGGML_CUDA=ON"
+    # ggml's default arch list compiles SASS for every supported arch, which
+    # takes 3h+ on the 2-vcpu windows runners. pin a lean list instead: the
+    # unsuffixed entry also emits PTX, which the driver JITs on any newer gpu;
+    # -real entries are fast-startup SASS for common consumer cards.
+    CMAKE_FLAGS: "-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=$CUDA_ARCHS"
   before_script:
     - !reference [.whisper-windows-install-msvc, before_script]
     - !reference [.whisper-windows-setup-msvc, before_script]
@@ -586,6 +590,8 @@ build-whisper-windows-x64-cuda-13.1.0:
     VARIANT: "windows-x64-cuda-13.1.0"
     CUDA_VERSION: "13.1.0"
     CUDA_MAJOR_MINOR: "13.1"
+    # cuda 13 dropped everything below turing (sm_75)
+    CUDA_ARCHS: "75;86-real;89-real;120-real"
     # update this URL when the installer is available
     CUDA_INSTALLER_URL: "https://developer.download.nvidia.com/compute/cuda/13.1.0/local_installers/cuda_13.1.0_windows.exe"
 
@@ -595,6 +601,7 @@ build-whisper-windows-x64-cuda-12.9.0:
     VARIANT: "windows-x64-cuda-12.9.0"
     CUDA_VERSION: "12.9.0"
     CUDA_MAJOR_MINOR: "12.9"
+    CUDA_ARCHS: "61;75-real;86-real;89-real"
     # update this URL when the installer is available
     CUDA_INSTALLER_URL: "https://developer.download.nvidia.com/compute/cuda/12.9.0/local_installers/cuda_12.9.0_windows.exe"
 
@@ -605,6 +612,7 @@ build-whisper-windows-x64-cuda-11.8.0:
     CUDA_VERSION: "11.8.0"
     CUDA_MAJOR_MINOR: "11.8"
     CUDA_INSTALLER_URL: "https://developer.download.nvidia.com/compute/cuda/11.8.0/local_installers/cuda_11.8.0_522.06_windows.exe"
+    CUDA_ARCHS: "61;75-real;86-real;89-real"
     # nvcc 11.8 rejects the VS2022 host compiler without these (same flags as
     # whisper.cpp's own windows-cublas CI)
     CUDAFLAGS:
@@ -636,24 +644,24 @@ build-whisper-windows-x64-rocm:
     # no vcvarsall - ROCm's clang finds the MSVC STL and Windows SDK on its own
     - |
       $rocm = 'C:\opt\rocm'
+      Get-PSDrive C | ForEach-Object { Write-Host ("Free disk: {0:N1} GB" -f ($_.Free / 1GB)) }
       if (-not (Test-Path "$rocm\lib\llvm\bin\clang.exe")) {
-        Write-Host "Downloading TheRock ROCm SDK..."
-        curl.exe -sSL --retry 3 -o "$env:TEMP\therock.tar.gz" $env:THEROCK_URL
-        $size = [math]::Round((Get-Item "$env:TEMP\therock.tar.gz").Length / 1MB, 1)
-        Write-Host "Downloaded SDK tarball: $size MB"
-        if ($size -lt 100) {
-          Write-Error "SDK tarball too small ($size MB) - check THEROCK_URL"
-          exit 1
-        }
+        Write-Host "Downloading and extracting TheRock ROCm SDK..."
         New-Item -ItemType Directory -Force -Path $rocm | Out-Null
-        # the archive nests everything under a therock-dist-windows-* dir;
-        # symlink entries can fail to extract on windows, which is tolerable
-        # as long as the toolchain itself lands, so don't fail on tar's exit
-        tar -xzf "$env:TEMP\therock.tar.gz" -C $rocm --strip-components 1
+        # stream the ~5GB tarball straight into tar: the runner disk is too
+        # small to hold the archive and its contents at once. cmd pipes are
+        # binary-safe, powershell pipes are not. the archive nests everything
+        # under a therock-dist-windows-* dir, hence strip-components.
+        # excluded components are large and not needed to build or run
+        # whisper's hip backend (hipblaslt's dll/cmake stay, only its
+        # multi-GB kernel payload goes). symlink entries can fail to extract
+        # on windows, which is tolerable as long as the toolchain lands, so
+        # don't fail on tar's exit code alone.
+        cmd /c "curl.exe -sSL $env:THEROCK_URL | tar.exe -xzf - -C C:\opt\rocm --strip-components 1 --exclude */hipblaslt/library/* --exclude *miopen* --exclude *rocfft* --exclude *hipfft* --exclude *rccl* --exclude *rocrand* --exclude *hiprand*"
         if ($LASTEXITCODE -ne 0) {
-          Write-Host "tar exited with $LASTEXITCODE; continuing if the toolchain is intact"
+          Write-Host "curl|tar exited with $LASTEXITCODE; continuing if the toolchain is intact"
         }
-        Remove-Item "$env:TEMP\therock.tar.gz"
+        Get-PSDrive C | ForEach-Object { Write-Host ("Free disk after extract: {0:N1} GB" -f ($_.Free / 1GB)) }
       }
       if (-not (Test-Path "$rocm\lib\llvm\bin\clang.exe")) {
         Write-Host "clang.exe not at expected path, listing ${rocm}:"
