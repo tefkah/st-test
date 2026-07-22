@@ -560,8 +560,13 @@ build-whisper-windows-x64-blas:
     - !reference [.whisper-windows-install-msvc, before_script]
     - !reference [.whisper-windows-setup-msvc, before_script]
     - |
+      # -w: nvcc's per-arch warning spam (#221-D etc) repeats for every object
+      # and blows past gitlab's job log size limit, which kills the job.
+      # prepend so per-job CUDAFLAGS (11.8 compat flags) are kept.
+      $env:CUDAFLAGS = ("-w " + $env:CUDAFLAGS).Trim()
       Write-Host "Installing CUDA toolkit $env:CUDA_VERSION..."
-      curl.exe --progress-bar -o "$env:TEMP\cuda_installer.exe" -L $env:CUDA_INSTALLER_URL
+      # no progress bar: every update line counts against the job log limit
+      curl.exe -sS -o "$env:TEMP\cuda_installer.exe" -L $env:CUDA_INSTALLER_URL
       $size = [math]::Round((Get-Item "$env:TEMP\cuda_installer.exe").Length / 1MB, 1)
       Write-Host "Downloaded installer: $size MB"
       # install all toolkit components; display driver may fail on headless VMs
@@ -644,7 +649,9 @@ build-whisper-windows-x64-rocm:
     # no vcvarsall - ROCm's clang finds the MSVC STL and Windows SDK on its own
     - |
       $rocm = 'C:\opt\rocm'
-      Get-PSDrive C | ForEach-Object { Write-Host ("Free disk: {0:N1} GB" -f ($_.Free / 1GB)) }
+      Get-PSDrive -PSProvider FileSystem | ForEach-Object {
+        Write-Host ("Drive {0}: free {1:N1} GB" -f $_.Name, ($_.Free / 1GB))
+      }
       if (-not (Test-Path "$rocm\lib\llvm\bin\clang.exe")) {
         Write-Host "Downloading and extracting TheRock ROCm SDK..."
         New-Item -ItemType Directory -Force -Path $rocm | Out-Null
@@ -652,12 +659,15 @@ build-whisper-windows-x64-rocm:
         # small to hold the archive and its contents at once. cmd pipes are
         # binary-safe, powershell pipes are not. the archive nests everything
         # under a therock-dist-windows-* dir, hence strip-components.
-        # excluded components are large and not needed to build or run
-        # whisper's hip backend (hipblaslt's dll/cmake stay, only its
-        # multi-GB kernel payload goes). symlink entries can fail to extract
-        # on windows, which is tolerable as long as the toolchain lands, so
-        # don't fail on tar's exit code alone.
-        cmd /c "curl.exe -sSL $env:THEROCK_URL | tar.exe -xzf - -C C:\opt\rocm --strip-components 1 --exclude */hipblaslt/library/* --exclude *miopen* --exclude *rocfft* --exclude *hipfft* --exclude *rccl* --exclude *rocrand* --exclude *hiprand*"
+        # the "all" bundle is mostly hundreds of statically-linked test and
+        # benchmark exes (bin/test_*, bin/benchmark_*, rocthrust *.hip.exe,
+        # rocblas-test/-bench clients) - tens of GB we must skip on a runner
+        # with <20GB free. also skip components whisper's hip backend never
+        # touches (hipblaslt's dll/cmake stay, only its multi-GB kernel
+        # payload goes). symlink entries can fail to extract on windows,
+        # which is tolerable as long as the toolchain lands, so don't fail
+        # on tar's exit code alone.
+        cmd /c "curl.exe -sSL $env:THEROCK_URL | tar.exe -xzf - -C C:\opt\rocm --strip-components 1 --exclude */bin/test_* --exclude */bin/benchmark_* --exclude */bin/example* --exclude *.hip.exe --exclude *-test.exe --exclude *-bench*.exe --exclude *gemm-tune* --exclude */hipblaslt/library/* --exclude *miopen* --exclude *rocfft* --exclude *hipfft* --exclude *rccl* --exclude *rocrand* --exclude *hiprand*"
         if ($LASTEXITCODE -ne 0) {
           Write-Host "curl|tar exited with $LASTEXITCODE; continuing if the toolchain is intact"
         }
