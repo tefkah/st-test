@@ -1603,6 +1603,251 @@ public actor BookServiceActor {
         await ensureSourceRegistryLoaded()
         return sourceRecords.first(where: { $0.id == sourceID })?.kind
     }
+
+    public func fetchUserSettings(sourceID: BookSourceID) async -> [String: JSONValue]? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.fetchUserSettings()
+    }
+
+    public func updateUserSettings(
+        _ values: [String: JSONValue],
+        sourceID: BookSourceID,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.updateUserSettings(values)
+    }
+
+    public func fetchUserPreferences(sourceID: BookSourceID) async -> ServerUserPreferences? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.fetchUserPreferences()
+    }
+
+    public func updateUserPreference(
+        _ key: ServerUserPreferenceKey,
+        to value: JSONValue,
+        sourceID: BookSourceID,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.updateUserPreference(key, to: value)
+    }
+
+    public func fetchBookRating(for bookID: BookID) async -> UserBookRating? {
+        guard let storyteller = await storytellerActor(for: bookID.sourceID) else { return nil }
+        return await storyteller.fetchBookRating(for: bookID.uuid)
+    }
+
+    public func updateBookRating(
+        for bookID: BookID,
+        update: UserBookRatingUpdate,
+    ) async -> UserBookRatingUpdateResult {
+        guard let storyteller = await storytellerActor(for: bookID.sourceID) else {
+            return .failed(message: "No Storyteller server is configured for this book.")
+        }
+        return await storyteller.updateBookRating(for: bookID.uuid, update: update)
+    }
+
+    public func deleteBookRating(for bookID: BookID) async -> Bool {
+        guard let storyteller = await storytellerActor(for: bookID.sourceID) else { return false }
+        return await storyteller.deleteBookRating(for: bookID.uuid)
+    }
+
+    public func fetchUserRatings(sourceID: BookSourceID) async -> [UserBookRating]? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.fetchUserRatings()
+    }
+
+    public func fetchShelves(sourceID: BookSourceID) async -> [UserShelf]? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.fetchShelves()
+    }
+
+    public func createShelf(
+        _ payload: UserShelfCreatePayload,
+        sourceID: BookSourceID,
+    ) async -> UserShelf? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.createShelf(payload)
+    }
+
+    public func fetchShelf(uuid: String, sourceID: BookSourceID) async -> UserShelf? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.fetchShelf(uuid: uuid)
+    }
+
+    public func updateShelf(
+        uuid: String,
+        with payload: UserShelfUpdatePayload,
+        sourceID: BookSourceID,
+    ) async -> UserShelf? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.updateShelf(uuid: uuid, with: payload)
+    }
+
+    public func deleteShelf(uuid: String, sourceID: BookSourceID) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.deleteShelf(uuid: uuid)
+    }
+
+    public func fetchShelfBooks(
+        uuid: String,
+        sourceID: BookSourceID,
+        limit: Int? = nil,
+        offset: Int? = nil,
+    ) async -> [BookMetadata]? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.fetchShelfBooks(uuid: uuid, limit: limit, offset: offset)
+    }
+
+    public func addBooksToShelf(
+        uuid: String,
+        bookUUIDs: [String],
+        sourceID: BookSourceID,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.addBooksToShelf(uuid: uuid, bookUUIDs: bookUUIDs)
+    }
+
+    public func removeBooksFromShelf(
+        uuid: String,
+        bookUUIDs: [String],
+        sourceID: BookSourceID,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.removeBooksFromShelf(uuid: uuid, bookUUIDs: bookUUIDs)
+    }
+
+    public func fetchAlignmentReport(for bookID: BookID) async -> BookAlignmentReport? {
+        guard let storyteller = await storytellerActor(for: bookID.sourceID) else { return nil }
+        return await storyteller.fetchAlignmentReport(for: bookID.uuid)
+    }
+
+    public func updateAlignmentOverrides(
+        for bookID: BookID,
+        overrides: AlignmentOverrides,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: bookID.sourceID) else { return false }
+        return await storyteller.updateAlignmentOverrides(for: bookID.uuid, overrides: overrides)
+    }
+
+    public func fetchAlignmentFacets(sourceID: BookSourceID) async -> AlignmentFacets? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.fetchAlignmentFacets()
+    }
+
+    public func deleteBooks(
+        _ bookIDs: [BookID],
+        preventReImport: Bool? = nil,
+    ) async -> Bool {
+        var allSucceeded = true
+        for (sourceID, sourceBookIDs) in Dictionary(grouping: bookIDs, by: \.sourceID) {
+            guard let storyteller = await storytellerActor(for: sourceID) else {
+                allSucceeded = false
+                continue
+            }
+            let success = await storyteller.deleteBooks(
+                sourceBookIDs.map(\.uuid),
+                preventReImport: preventReImport,
+            )
+            allSucceeded = allSucceeded && success
+        }
+        if !bookIDs.isEmpty {
+            await notifyLibraryObservers()
+        }
+        return allSucceeded
+    }
+
+    public func addTags(_ tagNames: [String], toBooks bookIDs: [BookID]) async -> Bool {
+        var allSucceeded = true
+        for (sourceID, sourceBookIDs) in Dictionary(grouping: bookIDs, by: \.sourceID) {
+            guard let storyteller = await storytellerActor(for: sourceID) else {
+                allSucceeded = false
+                continue
+            }
+            let success = await storyteller.addTags(tagNames, toBooks: sourceBookIDs.map(\.uuid))
+            allSucceeded = allSucceeded && success
+        }
+        return allSucceeded
+    }
+
+    public func addCreators(
+        _ creatorNames: [String],
+        toBooks bookIDs: [BookID],
+        role: CreatorRole,
+        sourceID: BookSourceID,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        let uuids = bookIDs.filter { $0.sourceID == sourceID }.map(\.uuid)
+        return await storyteller.addCreators(creatorNames, toBooks: uuids, role: role)
+    }
+
+    public func removeCreators(
+        _ creatorUUIDs: [String],
+        fromBooks bookIDs: [BookID],
+        role: CreatorRole,
+        sourceID: BookSourceID,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        let uuids = bookIDs.filter { $0.sourceID == sourceID }.map(\.uuid)
+        return await storyteller.removeCreators(creatorUUIDs, fromBooks: uuids, role: role)
+    }
+
+    public func deleteProcessingCache(
+        sourceID: BookSourceID,
+        bookUUIDs: [String]? = nil,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.deleteProcessingCache(bookUUIDs: bookUUIDs)
+    }
+
+    public func createStatus(
+        name: String,
+        label: String? = nil,
+        sourceID: BookSourceID,
+    ) async -> BookStatus? {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return nil }
+        return await storyteller.createStatus(name: name, label: label)
+    }
+
+    public func updateStatusDefinition(
+        uuid: String,
+        label: String? = nil,
+        isDefault: Bool? = nil,
+        sourceID: BookSourceID,
+    ) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.updateStatusDefinition(
+            uuid: uuid,
+            label: label,
+            isDefault: isDefault,
+        )
+    }
+
+    public func deleteStatus(uuid: String, sourceID: BookSourceID) async -> Bool {
+        guard let storyteller = await storytellerActor(for: sourceID) else { return false }
+        return await storyteller.deleteStatus(uuid: uuid)
+    }
+
+    public func updateStatus(
+        forBooks bookIDs: [BookID],
+        toStatusUUID statusUUID: String,
+    ) async -> Bool {
+        var allSucceeded = true
+        for (sourceID, sourceBookIDs) in Dictionary(grouping: bookIDs, by: \.sourceID) {
+            guard let storyteller = await storytellerActor(for: sourceID) else {
+                allSucceeded = false
+                continue
+            }
+            let success = await storyteller.updateStatus(
+                forBooks: sourceBookIDs.map(\.uuid),
+                toStatusUUID: statusUUID,
+            )
+            allSucceeded = allSucceeded && success
+        }
+        if !bookIDs.isEmpty {
+            await notifyLibraryObservers()
+        }
+        return allSucceeded
+    }
 }
 
 extension Array where Element == BookSourceRecord {

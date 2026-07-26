@@ -2826,7 +2826,7 @@ public actor StorytellerActor {
 
     // TODO: Remaining API wrappers
     // - `/api/v2/books/events` (storyteller/web/src/app/api/v2/books/events/route.ts) – real-time catalogue updates.
-    // - `/api/v2/books` POST/DELETE (storyteller/web/src/app/api/v2/books/route.ts) – server-side ingest utilities.
+    // - `/api/v2/books` POST (storyteller/web/src/app/api/v2/books/route.ts) – server-side ingest utilities.
     // - `/api/v2/books/[bookId]/cache` (storyteller/web/src/app/api/v2/books/[bookId]/cache/route.ts) – purge cached assets.
     // - `/api/v2/series` & `/api/v2/series/books` (storyteller/web/src/app/api/v2/series/**/*.ts) – manage series metadata.
     // - `/api/v2/settings` & `/api/v2/settings/maxUploadChunkSize` (storyteller/web/src/app/api/v2/settings/**/*.ts) – admin settings.
@@ -2835,6 +2835,1030 @@ public actor StorytellerActor {
     // - `/api/v2/invites` endpoints (storyteller/web/src/app/api/v2/invites/**/*.ts) – invite management.
     // - `/api/v2/reports` (storyteller/web/src/app/api/v2/reports/**/*.ts) – processing reports and transcripts.
     // - `/api/v2/validate` (storyteller/web/src/app/api/v2/validate/route.ts) – session validation helper.
+
+    // Several of the newer payloads carry dictionaries keyed by user-controlled strings
+    // (dimension ids, chapter hrefs, filepaths) that a key-conversion strategy would rewrite.
+    private static func plainJSONDecoder() -> JSONDecoder {
+        JSONDecoder()
+    }
+
+    private static func plainJSONEncoder() -> JSONEncoder {
+        JSONEncoder()
+    }
+
+    private func jsonRequestHeaders(for token: AccessToken, hasBody: Bool = false) -> [String: String] {
+        var headers = [
+            "Accept": "application/json",
+            "Authorization": authorizationHeaderValue(for: token),
+        ]
+        if hasBody {
+            headers["Content-Type"] = "application/json"
+        }
+        return headers
+    }
+
+    private static func allowedStatuses(_ additional: Int...) -> Set<Int> {
+        var statuses = Set(200..<300)
+        statuses.formUnion([401, 403, 404, 405])
+        statuses.formUnion(additional)
+        return statuses
+    }
+
+    private static func isFeatureUnavailable(_ response: HTTPResponse) -> Bool {
+        response.statusCode == 404 || response.statusCode == 405
+    }
+
+    /// Fetches the user's raw settings map via `/api/v2/user/settings`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/user/settings/route.ts` (GET handler).
+    public func fetchUserSettings() async -> [String: JSONValue]? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url = baseURL.appendingPathComponent("user/settings")
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchUserSettings",
+                    context: "user settings",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode([String: JSONValue].self, from: response.data)
+        } catch {
+            logStorytellerError("fetchUserSettings", error: error)
+            return nil
+        }
+    }
+
+    /// Merges the given keys into the user's settings via `/api/v2/user/settings`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/user/settings/route.ts` (PUT handler).
+    public func updateUserSettings(_ values: [String: JSONValue]) async -> Bool {
+        guard !values.isEmpty else { return true }
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url = baseURL.appendingPathComponent("user/settings")
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(values)
+            let response = try await httpPut(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "updateUserSettings",
+                context: "user settings update",
+            ) == .success
+        } catch {
+            logStorytellerError("updateUserSettings", error: error)
+            return false
+        }
+    }
+
+    /// Fetches `/api/v2/user/settings` decoded into the documented preference keys.
+    /// Server implementation: `storyteller/web/src/app/api/v2/user/settings/route.ts` (GET handler).
+    public func fetchUserPreferences() async -> ServerUserPreferences? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url = baseURL.appendingPathComponent("user/settings")
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchUserPreferences",
+                    context: "user preferences",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode(ServerUserPreferences.self, from: response.data)
+        } catch {
+            logStorytellerError("fetchUserPreferences", error: error)
+            return nil
+        }
+    }
+
+    /// Writes a single preference key via `/api/v2/user/settings`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/user/settings/route.ts` (PUT handler).
+    public func updateUserPreference(_ key: ServerUserPreferenceKey, to value: JSONValue) async -> Bool {
+        await updateUserSettings([key.rawValue: value])
+    }
+
+    /// Fetches the user's rating for a book via `/api/v2/books/{bookId}/rating`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/[bookId]/rating/route.ts` (GET handler).
+    public func fetchBookRating(for bookId: String) async -> UserBookRating? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url =
+            baseURL
+            .appendingPathComponent("books")
+            .appendingPathComponent(bookId)
+            .appendingPathComponent("rating")
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchBookRating",
+                    context: "rating for \(bookId)",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode(UserBookRating.self, from: response.data)
+        } catch {
+            logStorytellerError("fetchBookRating", error: error)
+            return nil
+        }
+    }
+
+    /// Sets or updates the user's rating/review via `/api/v2/books/{bookId}/rating`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/[bookId]/rating/route.ts` (PUT handler).
+    public func updateBookRating(
+        for bookId: String,
+        update: UserBookRatingUpdate,
+    ) async -> UserBookRatingUpdateResult {
+        guard let (baseURL, token) = await ensureAuthentication() else {
+            return .failed(message: "Not connected to server")
+        }
+        let url =
+            baseURL
+            .appendingPathComponent("books")
+            .appendingPathComponent(bookId)
+            .appendingPathComponent("rating")
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(update)
+            let response = try await httpPut(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "updateBookRating",
+                    context: "rating update for \(bookId)",
+                )
+            else {
+                return .failed(message: extractServerErrorMessage(from: response.data))
+            }
+
+            await recordNetworkSuccess()
+            if response.statusCode == 204 || response.data.isEmpty {
+                return .cleared
+            }
+            let rating = try Self.plainJSONDecoder().decode(UserBookRating.self, from: response.data)
+            return .saved(rating)
+        } catch {
+            logStorytellerError("updateBookRating", error: error)
+            return .failed(message: error.localizedDescription)
+        }
+    }
+
+    /// Deletes the user's rating for a book via `/api/v2/books/{bookId}/rating`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/[bookId]/rating/route.ts` (DELETE handler).
+    public func deleteBookRating(for bookId: String) async -> Bool {
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url =
+            baseURL
+            .appendingPathComponent("books")
+            .appendingPathComponent(bookId)
+            .appendingPathComponent("rating")
+
+        do {
+            let response = try await httpDelete(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "deleteBookRating",
+                context: "rating removal for \(bookId)",
+            ) == .success
+        } catch {
+            logStorytellerError("deleteBookRating", error: error)
+            return false
+        }
+    }
+
+    /// Fetches all of the user's ratings via `/api/v2/user/ratings`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/user/ratings/route.ts`.
+    public func fetchUserRatings() async -> [UserBookRating]? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url = baseURL.appendingPathComponent("user/ratings")
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchUserRatings",
+                    context: "user ratings",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode([UserBookRating].self, from: response.data)
+        } catch {
+            logStorytellerError("fetchUserRatings", error: error)
+            return nil
+        }
+    }
+
+    /// Lists the user's shelves via `/api/v2/shelves`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/route.ts` (GET handler).
+    public func fetchShelves() async -> [UserShelf]? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url = baseURL.appendingPathComponent("shelves")
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchShelves",
+                    context: "shelf listing",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode([UserShelf].self, from: response.data)
+        } catch {
+            logStorytellerError("fetchShelves", error: error)
+            return nil
+        }
+    }
+
+    /// Creates a shelf via `/api/v2/shelves`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/route.ts` (POST handler).
+    public func createShelf(_ payload: UserShelfCreatePayload) async -> UserShelf? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url = baseURL.appendingPathComponent("shelves")
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(payload)
+            let response = try await httpPost(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(400),
+            )
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "createShelf",
+                    context: "shelf creation",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode(UserShelf.self, from: response.data)
+        } catch {
+            logStorytellerError("createShelf", error: error)
+            return nil
+        }
+    }
+
+    /// Fetches one shelf via `/api/v2/shelves/{uuid}`. Nonexistent or unowned shelves
+    /// come back as 500, not 404, on every shelf route.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/[uuid]/route.ts` (GET handler).
+    public func fetchShelf(uuid: String) async -> UserShelf? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url =
+            baseURL
+            .appendingPathComponent("shelves")
+            .appendingPathComponent(uuid)
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(500),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchShelf",
+                    context: "shelf \(uuid)",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode(UserShelf.self, from: response.data)
+        } catch {
+            logStorytellerError("fetchShelf", error: error)
+            return nil
+        }
+    }
+
+    /// Patches a shelf via `/api/v2/shelves/{uuid}`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/[uuid]/route.ts` (PUT handler).
+    public func updateShelf(
+        uuid: String,
+        with payload: UserShelfUpdatePayload,
+    ) async -> UserShelf? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url =
+            baseURL
+            .appendingPathComponent("shelves")
+            .appendingPathComponent(uuid)
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(payload)
+            let response = try await httpPut(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(400, 500),
+            )
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "updateShelf",
+                    context: "shelf update \(uuid)",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode(UserShelf.self, from: response.data)
+        } catch {
+            logStorytellerError("updateShelf", error: error)
+            return nil
+        }
+    }
+
+    /// Deletes a shelf via `/api/v2/shelves/{uuid}`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/[uuid]/route.ts` (DELETE handler).
+    public func deleteShelf(uuid: String) async -> Bool {
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url =
+            baseURL
+            .appendingPathComponent("shelves")
+            .appendingPathComponent(uuid)
+
+        do {
+            let response = try await httpDelete(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(500),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "deleteShelf",
+                context: "shelf removal \(uuid)",
+            ) == .success
+        } catch {
+            logStorytellerError("deleteShelf", error: error)
+            return false
+        }
+    }
+
+    /// Fetches a shelf's server-computed membership via `/api/v2/shelves/{uuid}/books`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/[uuid]/books/route.ts` (GET handler).
+    public func fetchShelfBooks(
+        uuid: String,
+        limit: Int? = nil,
+        offset: Int? = nil,
+    ) async -> [BookMetadata]? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url =
+            baseURL
+            .appendingPathComponent("shelves")
+            .appendingPathComponent(uuid)
+            .appendingPathComponent("books")
+
+        var queryParameters: [String: String] = [:]
+        if let limit {
+            queryParameters["limit"] = String(limit)
+        }
+        if let offset {
+            queryParameters["offset"] = String(offset)
+        }
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                queryParameters: queryParameters,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(500),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchShelfBooks",
+                    context: "shelf books \(uuid)",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            let wrapper = try decoder.decode(
+                LenientArrayWrapper<StorytellerBookMetadataPayload>.self,
+                from: response.data,
+            )
+            return wrapper.values.map { $0.scoped(to: sourceRecord.id) }
+        } catch {
+            logStorytellerError("fetchShelfBooks", error: error)
+            return nil
+        }
+    }
+
+    /// Appends books to a shelf's manual list via `/api/v2/shelves/{uuid}/books`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/[uuid]/books/route.ts` (POST handler).
+    public func addBooksToShelf(uuid: String, bookUUIDs: [String]) async -> Bool {
+        await mutateShelfBooks(
+            uuid: uuid,
+            bookUUIDs: bookUUIDs,
+            remove: false,
+            methodName: "addBooksToShelf",
+        )
+    }
+
+    /// Removes books from a shelf's manual list via `/api/v2/shelves/{uuid}/books`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/shelves/[uuid]/books/route.ts` (DELETE handler).
+    public func removeBooksFromShelf(uuid: String, bookUUIDs: [String]) async -> Bool {
+        await mutateShelfBooks(
+            uuid: uuid,
+            bookUUIDs: bookUUIDs,
+            remove: true,
+            methodName: "removeBooksFromShelf",
+        )
+    }
+
+    private func mutateShelfBooks(
+        uuid: String,
+        bookUUIDs: [String],
+        remove: Bool,
+        methodName: String,
+    ) async -> Bool {
+        guard !bookUUIDs.isEmpty else { return true }
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url =
+            baseURL
+            .appendingPathComponent("shelves")
+            .appendingPathComponent(uuid)
+            .appendingPathComponent("books")
+
+        struct ShelfBooksBody: Encodable {
+            let books: [String]
+        }
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(ShelfBooksBody(books: bookUUIDs))
+            let headers = jsonRequestHeaders(for: token, hasBody: true)
+            let allowed = Self.allowedStatuses(500)
+            let response: HTTPResponse
+            if remove {
+                response = try await httpDelete(
+                    url.absoluteString,
+                    headers: headers,
+                    body: body,
+                    session: urlSession,
+                    allowedStatusCodes: allowed,
+                )
+            } else {
+                response = try await httpPost(
+                    url.absoluteString,
+                    headers: headers,
+                    body: body,
+                    session: urlSession,
+                    allowedStatusCodes: allowed,
+                )
+            }
+            return evaluateResponse(
+                response,
+                methodName: methodName,
+                context: "shelf books \(uuid)",
+            ) == .success
+        } catch {
+            logStorytellerError(methodName, error: error)
+            return false
+        }
+    }
+
+    /// Fetches a book's alignment report via `/api/v2/books/{bookId}/alignment-report`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/[bookId]/alignment-report/route.ts` (GET handler).
+    public func fetchAlignmentReport(for bookId: String) async -> BookAlignmentReport? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url =
+            baseURL
+            .appendingPathComponent("books")
+            .appendingPathComponent(bookId)
+            .appendingPathComponent("alignment-report")
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchAlignmentReport",
+                    context: "alignment report for \(bookId)",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode(
+                BookAlignmentReport.self,
+                from: response.data,
+            )
+        } catch {
+            logStorytellerError("fetchAlignmentReport", error: error)
+            return nil
+        }
+    }
+
+    /// Replaces a book's alignment overrides via `/api/v2/books/{bookId}/alignment-report`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/[bookId]/alignment-report/route.ts` (PATCH handler).
+    public func updateAlignmentOverrides(
+        for bookId: String,
+        overrides: AlignmentOverrides,
+    ) async -> Bool {
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url =
+            baseURL
+            .appendingPathComponent("books")
+            .appendingPathComponent(bookId)
+            .appendingPathComponent("alignment-report")
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(overrides)
+            let response = try await httpPatch(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "updateAlignmentOverrides",
+                context: "alignment overrides for \(bookId)",
+            ) == .success
+        } catch {
+            logStorytellerError("updateAlignmentOverrides", error: error)
+            return false
+        }
+    }
+
+    /// Fetches per-grade book counts via `/api/v2/books/alignment-facets`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/alignment-facets/route.ts`.
+    public func fetchAlignmentFacets() async -> AlignmentFacets? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url = baseURL.appendingPathComponent("books/alignment-facets")
+
+        do {
+            let response = try await httpGet(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            if Self.isFeatureUnavailable(response) {
+                await recordNetworkSuccess(notifyWhenAlreadyConnected: false)
+                return nil
+            }
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "fetchAlignmentFacets",
+                    context: "alignment facets",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try Self.plainJSONDecoder().decode(AlignmentFacets.self, from: response.data)
+        } catch {
+            logStorytellerError("fetchAlignmentFacets", error: error)
+            return nil
+        }
+    }
+
+    /// Deletes books in bulk via `/api/v2/books`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/route.ts` (DELETE handler).
+    public func deleteBooks(_ bookUUIDs: [String], preventReImport: Bool? = nil) async -> Bool {
+        guard !bookUUIDs.isEmpty else { return true }
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url = baseURL.appendingPathComponent("books")
+
+        struct DeleteBooksBody: Encodable {
+            let books: [String]
+            let preventReImport: Bool?
+        }
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(
+                DeleteBooksBody(books: bookUUIDs, preventReImport: preventReImport)
+            )
+            let response = try await httpDelete(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            let succeeded =
+                evaluateResponse(
+                    response,
+                    methodName: "deleteBooks",
+                    context: "bulk book removal",
+                ) == .success
+            if succeeded {
+                _ = await fetchLibraryInformation()
+            }
+            return succeeded
+        } catch {
+            logStorytellerError("deleteBooks", error: error)
+            return false
+        }
+    }
+
+    /// Adds tags to books via `/api/v2/books/tags`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/tags/route.ts` (POST handler).
+    public func addTags(_ tagNames: [String], toBooks bookIds: [String]) async -> Bool {
+        guard !tagNames.isEmpty, !bookIds.isEmpty else { return true }
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url = baseURL.appendingPathComponent("books/tags")
+
+        struct AddTagsBody: Encodable {
+            let tags: [String]
+            let books: [String]
+        }
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(
+                AddTagsBody(tags: tagNames, books: bookIds)
+            )
+            let response = try await httpPost(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "addTags",
+                context: "bulk tag add",
+            ) == .success
+        } catch {
+            logStorytellerError("addTags", error: error)
+            return false
+        }
+    }
+
+    /// Adds creators to books in a role via `/api/v2/books/creators`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/creators/route.ts` (POST handler).
+    public func addCreators(
+        _ creatorNames: [String],
+        toBooks bookIds: [String],
+        role: CreatorRole,
+    ) async -> Bool {
+        await mutateBulkCreators(
+            creatorNames,
+            books: bookIds,
+            role: role,
+            remove: false,
+            methodName: "addCreators",
+        )
+    }
+
+    /// Removes creators from books in a role via `/api/v2/books/creators`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/creators/route.ts` (DELETE handler).
+    public func removeCreators(
+        _ creatorUUIDs: [String],
+        fromBooks bookIds: [String],
+        role: CreatorRole,
+    ) async -> Bool {
+        await mutateBulkCreators(
+            creatorUUIDs,
+            books: bookIds,
+            role: role,
+            remove: true,
+            methodName: "removeCreators",
+        )
+    }
+
+    private func mutateBulkCreators(
+        _ creators: [String],
+        books: [String],
+        role: CreatorRole,
+        remove: Bool,
+        methodName: String,
+    ) async -> Bool {
+        guard !creators.isEmpty, !books.isEmpty else { return true }
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url = baseURL.appendingPathComponent("books/creators")
+
+        struct CreatorsBody: Encodable {
+            let creators: [String]
+            let books: [String]
+            let role: String
+        }
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(
+                CreatorsBody(creators: creators, books: books, role: role.rawValue)
+            )
+            let headers = jsonRequestHeaders(for: token, hasBody: true)
+            let allowed = Self.allowedStatuses()
+            let response: HTTPResponse
+            if remove {
+                response = try await httpDelete(
+                    url.absoluteString,
+                    headers: headers,
+                    body: body,
+                    session: urlSession,
+                    allowedStatusCodes: allowed,
+                )
+            } else {
+                response = try await httpPost(
+                    url.absoluteString,
+                    headers: headers,
+                    body: body,
+                    session: urlSession,
+                    allowedStatusCodes: allowed,
+                )
+            }
+            return evaluateResponse(
+                response,
+                methodName: methodName,
+                context: "bulk creator update",
+            ) == .success
+        } catch {
+            logStorytellerError(methodName, error: error)
+            return false
+        }
+    }
+
+    /// Deletes processed cache files via `/api/v2/books/cache`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/cache/route.ts`.
+    public func deleteProcessingCache(bookUUIDs: [String]? = nil) async -> Bool {
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url = baseURL.appendingPathComponent("books/cache")
+
+        struct DeleteCacheBody: Encodable {
+            let bookUuids: [String]?
+        }
+
+        do {
+            let body: Data? =
+                if let bookUUIDs {
+                    try Self.plainJSONEncoder().encode(DeleteCacheBody(bookUuids: bookUUIDs))
+                } else {
+                    nil
+                }
+            let response = try await httpDelete(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: body != nil),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "deleteProcessingCache",
+                context: "processing cache removal",
+            ) == .success
+        } catch {
+            logStorytellerError("deleteProcessingCache", error: error)
+            return false
+        }
+    }
+
+    /// Creates a custom status via `/api/v2/statuses`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/statuses/route.ts` (POST handler).
+    public func createStatus(name: String, label: String? = nil) async -> BookStatus? {
+        guard let (baseURL, token) = await ensureAuthentication() else { return nil }
+        let url = baseURL.appendingPathComponent("statuses")
+
+        struct CreateStatusBody: Encodable {
+            let name: String
+            let label: String?
+        }
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(CreateStatusBody(name: name, label: label))
+            let response = try await httpPost(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            guard
+                case .success = evaluateResponse(
+                    response,
+                    methodName: "createStatus",
+                    context: "status creation",
+                )
+            else {
+                return nil
+            }
+            await recordNetworkSuccess()
+            return try decoder.decode(BookStatus.self, from: response.data)
+        } catch {
+            logStorytellerError("createStatus", error: error)
+            return nil
+        }
+    }
+
+    /// Updates a status's label or default flag via `/api/v2/statuses/{uuid}`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/statuses/[uuid]/route.ts` (PUT handler).
+    public func updateStatusDefinition(
+        uuid: String,
+        label: String? = nil,
+        isDefault: Bool? = nil,
+    ) async -> Bool {
+        guard label != nil || isDefault != nil else { return true }
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url =
+            baseURL
+            .appendingPathComponent("statuses")
+            .appendingPathComponent(uuid)
+
+        struct UpdateStatusBody: Encodable {
+            let label: String?
+            let isDefault: Bool?
+        }
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(
+                UpdateStatusBody(label: label, isDefault: isDefault)
+            )
+            let response = try await httpPut(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "updateStatusDefinition",
+                context: "status update \(uuid)",
+            ) == .success
+        } catch {
+            logStorytellerError("updateStatusDefinition", error: error)
+            return false
+        }
+    }
+
+    /// Deletes a custom status via `/api/v2/statuses/{uuid}`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/statuses/[uuid]/route.ts` (DELETE handler).
+    public func deleteStatus(uuid: String) async -> Bool {
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url =
+            baseURL
+            .appendingPathComponent("statuses")
+            .appendingPathComponent(uuid)
+
+        do {
+            let response = try await httpDelete(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token),
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(500),
+            )
+            return evaluateResponse(
+                response,
+                methodName: "deleteStatus",
+                context: "status removal \(uuid)",
+            ) == .success
+        } catch {
+            logStorytellerError("deleteStatus", error: error)
+            return false
+        }
+    }
+
+    /// Updates the status for a set of books by status uuid via `/api/v2/books/status`.
+    /// Server implementation: `storyteller/web/src/app/api/v2/books/status/route.ts` (PUT handler).
+    public func updateStatus(
+        forBooks bookIds: [String],
+        toStatusUUID statusUUID: String,
+    ) async -> Bool {
+        guard !bookIds.isEmpty else { return true }
+        guard let (baseURL, token) = await ensureAuthentication() else { return false }
+        let url = baseURL.appendingPathComponent("books/status")
+
+        struct StatusBody: Encodable {
+            let books: [String]
+            let status: String
+        }
+
+        do {
+            let body = try Self.plainJSONEncoder().encode(
+                StatusBody(books: bookIds, status: statusUUID)
+            )
+            let response = try await httpPut(
+                url.absoluteString,
+                headers: jsonRequestHeaders(for: token, hasBody: true),
+                body: body,
+                session: urlSession,
+                allowedStatusCodes: Self.allowedStatuses(),
+            )
+            let succeeded =
+                evaluateResponse(
+                    response,
+                    methodName: "updateStatus(toStatusUUID:)",
+                    context: "bulk status update",
+                ) == .success
+            if succeeded {
+                _ = await fetchLibraryInformation()
+            }
+            return succeeded
+        } catch {
+            logStorytellerError("updateStatus(toStatusUUID:)", error: error)
+            return false
+        }
+    }
 }
 
 extension StorytellerActor: BookSourceActor {

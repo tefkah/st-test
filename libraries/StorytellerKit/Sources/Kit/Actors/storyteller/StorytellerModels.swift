@@ -1,10 +1,5 @@
 import Foundation
 
-public enum NullableField<T: Sendable>: Sendable {
-    case value(T)
-    case null
-}
-
 struct AccessToken: Decodable {
     let accessToken: String
     let tokenType: String
