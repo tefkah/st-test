@@ -467,9 +467,6 @@ struct SidebarView: View {
             NavigationStack {
                 BookSourceEditorView(source: source) {
                     await mediaViewModel.refreshMetadata(source: "SidebarView.editBookSource")
-                    await MainActor.run {
-                        editingBookSource = nil
-                    }
                 }
             }
         }

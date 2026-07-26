@@ -431,6 +431,15 @@ public actor BookServiceActor {
         )
     }
 
+    /// setLogin's internal fetch never writes the local media cache that UI observers
+    /// read, so the library must be re-fetched at the service level to appear at all.
+    public func connectBookSource(sourceID: BookSourceID) async -> Bool {
+        guard await testBookSourceConnection(sourceID: sourceID) else { return false }
+        _ = await fetchLibraryInformation(sourceID: sourceID)
+        await notifyLibraryObservers()
+        return true
+    }
+
     public func removeBookSource(
         id sourceID: BookSourceID,
         removeLocalData: Bool = true,

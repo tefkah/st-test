@@ -59,7 +59,9 @@ targets:
         KEYCHAIN_SERVICE: "$(KEYCHAIN_SERVICE)"
         STORYTELLER_WIDGET_APP_GROUP: "$(MAC_APP_GROUP_ID)"
         LSApplicationCategoryType: "public.app-category.books"
-        NSLocalNetworkUsageDescription: "Storyteller needs local network access to connect to your Storyteller server."
+        NSLocalNetworkUsageDescription:
+          "Storyteller needs local network access to connect to your Storyteller
+          server."
         ITSAppUsesNonExemptEncryption: false
         ATSApplicationFontsPath: "fonts"
         CFBundleURLTypes:
@@ -115,7 +117,11 @@ targets:
         KEYCHAIN_SERVICE: "$(KEYCHAIN_SERVICE)"
         STORYTELLER_WIDGET_APP_GROUP: "$(APP_GROUP_ID)"
         LSApplicationCategoryType: "public.app-category.books"
-        NSLocalNetworkUsageDescription: "Storyteller needs local network access to connect to your Storyteller server."
+        LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
+        NSLocalNetworkUsageDescription:
+          "Storyteller needs local network access to connect to your Storyteller
+          server."
         CFBundleURLTypes:
           - CFBundleURLName: dev.smoores.Storyteller
             CFBundleURLSchemes:

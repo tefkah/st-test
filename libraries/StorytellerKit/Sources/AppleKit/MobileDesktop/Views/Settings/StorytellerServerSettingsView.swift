@@ -6,6 +6,60 @@ import UniformTypeIdentifiers
 import AppKit
 #endif
 
+#if os(iOS)
+import UIKit
+#endif
+
+enum FolderPathDisplay {
+    /// The Files app location for paths inside the app's Documents directory,
+    /// e.g. "On My iPhone > Storyteller". Nil for any other path. Stored paths may
+    /// reference an older container UUID, so a stale app-container Documents path
+    /// counts too, matching the runtime rebase in rebasedContainerFolderURL.
+    static func filesAppLocation(for path: String) -> String? {
+        #if os(iOS)
+        guard
+            !path.isEmpty,
+            let documents = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask,
+            ).first
+        else {
+            return nil
+        }
+
+        let base = documents.standardizedFileURL.path
+        let standardized = URL(fileURLWithPath: path).standardizedFileURL.path
+
+        var relativeTail: String?
+        if standardized == base {
+            relativeTail = ""
+        } else if standardized.hasPrefix(base + "/") {
+            relativeTail = String(standardized.dropFirst(base.count + 1))
+        } else if standardized.contains("/Containers/Data/Application/"),
+            let marker = standardized.range(of: "/Documents", options: .backwards)
+        {
+            let tail = standardized[marker.upperBound...]
+            if tail.isEmpty {
+                relativeTail = ""
+            } else if tail.hasPrefix("/") {
+                relativeTail = String(tail.dropFirst())
+            }
+        }
+        guard let relativeTail else { return nil }
+
+        let appName =
+            (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? "Storyteller"
+        var components = ["On My \(UIDevice.current.model)", appName]
+        components.append(contentsOf: relativeTail.split(separator: "/").map(String.init))
+        return components.joined(separator: " › ")
+        #else
+        return nil
+        #endif
+    }
+}
+
 public struct StorytellerServerSettingsView: View {
     @State private var sources: [BookSourceRecord] = []
     @State private var sourceURLs: [BookSourceID: String] = [:]
@@ -79,9 +133,6 @@ public struct StorytellerServerSettingsView: View {
             NavigationStack {
                 BookSourceEditorView(source: nil) {
                     await loadSources()
-                    await MainActor.run {
-                        showingAddServer = false
-                    }
                 }
             }
         }
@@ -90,9 +141,6 @@ public struct StorytellerServerSettingsView: View {
             NavigationStack {
                 BookSourceEditorView(source: source) {
                     await loadSources()
-                    await MainActor.run {
-                        editingSource = nil
-                    }
                 }
             }
         }
@@ -147,7 +195,8 @@ public struct StorytellerServerSettingsView: View {
             case .storyteller:
                 return sourceURLs[source.id] ?? "No URL saved"
             case .localFolder:
-                return source.storagePath ?? "No folder selected"
+                guard let storagePath = source.storagePath else { return "No folder selected" }
+                return FolderPathDisplay.filesAppLocation(for: storagePath) ?? storagePath
         }
     }
 
@@ -177,6 +226,7 @@ struct BookSourceEditorView: View {
     @State private var hasLoadedCredentials = false
     @State private var hasSavedCredentials = false
     @State private var isLoading = false
+    @State private var isSaving = false
     @State private var isPasswordVisible = false
     @State private var showingFolderImporter = false
     @State private var connectionStatus: ConnectionTestStatus = .notTested
@@ -290,10 +340,19 @@ struct BookSourceEditorView: View {
                         }
                     case .localFolder:
                         HStack {
-                            TextField("Folder", text: $folderPath)
-                                .textContentType(.URL)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
+                            if let filesLocation = FolderPathDisplay.filesAppLocation(
+                                for: folderPath
+                            ) {
+                                Text(filesLocation)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            } else {
+                                TextField("Folder", text: $folderPath)
+                                    .textContentType(.URL)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
 
                             if hasFolderChanges {
                                 Button {
@@ -500,7 +559,7 @@ struct BookSourceEditorView: View {
     private var primaryActionTitle: String {
         switch kind {
             case .storyteller:
-                return isExistingSource ? "Save Credentials" : "Add Server"
+                return isExistingSource ? "Save & Connect" : "Add Server"
             case .localFolder:
                 return isExistingSource ? "Save Folder Source" : "Add Folder Source"
         }
@@ -563,7 +622,10 @@ struct BookSourceEditorView: View {
 
     @ViewBuilder
     private var saveStatusIcon: some View {
-        if isLoading {
+        if isSaving {
+            ProgressView()
+                .controlSize(.small)
+        } else if isLoading {
             EmptyView()
         } else if hasSavedCredentials {
             Image(systemName: "checkmark.circle.fill")
@@ -577,8 +639,12 @@ struct BookSourceEditorView: View {
             case .notTested:
                 EmptyView()
             case .testing:
-                ProgressView()
-                    .controlSize(.small)
+                if isSaving {
+                    EmptyView()
+                } else {
+                    ProgressView()
+                        .controlSize(.small)
+                }
             case .success:
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -594,8 +660,14 @@ struct BookSourceEditorView: View {
             case .notTested:
                 EmptyView()
             case .testing:
-                ProgressView()
-                    .controlSize(.small)
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Connecting…")
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             case .success:
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark.circle.fill")
@@ -666,7 +738,13 @@ struct BookSourceEditorView: View {
     private func saveSource() async {
         await MainActor.run {
             isLoading = true
-            connectionStatus = .notTested
+            isSaving = true
+            connectionStatus = kind == .storyteller ? .testing : .notTested
+        }
+        defer {
+            Task { @MainActor in
+                isSaving = false
+            }
         }
 
         let configuration = BookSourceConfiguration(
@@ -678,33 +756,64 @@ struct BookSourceEditorView: View {
             storagePath: folderPath,
             storageBookmarkData: folderBookmarkData,
         )
-        let success: Bool
+        let savedSourceID: BookSourceID?
         if let sourceID {
-            success = await BookServiceActor.shared.updateBookSource(
+            let updated = await BookServiceActor.shared.updateBookSource(
                 id: sourceID,
                 configuration: configuration,
             )
+            savedSourceID = updated ? sourceID : nil
         } else {
             let record = await BookServiceActor.shared.createBookSource(configuration)
-            success = record != nil
+            savedSourceID = record?.id
         }
 
-        if success {
-            await onSaved()
-            await MainActor.run {
-                hasSavedCredentials = true
-                isLoading = false
-                connectionStatus = .notTested
-                originalFolderPath = folderPath
-                originalFolderBookmarkData = folderBookmarkData
-            }
-        } else {
+        guard let savedSourceID else {
             let message = await failureMessageForCurrentSource()
             await MainActor.run {
                 isLoading = false
                 connectionStatus = .failure(message)
             }
+            return
         }
+
+        await MainActor.run {
+            hasSavedCredentials = true
+            originalFolderPath = folderPath
+            originalFolderBookmarkData = folderBookmarkData
+        }
+        await onSaved()
+
+        guard kind == .storyteller else {
+            await MainActor.run {
+                isLoading = false
+                dismiss()
+            }
+            return
+        }
+
+        let connected = await BookServiceActor.shared.connectBookSource(sourceID: savedSourceID)
+        if connected {
+            await MainActor.run {
+                isLoading = false
+                connectionStatus = .success
+                dismiss()
+            }
+        } else {
+            let message = await connectFailureMessage(sourceID: savedSourceID)
+            await MainActor.run {
+                isLoading = false
+                connectionStatus = .failure(message)
+            }
+        }
+    }
+
+    private func connectFailureMessage(sourceID: BookSourceID) async -> String {
+        let status = await BookServiceActor.shared.connectionStatus(sourceID: sourceID)
+        if case .error(let message) = status {
+            return message
+        }
+        return "Could not connect to this server."
     }
 
     private func testConnection() async {

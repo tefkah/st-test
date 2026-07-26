@@ -74,7 +74,11 @@ public enum StorytellerRuntime {
             return sources
         }
 
-        return try await filesystem.migrateLegacyBookSourceRegistry()
+        if await filesystem.hasAdoptableBookSourceData() {
+            return try await filesystem.migrateLegacyBookSourceRegistry()
+        }
+
+        return try await filesystem.loadOrCreateBookSources()
     }
 
     private static func runCredentialMigrations(

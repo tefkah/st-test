@@ -5,15 +5,10 @@ extension FilesystemActor {
         let now = StorytellerDate.isoTimestamp(from: Date())
         let sources = [
             try createDefaultBookSource(
-                kind: .storyteller,
-                name: BookSourceKind.storyteller.defaultName,
-                timestamp: now,
-            ),
-            try createDefaultBookSource(
                 kind: .localFolder,
                 name: BookSourceKind.localFolder.defaultName,
                 timestamp: now,
-            ),
+            )
         ]
 
         try saveBookSources(sources)

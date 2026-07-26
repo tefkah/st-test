@@ -3,6 +3,32 @@ import Foundation
 extension FilesystemActor {
     static let bookSourceRegistryMigrationID = "book-source-registry-v1"
 
+    /// Modern roots count too, so a lost registry file re-adopts existing data
+    /// instead of being treated as a fresh install.
+    func hasAdoptableBookSourceData() -> Bool {
+        hasAdoptableData(in: [
+            legacySourceCacheRootDirectory(),
+            legacyLocalFolderRootDirectory(),
+            sourceCacheRootDirectory(),
+            internalFolderSourceRootDirectory(),
+        ])
+    }
+
+    private func hasAdoptableData(in roots: [URL]) -> Bool {
+        let fm = FileManager.default
+        for root in roots {
+            guard
+                let contents = try? fm.contentsOfDirectory(
+                    at: root,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles],
+                )
+            else { continue }
+            if !contents.isEmpty { return true }
+        }
+        return false
+    }
+
     func migrateLegacyBookSourceRegistry() throws -> [BookSourceRecord] {
         let sources = try createLegacyBookSourceRecords()
         try saveBookSources(sources)
@@ -12,25 +38,31 @@ extension FilesystemActor {
 
     private func createLegacyBookSourceRecords() throws -> [BookSourceRecord] {
         let now = StorytellerDate.isoTimestamp(from: Date())
-        let storytellerID = try legacySourceID(
-            legacyRoot: legacySourceCacheRootDirectory(),
-            modernRoot: sourceCacheRootDirectory(),
-        )
+        var sources: [BookSourceRecord] = []
+
+        if hasAdoptableData(in: [legacySourceCacheRootDirectory(), sourceCacheRootDirectory()]) {
+            let storytellerID = try legacySourceID(
+                legacyRoot: legacySourceCacheRootDirectory(),
+                modernRoot: sourceCacheRootDirectory(),
+            )
+            sources.append(
+                BookSourceRecord(
+                    id: storytellerID,
+                    name: "My Storyteller Server",
+                    kind: .storyteller,
+                    capabilities: .storyteller,
+                    createdAt: now,
+                    updatedAt: now,
+                    storagePath: nil,
+                )
+            )
+        }
+
         let localFolderID = try legacySourceID(
             legacyRoot: legacyLocalFolderRootDirectory(),
             modernRoot: internalFolderSourceRootDirectory(),
         )
-
-        return [
-            BookSourceRecord(
-                id: storytellerID,
-                name: "My Storyteller Server",
-                kind: .storyteller,
-                capabilities: .storyteller,
-                createdAt: now,
-                updatedAt: now,
-                storagePath: nil,
-            ),
+        sources.append(
             BookSourceRecord(
                 id: localFolderID,
                 name: BookSourceKind.localFolder.defaultName,
@@ -39,8 +71,10 @@ extension FilesystemActor {
                 createdAt: now,
                 updatedAt: now,
                 storagePath: internalFolderSourceDirectory().path,
-            ),
-        ]
+            )
+        )
+
+        return sources
     }
 
     private func legacySourceID(legacyRoot: URL, modernRoot: URL) throws -> BookSourceID {

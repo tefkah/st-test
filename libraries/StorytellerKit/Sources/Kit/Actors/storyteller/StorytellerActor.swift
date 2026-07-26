@@ -415,6 +415,9 @@ public actor StorytellerActor {
         }
         _ = try? await FilesystemActor.shared.loadOrCreateBookSources()
 
+        /// A retry right after granting local network access must not be eaten by the
+        /// cooldown from the attempt that triggered the OS prompt.
+        resetReconnectBackoff()
         await updateConnectionStatus(.connecting)
         let success = await ensureAuthentication() != nil
 

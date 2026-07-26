@@ -105,8 +105,24 @@ public actor FilesystemActor {
     }
 
     public func internalFolderSourceRootDirectory() -> URL {
+        #if os(iOS)
+        /// A visible subfolder rather than Documents itself: Files only lists the app
+        /// under On My iPhone when Documents contains a non-hidden item, and the
+        /// source marker is a dotfile.
+        if let documents = documentsBaseDirectory() {
+            return documents.appendingPathComponent("Books", isDirectory: true)
+        }
+        #endif
+        return appSupportInternalFolderSourceDirectory()
+    }
+
+    func appSupportInternalFolderSourceDirectory() -> URL {
         applicationSupportBaseDirectory()
             .appendingPathComponent("InternalFolderSource", isDirectory: true)
+    }
+
+    nonisolated func documentsBaseDirectory() -> URL? {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
     }
 
     public func internalFolderSourceDirectory() -> URL {
@@ -1211,26 +1227,49 @@ public actor FilesystemActor {
         }
     }
 
-    /// Rebases a persisted folder-source path that belongs to this app's Application
-    /// Support container onto the *current* container. iOS changes the app's data UUID
-    /// between builds, so an absolute path stored earlier can reference a container that
-    /// no longer exists. A path that is not part of our own container layout, including a
-    /// user-chosen external folder that merely happens to sit under some
-    /// `Library/Application Support` directory, is returned unchanged.
+    /// Rebases a persisted folder-source path that belongs to this app's own container
+    /// onto the *current* container. iOS changes the app's data UUID between builds, so
+    /// an absolute path stored earlier can reference a container that no longer exists.
+    /// Covers the Application Support layout and, on iOS, the Documents directory. A path
+    /// that is not part of our own container layout, including a user-chosen external
+    /// folder that merely happens to sit under some `Library/Application Support` or
+    /// provider `Documents` directory, is returned unchanged.
     public func rebasedContainerFolderURL(for url: URL) -> URL {
-        let base = applicationSupportBaseDirectory().standardizedFileURL.path
+        if let rebased = rebased(
+            url,
+            ontoBase: applicationSupportBaseDirectory(),
+            marker: "/Library/Application Support",
+        ) {
+            return rebased
+        }
+
+        #if os(iOS)
+        /// The prefix check keeps external provider folders with a /Documents segment
+        /// (iCloud Drive app folders) out of the rebase.
+        if url.standardizedFileURL.path.contains("/Containers/Data/Application/"),
+            let documents = documentsBaseDirectory(),
+            let rebased = rebased(url, ontoBase: documents, marker: "/Documents")
+        {
+            return rebased
+        }
+        #endif
+
+        return url
+    }
+
+    private func rebased(_ url: URL, ontoBase baseURL: URL, marker: String) -> URL? {
+        let base = baseURL.standardizedFileURL.path
         let path = url.standardizedFileURL.path
 
         if path == base || path.hasPrefix(base + "/") {
             return url
         }
 
-        let marker = "/Library/Application Support"
         guard
             let baseMarker = base.range(of: marker, options: .backwards),
             let pathMarker = path.range(of: marker, options: .backwards)
         else {
-            return url
+            return nil
         }
 
         let separators = CharacterSet(charactersIn: "/")
@@ -1245,14 +1284,13 @@ public actor FilesystemActor {
         } else if pathTail.hasPrefix(baseTail + "/") {
             relativeTail = String(pathTail.dropFirst(baseTail.count + 1))
         } else {
-            return url
+            return nil
         }
 
         guard !relativeTail.isEmpty else {
-            return applicationSupportBaseDirectory()
+            return baseURL
         }
-        return applicationSupportBaseDirectory()
-            .appendingPathComponent(relativeTail, isDirectory: true)
+        return baseURL.appendingPathComponent(relativeTail, isDirectory: true)
     }
 
     private nonisolated func applicationSupportBaseDirectory() -> URL {

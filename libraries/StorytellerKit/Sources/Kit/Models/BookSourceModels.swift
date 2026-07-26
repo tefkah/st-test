@@ -250,7 +250,7 @@ extension BookSourceKind {
     public var displayName: String {
         switch self {
             case .storyteller:
-                return "Storyteller"
+                return "Storyteller Server"
             case .localFolder:
                 return "Folder Source"
         }
