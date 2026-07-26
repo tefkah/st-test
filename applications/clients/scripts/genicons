@@ -61,7 +61,11 @@ generate_tv_image() {
     local width=$1
     local height=$2
     local output_file=$3
-    magick "${MAIN_ICON}" -resize x${height} -gravity center -background 'srgb(40,40,40)' -extent ${width}x${height} -colorspace sRGB -profile "${SRGB_PROFILE}" -alpha off "${output_file}"
+    local logo_size=$(( height * 700 / 1024 ))
+    magick -size ${width}x${height} gradient:'#fbfffe-#fffbee' \
+        \( "${STORYTELLER_LOGO}" -trim +repage -resize ${logo_size}x${logo_size} \) \
+        -gravity center -compose over -composite \
+        -colorspace sRGB -profile "${SRGB_PROFILE}" -alpha off "${output_file}"
 }
 
 generate_tv_image 400 240 "${TV_ASSETS_DIR}/App Icon.imagestack/Back.imagestacklayer/Content.imageset/back.png"
